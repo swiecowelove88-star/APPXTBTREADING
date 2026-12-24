@@ -668,7 +668,7 @@
 <div class="shell">
   <aside class="sidebar">
     <div class="brand">
-      <h1><span>XTB</span> Terminal <small>v3.1</small></h1>
+      <h1><span>XTB</span> Terminal <small>v3.2</small></h1>
       <p id="headerSub">AI: Groq</p>
     </div>
 
@@ -1762,7 +1762,6 @@ const DEFAULT_CATALOG = [
   {"symbol": "^AXJO", "xtb": "AUS200", "name": "S&P/ASX 200 (Indeks Australia)", "cat": "Europa / Indeksy", "cur": "AUD", "stooq": "^asx", "yahoo": "^AXJO", "price": 0, "chg": 0},
   {"symbol": "^IBEX", "xtb": "ES35", "name": "IBEX 35 (Indeks Hiszpania)", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "^ibex", "yahoo": "^IBEX", "price": 0, "chg": 0},
   {"symbol": "^SSMI", "xtb": "SMI20", "name": "SMI (Indeks Szwajcaria)", "cat": "Europa / Indeksy", "cur": "CHF", "stooq": "^smi", "yahoo": "^SSMI", "price": 0, "chg": 0},
-  {"symbol": "^WIG20", "xtb": "W20", "name": "WIG20 (Indeks GPW)", "cat": "Europa / Indeksy", "cur": "PLN", "stooq": "wig20", "yahoo": "WIG20.WA", "price": 0, "chg": 0},
   {"symbol": "SAP.DE", "xtb": "SAP.DE", "name": "SAP SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sap.de", "yahoo": "SAP.DE", "price": 0, "chg": 0},
   {"symbol": "SIE.DE", "xtb": "SIE.DE", "name": "Siemens AG", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sie.de", "yahoo": "SIE.DE", "price": 0, "chg": 0},
   {"symbol": "ALV.DE", "xtb": "ALV.DE", "name": "Allianz SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "alv.de", "yahoo": "ALV.DE", "price": 0, "chg": 0},
@@ -5226,7 +5225,7 @@ async function init() {
     const r = await fetch("/api/health", { cache: "no-store" });
     state.hasProxy = r.ok;
     const h = await r.json();
-    if (h.version !== "3.1") {
+    if (h.version !== "3.2") {
       toast("Uwaga: działa stary server.py! Uruchom URUCHOM-WSZYSTKO.bat (Enter).");
     }
   } catch (_) { state.hasProxy = false; }

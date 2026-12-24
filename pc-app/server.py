@@ -161,7 +161,6 @@ CATALOG = [
     {"symbol": "^AXJO", "xtb": "AUS200", "name": "S&P/ASX 200 (Indeks Australia)", "cat": "Europa / Indeksy", "cur": "AUD", "stooq": "^asx", "yahoo": "^AXJO"},
     {"symbol": "^IBEX", "xtb": "ES35", "name": "IBEX 35 (Indeks Hiszpania)", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "^ibex", "yahoo": "^IBEX"},
     {"symbol": "^SSMI", "xtb": "SMI20", "name": "SMI (Indeks Szwajcaria)", "cat": "Europa / Indeksy", "cur": "CHF", "stooq": "^smi", "yahoo": "^SSMI"},
-    {"symbol": "^WIG20", "xtb": "W20", "name": "WIG20 (Indeks GPW)", "cat": "Europa / Indeksy", "cur": "PLN", "stooq": "wig20", "yahoo": "WIG20.WA"},
     {"symbol": "SAP.DE", "xtb": "SAP.DE", "name": "SAP SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sap.de", "yahoo": "SAP.DE"},
     {"symbol": "SIE.DE", "xtb": "SIE.DE", "name": "Siemens AG", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sie.de", "yahoo": "SIE.DE"},
     {"symbol": "ALV.DE", "xtb": "ALV.DE", "name": "Allianz SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "alv.de", "yahoo": "ALV.DE"},
@@ -1042,7 +1041,7 @@ def fetch_stooq_quote(code: str) -> dict | None:
     if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
         return None
     url = f"https://stooq.pl/q/l/?s={urllib.parse.quote(code)}&f=sd2t2ohlcv&h&e=csv"
-    raw = fetch_url_bytes(url, timeout=4).decode("utf-8", "ignore")
+    raw = fetch_url_bytes(url, timeout=3).decode("utf-8", "ignore")
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     if len(lines) < 2:
         return None
@@ -1265,7 +1264,7 @@ def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dic
     if interval not in ("d", "w", "m"):
         interval = "d"
     url = f"https://stooq.pl/q/d/l/?s={urllib.parse.quote(code)}&i={interval}"
-    raw = fetch_url_bytes(url, timeout=4).decode("utf-8", "ignore")
+    raw = fetch_url_bytes(url, timeout=3).decode("utf-8", "ignore")
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     if len(lines) < 5 or "Date" not in lines[0]:
         raise ValueError("Brak historii świec dla podanego symbolu.")
@@ -1496,7 +1495,7 @@ def fetch_frankfurter_history(base_ccy: str, quote_ccy: str, interval: str = "6m
 
 
 def fetch_bitstamp_history(base_coin: str, interval: str = "6mo", limit: int = 180) -> dict:
-    pair = f"{base_coin.upper()}usd"
+    pair = f"{base_coin.lower()}usd"
     key = interval.lower()
     step, is_intra = {
         "1d": (300, True), "5d": (900, True), "1mo": (3600, True),
@@ -1786,7 +1785,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True, "version": "3.1", "megaSuite": True})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "3.2", "megaSuite": True})
             return
 
         if parsed.path == "/api/mega/holiday":
@@ -2528,7 +2527,7 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(("0.0.0.0", PORT), XtbPcHandler)
     lan_ip = get_lan_ip()
     url = f"http://127.0.0.1:{PORT}"
-    print(f"XTB Terminal v3.1 dziala pod adresem: {url}")
+    print(f"XTB Terminal v3.2 dziala pod adresem: {url}")
     print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
     print("Jesli przegladarka nie otworzyla sie sama, wklej adres lokalny do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
