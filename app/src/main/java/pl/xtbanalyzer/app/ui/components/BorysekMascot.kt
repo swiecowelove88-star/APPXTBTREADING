@@ -165,20 +165,7 @@ fun BorysekMascot(
 
     // Pozycja kursora/myszy (np. na tablecie lub w emulatorze) kieruje wzrokiem byczka.
     var cursorPosition by remember { mutableStateOf<Offset?>(null) }
-    BoxWithConstraints(
-        modifier.fillMaxSize().pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    when (event.type) {
-                        PointerEventType.Move -> cursorPosition = event.changes.firstOrNull()?.position
-                        PointerEventType.Exit -> cursorPosition = null
-                        else -> Unit
-                    }
-                }
-            }
-        }
-    ) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         val mwPx = with(density) { MASCOT_W.toPx() }
@@ -382,6 +369,20 @@ fun BorysekMascot(
             modifier = Modifier
                 .offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }
                 .size(MASCOT_W, MASCOT_H)
+                // Nasłuch kursora ograniczony do samej maskotki. Pełnoekranowy
+                // pointerInput zasłaniał przyciski i pola formularzy pod spodem.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            when (event.type) {
+                                PointerEventType.Move -> cursorPosition = event.changes.firstOrNull()?.position
+                                PointerEventType.Exit -> cursorPosition = null
+                                else -> Unit
+                            }
+                        }
+                    }
+                }
                 .pointerInput(maxL, maxT, marketBias) {
                     var dragDxAcc = 0f
                     detectDragGestures(
@@ -454,8 +455,8 @@ fun BorysekMascot(
                 ) {
                     val target = cursorPosition
                     val gaze = if (target == null) Offset.Zero else {
-                        val centerX = pos.x + mwPx * 0.5f
-                        val centerY = pos.y + with(density) { 47.dp.toPx() }
+                        val centerX = mwPx * 0.5f
+                        val centerY = with(density) { 47.dp.toPx() }
                         Offset(
                             x = ((target.x - centerX) / (mwPx * 0.55f)).coerceIn(-1f, 1f) * 3.3f,
                             y = ((target.y - centerY) / (mhPx * 0.7f)).coerceIn(-1f, 1f) * 2.7f
