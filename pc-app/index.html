@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>XTB Terminal</title>
+<meta name="theme-color" content="#08080a" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308080a'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%23d91c2b' stroke-width='2.5'/%3E%3Cline x1='18' y1='16' x2='18' y2='48' stroke='%23ef233c' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='13' y='26' width='10' height='14' rx='2' fill='%23ef233c'/%3E%3Cline x1='32' y1='12' x2='32' y2='50' stroke='%2322c55e' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='27' y='19' width='10' height='18' rx='2' fill='%2322c55e'/%3E%3Cline x1='46' y1='18' x2='46' y2='46' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='41' y='23' width='10' height='14' rx='2' fill='%23d91c2b'/%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #08080a;
@@ -341,6 +344,139 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
     padding: 10px; font-size: 11px; font-family: var(--mono); color: var(--text-sec);
     white-space: pre-wrap; max-height: 220px; overflow-y: auto;
+  }
+
+  /* === SYSTEM PODPOWIEDZI (?) I PODŚWIETLENIA === */
+  .help-q {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; min-width: 16px; border-radius: 50%;
+    border: 1px solid var(--border-strong); background: var(--surface-2);
+    color: var(--text-sec); font-size: 10px; font-weight: 700; line-height: 1;
+    cursor: pointer; margin-left: 5px; vertical-align: middle; padding: 0;
+    transition: transform .16s ease, border-color .16s ease, color .16s ease, background .16s ease, box-shadow .16s ease;
+  }
+  .help-q:hover {
+    border-color: var(--red-bright); color: #fff; background: var(--red);
+    transform: scale(1.14); box-shadow: 0 0 10px rgba(239,35,60,.55);
+  }
+  .help-spotlight {
+    position: relative; z-index: 6;
+    animation: helpPulse 1.15s ease-in-out 2;
+    outline: 2px solid var(--red-bright) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(239,35,60,.18), 0 0 26px rgba(239,35,60,.45) !important;
+    border-radius: 8px;
+  }
+  @keyframes helpPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(239,35,60,.16), 0 0 18px rgba(239,35,60,.35); }
+    50% { box-shadow: 0 0 0 9px rgba(239,35,60,.28), 0 0 34px rgba(239,35,60,.65); }
+  }
+
+  /* === MASKOTKA „BYK AI” (OBSYDIAN + CZERWIEŃ) === */
+  .mascot-dock {
+    position: fixed; right: 20px; bottom: 20px; z-index: 80;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    pointer-events: none;
+  }
+  .mascot-dock > * { pointer-events: auto; }
+  .mascot-tip {
+    max-width: 245px; background: var(--surface-2); border: 1px solid var(--red);
+    color: var(--text); font-size: 11.5px; line-height: 1.4;
+    padding: 8px 11px; border-radius: 12px 12px 2px 12px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 14px rgba(217,28,43,.22);
+    cursor: pointer; opacity: 0; transform: translateY(8px) scale(.96);
+    transition: opacity .24s ease, transform .24s cubic-bezier(.22,1,.36,1);
+    display: none;
+  }
+  .mascot-tip.show { display: block; opacity: 1; transform: translateY(0) scale(1); }
+  .mascot-tip strong { color: var(--red-bright); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+  .mascot-fab {
+    width: 68px; height: 68px; border-radius: 50%; padding: 4px;
+    border: 2px solid var(--red); background: radial-gradient(circle at 35% 28%, #1d1419, #08080a 72%);
+    box-shadow: 0 8px 24px rgba(0,0,0,.65), 0 0 18px rgba(217,28,43,.35);
+    cursor: pointer; position: relative;
+    animation: bullFloat 3.4s ease-in-out infinite;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .mascot-fab:hover {
+    transform: scale(1.08);
+    box-shadow: 0 10px 30px rgba(0,0,0,.75), 0 0 26px rgba(239,35,60,.6);
+  }
+  .mascot-fab .bull-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .mascot-fab .bull-eye { transform-origin: center; animation: bullBlink 4.6s infinite; }
+  .mascot-fab .bull-horn { transform-origin: bottom center; animation: bullGlint 3.8s ease-in-out infinite; }
+  .mascot-fab.state-talk { animation: bullTalk .42s ease-in-out infinite; }
+  .mascot-fab.state-think { animation: bullThink .9s ease-in-out infinite; border-color: #f59e0b; box-shadow: 0 0 24px rgba(245,158,11,.45); }
+  .mascot-fab.state-happy { animation: bullCelebrate .5s ease 2; border-color: #22c55e; }
+  .mascot-badge {
+    position: absolute; top: -2px; right: -2px; background: var(--red); color: #fff;
+    font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 99px;
+    border: 1.5px solid var(--bg); letter-spacing: .04em;
+  }
+  @keyframes bullFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes bullTalk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg) scale(1.04); } }
+  @keyframes bullThink { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07) rotate(2deg); } }
+  @keyframes bullCelebrate { 0%, 100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-10px) rotate(-6deg); } 70% { transform: translateY(-4px) rotate(6deg); } }
+  @keyframes bullBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes bullGlint { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.38); } }
+
+  .mascot-panel {
+    width: 365px; max-width: calc(100vw - 28px); height: 470px; max-height: 70vh;
+    background: var(--surface); border: 1px solid var(--red);
+    border-radius: 14px; display: none; flex-direction: column; overflow: hidden;
+    box-shadow: 0 18px 46px rgba(0,0,0,.78), 0 0 28px rgba(217,28,43,.24);
+    transform-origin: bottom right;
+  }
+  .mascot-panel.open { display: flex; animation: panelPop .22s cubic-bezier(.22,1,.36,1); }
+  @keyframes panelPop { from { opacity: 0; transform: translateY(14px) scale(.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .mascot-head {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: linear-gradient(90deg, #1b0b0f, #0f0f13);
+    border-bottom: 1px solid var(--border);
+  }
+  .mascot-avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: #08080a; border: 1.5px solid var(--red); padding: 2px; flex-shrink: 0; }
+  .mascot-head-title { flex: 1; min-width: 0; }
+  .mascot-head-title strong { display: block; font-size: 13px; color: var(--text); }
+  .mascot-head-title span { display: block; font-size: 10.5px; color: var(--text-sec); }
+  .mascot-msgs {
+    flex: 1; overflow-y: auto; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    background: var(--bg);
+  }
+  .m-msg {
+    max-width: 90%; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.48;
+    white-space: pre-wrap; animation: msgSlide .2s ease;
+  }
+  @keyframes msgSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .m-msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); border-bottom-left-radius: 2px; }
+  .m-msg.user { align-self: flex-end; background: var(--red); color: #fff; border-bottom-right-radius: 2px; }
+  .m-msg b { color: var(--red-bright); }
+  .m-msg.user b { color: #fff; }
+  .m-msg .m-act {
+    margin-top: 6px; display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; background: rgba(217,28,43,.16); border: 1px solid var(--red);
+    color: var(--text); padding: 3px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .m-msg .m-act:hover { background: var(--red); color: #fff; }
+  .m-typing { display: inline-flex; gap: 4px; align-items: center; padding: 4px 2px; }
+  .m-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--red-bright); animation: dotBounce .9s infinite ease-in-out; display: block; }
+  .m-typing i:nth-child(2) { animation-delay: .15s; }
+  .m-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dotBounce { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-4px); opacity: 1; } }
+  .mascot-chips {
+    display: flex; gap: 5px; overflow-x: auto; padding: 7px 10px;
+    border-top: 1px solid var(--border); background: var(--surface);
+  }
+  .mascot-chips button {
+    white-space: nowrap; font-size: 10.5px; padding: 4px 8px; border-radius: 99px;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-sec); cursor: pointer;
+  }
+  .mascot-chips button:hover { border-color: var(--red-bright); color: var(--text); }
+  .mascot-input-row {
+    display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface);
+  }
+  .toast { right: auto !important; left: 20px !important; bottom: 20px !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .mascot-fab, .mascot-fab .bull-eye, .mascot-fab .bull-horn, .help-spotlight { animation: none !important; }
   }
 </style>
 </head>
@@ -1058,6 +1194,61 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
 
 <div class="toast" id="toast"></div>
 
+<!-- MASKOTKA BYK AI + CHAT POMOCY -->
+<div class="mascot-dock" id="mascotDock">
+  <div class="mascot-panel" id="mascotPanel" aria-label="Czat z maskotką Byk AI">
+    <div class="mascot-head">
+      <div class="mascot-avatar-sm">
+        <svg viewBox="0 0 64 64" width="100%" height="100%">
+          <path d="M10 22 C8 10, 18 6, 23 15 L25 22 Z" fill="#ef233c"/>
+          <path d="M54 22 C56 10, 46 6, 41 15 L39 22 Z" fill="#ef233c"/>
+          <path d="M15 24 Q32 16 49 24 L46 44 Q32 54 18 44 Z" fill="#171720" stroke="#d91c2b" stroke-width="2.4"/>
+          <circle cx="24" cy="33" r="3" fill="#ef233c"/>
+          <circle cx="40" cy="33" r="3" fill="#ef233c"/>
+          <ellipse cx="32" cy="43" rx="10" ry="6" fill="#261318" stroke="#d91c2b" stroke-width="1.6"/>
+          <circle cx="28" cy="43" r="1.5" fill="#fff"/>
+          <circle cx="36" cy="43" r="1.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="mascot-head-title">
+        <strong>Byk AI · Przewodnik</strong>
+        <span id="mascotStatus">Gotowy · kliknij ? przy dowolnej funkcji</span>
+      </div>
+      <button class="close-btn" id="mascotClear" title="Wyczyść czat" style="font-size:13px;padding:2px 6px;">Wyczyść</button>
+      <button class="close-btn" id="mascotClose" title="Zamknij czat">&times;</button>
+    </div>
+    <div class="mascot-msgs" id="mascotMsgs"></div>
+    <div class="mascot-chips" id="mascotChips"></div>
+    <div class="mascot-input-row">
+      <input class="input" id="mascotInput" autocomplete="off" placeholder="Zapytaj Byka o wskaźnik, wykres lub moduł..." style="flex:1;padding:7px 9px;font-size:12px;" />
+      <button class="btn btn-sm" id="mascotSend">Wyślij</button>
+    </div>
+  </div>
+
+  <div class="mascot-tip" id="mascotTip">
+    <strong>Byk AI</strong>
+    <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę!</span>
+  </div>
+
+  <button type="button" class="mascot-fab" id="mascotFab" title="Otwórz czat z maskotką Byk AI">
+    <span class="mascot-badge">AI</span>
+    <svg class="bull-svg" viewBox="0 0 64 64">
+      <path class="bull-horn" d="M8 23 C5 9, 17 4, 24 14 L26 23 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
+      <path class="bull-horn" d="M56 23 C59 9, 47 4, 40 14 L38 23 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
+      <path d="M12 24 L20 20 L18 29 Z" fill="#202029" stroke="#d91c2b" stroke-width="1.2"/>
+      <path d="M52 24 L44 20 L46 29 Z" fill="#202029" stroke="#d91c2b" stroke-width="1.2"/>
+      <path d="M15 24 Q32 14 49 24 L47 45 Q32 56 17 45 Z" fill="#14141b" stroke="#d91c2b" stroke-width="2.4"/>
+      <path d="M22 25 L29 29 M42 25 L35 29" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
+      <g class="bull-eye"><circle cx="24.5" cy="33.5" r="3.2" fill="#ef233c"/><circle cx="25.5" cy="32.5" r="1.1" fill="#fff"/></g>
+      <g class="bull-eye"><circle cx="39.5" cy="33.5" r="3.2" fill="#ef233c"/><circle cx="40.5" cy="32.5" r="1.1" fill="#fff"/></g>
+      <ellipse cx="32" cy="44" rx="11" ry="6.5" fill="#241217" stroke="#d91c2b" stroke-width="1.6"/>
+      <circle cx="28" cy="43.5" r="1.6" fill="#f8fafc"/>
+      <circle cx="36" cy="43.5" r="1.6" fill="#f8fafc"/>
+      <path d="M27 49 Q32 55 37 49" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </button>
+</div>
+
 <script>
 // === DOKŁADNA LISTA 11 DOSTAWCÓW AI W WYMAGANEJ KOLEJNOŚCI ===
 const PROVIDERS = [
@@ -1174,6 +1365,8 @@ function renderSessions() {
   for (const [id, s] of [["sessGpw", sessionInfo("GPW", "Europe/Warsaw", 540, 1020)], ["sessUs", sessionInfo("NYSE / NASDAQ", "America/New_York", 570, 960)]]) {
     const el = $(id); el.className = "session-card" + (s.isOpen ? " open" : "");
     el.innerHTML = `<div class="session-top"><span class="dot ${s.isOpen ? "open" : ""}"></span>${s.name}</div><div class="session-status">${s.status}</div><div class="session-next">${s.detail}</div>`;
+    const top = el.querySelector(".session-top");
+    if (top && typeof makeHelpBtn === "function") top.appendChild(makeHelpBtn("sess", el));
   }
 }
 
@@ -1370,6 +1563,7 @@ function renderTaPanel() {
       ${srRows ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:11px;color:var(--text-muted);">Klastrowane poziomy S/R:</span>${srRows}</div>` : ""}`;
   }
   $("taSignals").innerHTML = (ind.signals || []).map(s => `<div class="signal-item">• ${esc(s)}</div>`).join("") || `<div class="signal-item">Za mało danych do sygnałów.</div>`;
+  if (typeof attachKpiHelp === "function") attachKpiHelp();
 }
 
 function prepCanvas(canvas, cssHeight) {
@@ -3132,6 +3326,302 @@ function renderGuide() {
 }
 if ($("guideSearch")) $("guideSearch").oninput = renderGuide;
 
+// === SYSTEM PODPOWIEDZI (?) + MASKOTKA „BYK AI” ===
+const HELP_TOPICS = {
+  sess: { title: "Status sesji GPW / NYSE", text: "Pokazuje, czy giełda w Warszawie (09:00–17:00 CET/CEST) lub w Nowym Jorku (09:30–16:00 ET) ma teraz otwartą sesję.", how: "Po zamknięciu sesji ceny stoją na ostatnim zamknięciu — spready i luki pojawiają się dopiero na otwarciu." },
+  heatmap: { title: "Heatmapa rynku", text: "Szybki podgląd dziennych zmian wszystkich spółek w postaci kolorowych kafelków (zieleń = wzrost, czerwień = spadek, szary = brak danych / ładowanie).", how: "Kliknij dowolny kafelek, żeby od razu otworzyć jego wykres świecowy i formacje." },
+  autorefresh: { title: "Auto-odświeżanie 60s", text: "Automatycznie odświeża notowania wszystkich instrumentów co 60 sekund w paczkach równoległych i sprawdza Twoje alerty cenowe.", how: "Przydatne podczas otwartej sesji; na weekend możesz wyłączyć." },
+  aiacc: { title: "Trafność AI", text: "Zapisuje cenę w momencie, gdy klikasz „Analizuj AI”, i porównuje ją później z bieżącym kursem.", how: "Uczy pokory — widzisz czarno na białym, ile prognoz kierunkowych („Warto rozważyć” / „Ostrożność”) się sprawdziło." },
+  source: { title: "Źródło świec", text: "Wybiera giełdę lub dostawcę danych historycznych OHLCV (Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB + Twelve Data/Alpha Vantage/Tiingo).", how: "Różne giełdy mają lekkie różnice cen (np. Binance USDT vs Kraken USD, inna godzina zamknięcia doby D1)." },
+  cmpsrc: { title: "Porównaj źródła", text: "Odpytuje równolegle kilka źródeł dla wybranego instrumentu i oblicza procentowy rozrzut (spread) ostatniej ceny.", how: "Jeśli rozrzut > 0.5%, sprawdź, czy nie porównujesz różnych par walutowych lub danych opóźnionych." },
+  htmlrep: { title: "Raport HTML", text: "Generuje samodzielny plik .html z obrazem wykresu, wskaźnikami, sygnałami, oceną ryzyka z mediów i zastrzeżeniem prawnym.", how: "Możesz otworzyć go w przeglądarce i zapisać jako PDF (Ctrl+P)." },
+  secondop: { title: "Druga opinia AI", text: "Pyta jednocześnie dwóch różnych skonfigurowanych dostawców AI (np. Groq + Gemini) o ten sam wykres.", how: "Gdy oba modele zgadzają się co do ryzyka i kluczowego poziomu, analiza jest bardziej zrównoważona." },
+  sma: { title: "SMA 20 / SMA 50", text: "Proste średnie kroczące z 20 (krótki trend) i 50 (średni trend) ostatnich świec.", how: "Cena nad średnimi = przewaga popytu. SMA 20 > SMA 50 to struktura wzrostowa; przecięcia sygnalizują zmianę impetu." },
+  ema: { title: "EMA 9 / EMA 21", text: "Wykładnicze średnie kroczące — dają większą wagę najnowszym świecom, więc reagują szybciej niż SMA.", how: "Przecięcie EMA 9 nad EMA 21 potwierdza krótkie odbicie; pod spodem ostrzega przed słabością." },
+  bb: { title: "Wstęgi Bollingera (20, 2)", text: "Kanał zbudowany z SMA 20 ± 2 odchylenia standardowe. Mierzy zmienność ceny.", how: "Dotknięcie dolnej/górnej wstęgi to krótkoterminowe ekstremum. Bardzo wąski korytarz (BB Squeeze) często poprzedza duże wybicie." },
+  fib: { title: "Poziomy Fibonacciego", text: "Poziome linie korekty (23.6%, 38.2%, 50%, 61.8%, 78.6%) rozpięte między ostatnim dużym dołkiem a szczytem.", how: "Najczęściej obserwowane strefy odbicia/oporu to 38.2%, 50% oraz 61.8% („złoty podział”)." },
+  sr: { title: "Wsparcia i Opory (S/R)", text: "Poziomy cenowe wyznaczone z klastrowania historycznych szczytów i dołków (z liczbą dotknięć).", how: "Wsparcie (zielone) = miejsce, gdzie popyt zatrzymywał spadki. Opór (czerwone) = miejsce, gdzie podaż zatrzymywała wzrosty." },
+  pat: { title: "Formacje cenowe (Chart Patterns)", text: "Automatycznie wykrywa kształty na wykresie: Podwójny szczyt (M), Podwójne dno (W), RGR / oRGR, Trójkąty, Kliny i Flagi.", how: "Rysuje punkty zwrotne bezpośrednio na świecach. Traktuj formację jako hipotezę, czekając na potwierdzenie wybicia." },
+  cpat: { title: "Formacje świecowe", text: "Rozpoznaje wzorce z 1–3 świec: Doji (DJ), Młot (HM), Spadająca gwiazda (SS), Objęcie hossy/bessy (OB+/OB-), Gwiazdy (GP/GW).", how: "Najlepiej działają na ważnych poziomach wsparcia/oporu lub po dłuższym ruchu." },
+  vol: { title: "Wolumen", text: "Liczba akcji/jednostek, które zmieniły właściciela w danej świecy.", how: "Wybicie lub spadek na wysokim wolumenie jest wiarygodniejsze niż ruch na małych obrotach." },
+  rsi: { title: "RSI (14)", text: "Wskaźnik siły względnej (0–100). Mierzy tempo ostatnich wzrostów względem spadków.", how: "Powyżej 70 = wykupienie (ryzyko korekty). Poniżej 30 = wyprzedanie (możliwe odbicie). W silnym trendzie używaj razem z ADX i SMA." },
+  macd: { title: "MACD (12, 26, 9)", text: "Różnica między EMA 12 i EMA 26 porównana z linią sygnału EMA 9. Histogram pokazuje siłę ruchu.", how: "Zielone słupki nad zerem = rosnące momentum wzrostowe. Czerwone pod zerem = przewaga podaży." },
+  stoch: { title: "Slow Stochastic (14, 3, 3)", text: "Porównuje zamknięcie świecy do jej pozycji w zakresie min–max z 14 okresów.", how: "Powyżej 80 = strefa wykupienia, poniżej 20 = strefa wyprzedania. Najlepiej działa w rynku bocznym." },
+  adx: { title: "ADX (14) — siła trendu", text: "Mierzy, jak silny jest trend, niezależnie od tego, czy cena rośnie, czy spada.", how: "Poniżej 20 = trend boczny/konsolidacja. 25+ = wyraźny trend (porównaj +DI z -DI, by sprawdzić kierunek)." },
+  bbsq: { title: "Szerokość BB i Squeeze", text: "Procentowa szerokość kanału Bollingera względem średniej.", how: "SQUEEZE oznacza skrajnie niską zmienność — rynek zbiera energię przed mocniejszym wybiciem." },
+  atr: { title: "ATR (14) — zmienność", text: "Średni zasięg wahań jednej świecy (wraz z lukami cenowymi). ATR% = ATR podzielone przez cenę.", how: "Im wyższy ATR%, tym większe ryzyko i tym dalszy powinien być Stop Loss (albo mniejsza pozycja)." },
+  confluence: { title: "Confluence Score (0–100)", text: "Syntetyczny wynik zgodności trendu (SMA/EMA), RSI, MACD i innych sygnałów.", how: "60+ = przewaga sygnałów wzrostowych, 40- = spadkowych, 41–59 = obraz mieszany. Wyłącznie szacunek matematyczny." },
+  bt: { title: "Backtester i test OOS 70/30", text: "Sprawdza historycznie 4 strategie (RSI+BB, RSI Cross, Contrarian, SMA 10/30) z prowizją, poślizgiem (Slippage), SL i TP.", how: "Test OOS dzieli dane: 70% In-Sample i 30% Out-of-Sample. Jeśli IS zarabia, a OOS mocno traci — strategia jest przeuczona." },
+  scan: { title: "Skaner Multi-Ticker", text: "Przeszukuje katalog spółek i wskazuje RSI, SlowStoch oraz tygodniowe poziomy S/R wraz z kalendarzem świąt giełdowych USA.", how: "Użyj do wstępnej selekcji spółek, potem sprawdź wykres." },
+  sig: { title: "K1NGBOT: Sygnały i Trailing SL", text: "Parsuje tekstowy sygnał handlowy, grupuje zlecenia TP1/TP2/TP3 w rodziny i liczy przesunięcie SL (Break-Even +0.03% po TP1).", how: "Zabezpiecza część zysku po trafieniu pierwszego celu." },
+  macro: { title: "Makro BullsAndBears", text: "Porównuje publikacje makro (actual) z prognozą (forecast), dzieląc waluty na silne (BULL) i słabe (BEAR).", how: "Filtr par unikalnych usuwa podwójną ekspozycję na jedną walutę (np. nie dubluje EUR)." },
+  reb: { title: "Rebalancing 5/25, XIRR i TWR", text: "Reguła 5/25 podpowiada, kiedy dokupić lub sprzedać klasę aktywów po odchyleniu od wagi docelowej.", how: "Tryb „buy” dokupuje tylko z nowej gotówki (bez podatku). XIRR liczy stopę z uwzględnieniem dat wpłat; TWR pozwala uczciwie porównać się z S&P 500." },
+  bond: { title: "Obligacje Skarbowe", text: "Wylicza realny i nominalny zysk netto dla EDO, COI, TOS, DOR, ROR i OTS po opłacie za wcześniejszy wykup i podatku Belki 19% (lub 0% w IKE/IKZE).", how: "Sprawdź harmonogram rok po roku i porównaj opłacalność zamiany starej serii (Swap)." },
+  xtb: { title: "XTB Konto, FIFO, Wycena NBP i PIT-38", text: "Wgrywasz CSV z XTB, mBanku lub Revolut. Liczy zysk FIFO, Tax Drag dywidend, wycenę na żywo oraz pomocniczy szacunek PIT-38 po kursach NBP tabela A.", how: "Wynik PIT-38 ma charakter orientacyjny — zawsze porównaj go z rocznym PIT-8C." },
+  calc: { title: "Kalkulator wielkości pozycji i R:R", text: "Wylicza liczbę jednostek tak, by maksymalna strata przy Stop Loss nie przekroczyła wybranego % kapitału.", how: "R:R = 1:2 oznacza potencjalny zysk 2× większy niż ryzyko — wtedy próg Break-Even to 33.3% trafnych transakcji." },
+  newsrisk: { title: "Wyszukiwarka Multi-Source + ESPI/EBI", text: "Skanuje Google News PL/EN, Bing News PL/EN, Yahoo News, komunikaty ESPI/EBI GPW oraz opcjonalnie Finnhub i wylicza ryzyko spółki (10–95/100).", how: "Wysokie ryzyko oznacza dużo nagłówków prawnych, finansowych lub operacyjnych." },
+  providers: { title: "Dostawcy AI (11 platform)", text: "Pozwala podpiąć dowolnego z 11 dostawców AI. Tylko jeden jest aktywny naraz (domyślnie Groq). Klucze zostają w sessionStorage.", how: "Kliknij „Ustaw” → wklej klucz → kliknij „Pobierz modele” i wskaż 1 aktualny model z listy." }
+};
+
+const MASCOT_TIPS = [
+  "Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę po ludzku!",
+  "Nie wiesz, co mówi obecny wykres? Otwórz mnie i kliknij <b>„Wyjaśnij ten wykres”</b>.",
+  "Pamiętaj: <b>RSI &gt; 70</b> nie zawsze oznacza natychmiastowy spadek — najpierw zerknij na <b>ADX</b>.",
+  "Sprawdź zakładkę <b>Narzędzia → Porównaj 4 strategie (OOS 70/30)</b>, żeby wykryć przeuczenie.",
+  "Wykres rysuje <b>M, W, RGR, Trójkąty i Kliny</b> — włącz lub wyłącz je checkboxami nad świecami."
+];
+
+let mascotHistory = [];
+let lastFocusedTopic = null;
+
+function setMascotState(mode, statusTxt) {
+  const fab = $("mascotFab");
+  if (fab) {
+    fab.classList.remove("state-talk", "state-think", "state-happy");
+    if (mode) fab.classList.add("state-" + mode);
+  }
+  if (statusTxt && $("mascotStatus")) $("mascotStatus").textContent = statusTxt;
+}
+
+function addMascotMsg(role, text, extraBtn = null) {
+  const wrap = $("mascotMsgs"); if (!wrap) return null;
+  const div = document.createElement("div");
+  div.className = `m-msg ${role}`;
+  div.textContent = text;
+  if (extraBtn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "m-act"; b.textContent = extraBtn.label;
+    b.onclick = extraBtn.onClick;
+    div.appendChild(document.createElement("br"));
+    div.appendChild(b);
+  }
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+
+function openMascotPanel() {
+  $("mascotPanel")?.classList.add("open");
+  $("mascotTip")?.classList.remove("show");
+  if (!$("mascotMsgs").children.length) {
+    addMascotMsg("bot", "Cześć! Jestem Byk AI — przewodnik po XTB Terminal.\nKliknij dowolny znak ? w aplikacji, żebym podświetlił element i wyjaśnił, co oznacza. Możesz też pytać mnie wprost!");
+    setMascotState("happy", "Gotowy do pomocy");
+    setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1200);
+  }
+  renderMascotChips();
+}
+
+function renderMascotChips() {
+  const el = $("mascotChips"); if (!el) return;
+  const sym = state.taData?.inst?.xtb || state.taSymbol || "wykres";
+  const prompts = [
+    `Wyjaśnij wykres ${sym}`,
+    "Co to jest ADX i RSI?",
+    "Jak czytać formacje M, W i Klin?",
+    "Jak działa PIT-38 i FIFO?",
+    "Czy moje R:R jest dobre?"
+  ];
+  el.innerHTML = prompts.map(p => `<button type="button">${esc(p)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => askMascotAi(b.textContent));
+}
+
+function getLiveAppContext() {
+  const activeTab = document.querySelector(".tab-panel.active")?.id?.replace("tab-", "") || "market";
+  let ctx = `Aktywna zakładka: ${activeTab}.`;
+  if (state.taData?.indicators) {
+    const d = state.taData, i = d.indicators;
+    const pats = (i.chartPatterns || []).map(p => p.name).join(", ") || "brak";
+    const fibs = (i.fibonacci?.levels || []).filter(x => [0.382, 0.5, 0.618].some(k => Math.abs(x.ratio - k) < 0.01)).map(x => `${x.label}=${x.price}`).join(", ");
+    ctx += ` Załadowany wykres: ${d.inst.xtb} (${state.taInterval}), źródło=${d.source}, cena=${i.lastClose}, RSI14=${i.rsi14}, MACD=${i.macd}/${i.macdSignal}, EMA9/21=${i.ema9}/${i.ema21}, SMA20/50=${i.sma20}/${i.sma50}, Stoch=${i.stochK}/${i.stochD}, ADX14=${i.adx14}, BB_squeeze=${i.bbSqueeze}, ATR=${i.atrPct}%, S/R=${i.support20}/${i.resistance20}, Fib=[${fibs}], Formacje=[${pats}], Confluence=${i.confluenceScore}/100.`;
+  }
+  return ctx;
+}
+
+async function askMascotAi(question) {
+  const q = String(question || "").trim();
+  if (!q) return;
+  openMascotPanel();
+  addMascotMsg("user", q);
+  if ($("mascotInput")) $("mascotInput").value = "";
+
+  const cfg = getProviderConfig(state.activeProvider);
+  const canCallLive = (!cfg.reqKey || Boolean(cfg.key)) && (cfg.proto === "azure_openai" ? Boolean(cfg.deployment) : Boolean(cfg.model));
+
+  if (!canCallLive) {
+    // Offline fallback: dopasowanie do słownika HELP_TOPICS + GUIDE_ITEMS
+    const ql = q.toLowerCase();
+    const hit = Object.values(HELP_TOPICS).find(t => ql.includes(t.title.toLowerCase().split(" ")[0].replace(/[^a-ząćęłńóśźż0-9]/gi, "")))
+      || GUIDE_ITEMS.find(g => g.title.toLowerCase().includes(ql) || g.body.toLowerCase().includes(ql));
+    setMascotState("talk", "Tryb offline (bez klucza AI)");
+    if (hit) {
+      addMascotMsg("bot", `${hit.title}\n${hit.text || hit.body}${hit.how ? "\n\nJak to rozumieć: " + hit.how : ""}\n\n(Dodaj klucz i model w Ustawieniach, żeby Byk AI odpowiadał na żywo na podstawie wykresu.)`);
+    } else {
+      addMascotMsg("bot", `Nie mam jeszcze skonfigurowanego klucza i modelu AI dla ${cfg.name}. Wejdź w Ustawienia → Ustaw → wklej klucz → Pobierz modele i wybierz 1 model.\n\nDo tego czasu klikaj dowolną ikonę ? w aplikacji — każdą funkcję wytłumaczę od razu lokalnie!`);
+    }
+    setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1400);
+    return;
+  }
+
+  const typingEl = document.createElement("div");
+  typingEl.className = "m-msg bot";
+  typingEl.innerHTML = `<span class="m-typing"><i></i><i></i><i></i></span>`;
+  $("mascotMsgs").appendChild(typingEl);
+  $("mascotMsgs").scrollTop = $("mascotMsgs").scrollHeight;
+  setMascotState("think", `Myślę (${cfg.name})...`);
+
+  try {
+    const sys = "Jesteś przyjaznym, ale rzeczowym asystentem „Byk AI” wewnątrz aplikacji XTB Terminal. Odpowiadasz po polsku, prosto, konkretnie, w 3–6 zdaniach (bez lania wody i bez obietnic zysku). Wyjaśniasz jak działają wskaźniki, wykres i moduły aplikacji. Zawsze zaznaczaj, że to szacunek analityczny, nie porada inwestycyjna.";
+    const ctx = getLiveAppContext();
+    const reply = await callAi(cfg, sys, `${ctx}\n\nPytanie użytkownika: ${q}`);
+    typingEl.remove();
+    mascotHistory.push({ q, a: reply });
+    setMascotState("talk", `Odpowiedział: ${cfg.name}`);
+    addMascotMsg("bot", reply || "Brak treści w odpowiedzi AI.");
+    setTimeout(() => setMascotState("", `Połączony z ${cfg.name}`), 1500);
+  } catch (err) {
+    typingEl.remove();
+    setMascotState("", "Błąd AI — sprawdź Ustawienia");
+    addMascotMsg("bot", "Nie udało się zapytać AI: " + sanitize(err.message));
+  }
+}
+
+function spotlightAndExplain(topicKey, targetEl) {
+  const topic = HELP_TOPICS[topicKey];
+  if (!topic) return;
+  lastFocusedTopic = topicKey;
+  if (targetEl) {
+    document.querySelectorAll(".help-spotlight").forEach(el => el.classList.remove("help-spotlight"));
+    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    void targetEl.offsetWidth;
+    targetEl.classList.add("help-spotlight");
+    setTimeout(() => targetEl.classList.remove("help-spotlight"), 2600);
+  }
+  openMascotPanel();
+  setMascotState("talk", `Tłumaczę: ${topic.title}`);
+  addMascotMsg("bot", `${topic.title}\n\nCo to jest:\n${topic.text}\n\nJak to rozumieć:\n${topic.how}`, {
+    label: "Zapytaj Byka AI głębiej",
+    onClick: () => askMascotAi(`Wyjaśnij szczegółowo „${topic.title}” na przykładzie bieżących danych w aplikacji.`)
+  });
+  setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1800);
+}
+
+function makeHelpBtn(topicKey, targetSelectorOrEl) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "help-q";
+  b.textContent = "?";
+  b.title = `Co to jest? (${HELP_TOPICS[topicKey]?.title || topicKey})`;
+  b.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const target = typeof targetSelectorOrEl === "string"
+      ? document.querySelector(targetSelectorOrEl)
+      : (targetSelectorOrEl || b.parentElement);
+    spotlightAndExplain(topicKey, target);
+  };
+  return b;
+}
+
+function attachHelpBadges() {
+  const bindings = [
+    ["#btnToggleHeatmap", "heatmap", "#heatmapBox"],
+    ["#chkAutoRefresh", "autorefresh", "#chkAutoRefresh"],
+    ["#btnCheckAiAcc", "aiacc", "#aiAccBox"],
+    ["#taSourceSelect", "source", "#taSourceSelect"],
+    ["#btnCompareSrc", "cmpsrc", "#srcCompareOut"],
+    ["#btnExportHtml", "htmlrep", "#btnExportHtml"],
+    ["#btnSecondOpinion", "secondop", "#btnSecondOpinion"],
+    ["#chkSma", "sma", "#candleCanvas"],
+    ["#chkEma", "ema", "#candleCanvas"],
+    ["#chkBb", "bb", "#candleCanvas"],
+    ["#chkFib", "fib", "#candleCanvas"],
+    ["#chkSr", "sr", "#candleCanvas"],
+    ["#chkPat", "pat", "#taPatternsBox"],
+    ["#chkCandlePat", "cpat", "#taPatternsBox"],
+    ["#chkVol", "vol", "#candleCanvas"],
+    ["#suite-bt h2", "bt", "#suite-bt"],
+    ["#suite-scan h2", "scan", "#suite-scan"],
+    ["#suite-sig h2", "sig", "#suite-sig"],
+    ["#suite-macro h2", "macro", "#suite-macro"],
+    ["#suite-reb h2", "reb", "#suite-reb"],
+    ["#suite-bond h2", "bond", "#suite-bond"],
+    ["#suite-xtb h2", "xtb", "#suite-xtb"],
+    ["#tab-calc h2", "calc", "#tab-calc .two-col"],
+    ["#tab-news h2", "newsrisk", "#newsRiskCard"],
+    ["#tab-settings h2", "providers", "#providerList"]
+  ];
+  bindings.forEach(([sel, key, targetSel]) => {
+    const el = document.querySelector(sel);
+    if (!el || el.dataset.helpAttached) return;
+    el.dataset.helpAttached = "1";
+    const btn = makeHelpBtn(key, targetSel);
+    if (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "BUTTON") {
+      if (el.parentElement?.tagName === "LABEL") el.parentElement.appendChild(btn);
+      else el.insertAdjacentElement("afterend", btn);
+    } else {
+      el.appendChild(btn);
+    }
+  });
+  // Nagłówki paneli oscylatorów
+  [["rsiCanvas", "rsi"], ["macdCanvas", "macd"], ["stochCanvas", "stoch"]].forEach(([cid, key]) => {
+    const c = $(cid);
+    const lbl = c?.parentElement?.querySelector("div");
+    if (lbl && !lbl.dataset.helpAttached) {
+      lbl.dataset.helpAttached = "1";
+      lbl.appendChild(makeHelpBtn(key, c));
+    }
+  });
+}
+
+function attachKpiHelp() {
+  const kpiMap = [
+    ["Confluence", "confluence"],
+    ["RSI", "rsi"],
+    ["MACD", "macd"],
+    ["EMA 9", "ema"],
+    ["Stochastic", "stoch"],
+    ["ADX", "adx"],
+    ["BB szerokość", "bbsq"],
+    ["ATR", "atr"],
+    ["Wsparcie", "sr"],
+    ["Fib 38.2", "fib"],
+    ["Poziom ryzyka", "atr"],
+    ["Źródło świec", "source"]
+  ];
+  document.querySelectorAll("#taKpis .kpi").forEach(kpi => {
+    const sp = kpi.querySelector("span");
+    if (!sp || sp.dataset.helpAttached) return;
+    const hit = kpiMap.find(([prefix]) => sp.textContent.includes(prefix));
+    if (!hit) return;
+    sp.dataset.helpAttached = "1";
+    sp.appendChild(makeHelpBtn(hit[1], kpi));
+  });
+}
+
+$("mascotFab").onclick = () => {
+  const p = $("mascotPanel");
+  if (p.classList.contains("open")) p.classList.remove("open");
+  else openMascotPanel();
+};
+$("mascotClose").onclick = () => $("mascotPanel").classList.remove("open");
+$("mascotClear").onclick = () => { $("mascotMsgs").innerHTML = ""; mascotHistory = []; openMascotPanel(); };
+$("mascotTip").onclick = () => openMascotPanel();
+$("mascotSend").onclick = () => askMascotAi($("mascotInput").value);
+$("mascotInput").onkeydown = e => { if (e.key === "Enter") askMascotAi($("mascotInput").value); };
+
+let tipIdx = 0;
+function rotateMascotTip() {
+  if ($("mascotPanel")?.classList.contains("open")) return;
+  const tip = $("mascotTip"), txt = $("mascotTipText");
+  if (!tip || !txt) return;
+  txt.innerHTML = MASCOT_TIPS[tipIdx % MASCOT_TIPS.length];
+  tipIdx++;
+  tip.classList.add("show");
+  setTimeout(() => tip.classList.remove("show"), 6500);
+}
+setTimeout(rotateMascotTip, 3500);
+setInterval(rotateMascotTip, 24000);
+
 $("btnQrApk").onclick = async () => {
   $("qrModal").classList.add("open");
   let info = { localAvailable: false, githubUrl: "https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk", localUrl: "" };
@@ -3187,7 +3677,7 @@ async function init() {
       }
     } catch (_) {}
   }
-  renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry(); renderPriceAlerts(); renderGuide();
+  renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry(); renderPriceAlerts(); renderGuide(); attachHelpBadges();
   if (state.hasProxy) {
     try {
       const sr = await fetch("/api/mega/saved-ops", { cache: "no-store" });
