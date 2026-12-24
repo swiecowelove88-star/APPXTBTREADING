@@ -174,6 +174,14 @@
     padding: 7px 11px; font-size: 12px; outline: none; transition: border-color .15s ease;
   }
   .input:focus { border-color: var(--red-bright); }
+  .input:-webkit-autofill,
+  .input:-webkit-autofill:hover,
+  .input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text) !important;
+    -webkit-box-shadow: 0 0 0 1000px var(--bg) inset !important;
+    box-shadow: 0 0 0 1000px var(--bg) inset !important;
+    caret-color: var(--text);
+  }
   .toolbar .search { flex: 1; min-width: 220px; }
   .chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .chip {
@@ -356,6 +364,7 @@
 
       <div class="nav-group-label">System</div>
       <button data-tab="alerts"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Alerty</button>
+      <button data-tab="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r=".6"/></svg>Przewodnik</button>
       <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.38 1.26 1 1.51.16.07.33.1.51.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ustawienia</button>
     </nav>
 
@@ -389,12 +398,20 @@
     </div>
 
     <div class="toolbar">
-      <input class="input search" id="searchInput" placeholder="Filtruj ticker lub spółkę (np. XTB, NVDA, CDR, EURPLN, GOLD, BTC)..." />
+      <input type="search" class="input search" id="searchInput" name="xtb_market_filter" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Filtruj ticker lub spółkę (np. XTB, NVDA, CDR, EURPLN, GOLD, BTC)..." />
       <button class="btn btn-outline btn-sm" id="btnAddCustom">+ Dodaj ticker</button>
     </div>
     <div class="toolbar">
       <div class="chips" id="catChips"></div>
+      <label style="margin-left:auto;font-size:11px;color:var(--text-sec);display:flex;align-items:center;gap:5px;"><input type="checkbox" id="chkAutoRefresh" /> Auto-odświeżanie 60s</label>
+      <button class="btn btn-outline btn-sm" id="btnToggleHeatmap">Heatmapa</button>
+      <button class="btn btn-outline btn-sm" id="btnCheckAiAcc">Trafność AI</button>
     </div>
+    <div id="heatmapBox" class="panel-card" style="display:none;">
+      <h2>Heatmapa rynku (dzienna zmiana %)</h2>
+      <div id="heatmapGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px;"></div>
+    </div>
+    <div id="aiAccBox" class="preview-box" style="display:none;margin-bottom:10px;"></div>
 
     <div class="grid-cards" id="instrumentList"></div>
   </section>
@@ -418,11 +435,14 @@
             <option value="alphavantage">Alpha Vantage (klucz)</option>
             <option value="tiingo">Tiingo (klucz)</option>
           </select>
-          <input class="input" id="taQuickSearch" placeholder="Dowolna spółka online (np. Ferrari, LPP, ETH)..." style="width:210px;" />
+          <input type="search" class="input" id="taQuickSearch" name="xtb_chart_search" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="Dowolna spółka online (np. Ferrari, LPP, ETH)..." style="width:210px;" />
           <button class="btn btn-outline btn-sm" id="btnTaQuickSearch">Szukaj</button>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="btnCompareSrc">Porównaj źródła</button>
           <button class="btn btn-outline btn-sm" id="btnTaToCalc">Do kalkulatora</button>
+          <button class="btn btn-outline btn-sm" id="btnExportHtml">Raport HTML</button>
+          <button class="btn btn-outline btn-sm" id="btnSecondOpinion">Druga opinia AI</button>
           <button class="btn btn-sm" id="btnTaAi">Oceń wykres AI</button>
         </div>
       </div>
@@ -445,6 +465,7 @@
         </div>
       </div>
       <div class="diag-bar" id="taSourceBanner" style="margin-bottom:8px;">Dane rzeczywiste: oczekiwanie na pobranie świec...</div>
+      <div class="preview-box" id="srcCompareOut" style="display:none;margin-bottom:8px;"></div>
 
       <div class="chart-wrap">
         <div id="chartStatus" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(6,6,8,.88);border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--text-sec);z-index:5;"></div>
@@ -511,9 +532,14 @@
         <input class="input" type="number" id="btCap" value="10000" style="width:105px;" title="Kapitał początkowy" />
         <input class="input" type="number" id="btRsiLow" value="30" style="width:68px;" title="RSI Low" />
         <input class="input" type="number" id="btRsiHigh" value="70" style="width:68px;" title="RSI High" />
-        <input class="input" type="number" id="btFee" value="0.05" step="0.01" style="width:74px;" title="Prowizja %" />
+        <input class="input" type="number" id="btFee" value="0.05" step="0.01" style="width:70px;" title="Prowizja %" />
+        <input class="input" type="number" id="btSlip" value="0.05" step="0.01" style="width:70px;" title="Poślizg cenowy %" />
+        <input class="input" type="number" id="btSl" value="0" step="0.5" style="width:66px;" title="Stop Loss % (0 = brak)" />
+        <input class="input" type="number" id="btTp" value="0" step="0.5" style="width:66px;" title="Take Profit % (0 = brak)" />
         <button class="btn" id="btnRunBt">Uruchom backtest</button>
+        <button class="btn btn-outline" id="btnCmpStrats">Porównaj 4 strategie (OOS 70/30)</button>
       </div>
+      <div class="preview-box" id="btCompareOut" style="display:none;margin-bottom:8px;"></div>
       <div class="ta-kpis" id="btOut"></div>
       <div class="chart-wrap" style="padding:10px;">
         <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:4px;">
@@ -677,7 +703,9 @@ TP3: 2660</textarea></div>
       <div class="toolbar">
         <label class="btn btn-outline btn-sm" style="cursor:pointer;">Wgraj CSV (XTB / mBank / Revolut)<input type="file" id="xcCsvFile" accept=".csv" style="display:none;" /></label>
         <span class="pill pill-muted" id="xcOpsBadge">Dane: przykładowe (6 op.)</span>
-        <button class="btn btn-outline btn-sm" id="btnClearOps">Reset do przykładowych</button>
+        <button class="btn btn-outline btn-sm" id="btnClearOps">Reset / usuń zapis</button>
+        <button class="btn btn-outline btn-sm" id="btnLiveVal">Wycena na żywo (NBP)</button>
+        <button class="btn btn-outline btn-sm" id="btnPit38">Szacunek PIT-38 (NBP)</button>
         <button class="btn btn-outline btn-sm" id="btnAnnualRet">Wyniki roczne (Annual)</button>
       </div>
       <div class="toolbar">
@@ -750,7 +778,7 @@ TP3: 2660</textarea></div>
       <h2>Wyszukiwarka informacji rynkowych (Multi-Source)</h2>
       <p class="sub">Przeszukuje równolegle <b>Google News PL/EN</b>, <b>Bing News PL/EN</b>, <b>Yahoo News Search</b>, <b>Yahoo Finance RSS</b> i <b>Finnhub</b> (opcjonalnie) oraz automatycznie ocenia ryzyko firmy na podstawie nagłówków.</p>
       <div class="toolbar">
-        <input class="input search" id="newsQueryInput" placeholder="Wpisz spółkę lub temat, np. XTB wyniki, NVIDIA AI, stopy procentowe Fed, złoto..." />
+        <input type="search" class="input search" id="newsQueryInput" name="xtb_news_search" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="Wpisz spółkę lub temat, np. XTB wyniki, NVIDIA AI, stopy procentowe Fed, złoto..." />
         <select class="input" id="newsLangSelect" style="width:118px;">
           <option value="both">PL + EN</option>
           <option value="pl">Tylko PL</option>
@@ -797,9 +825,30 @@ TP3: 2660</textarea></div>
       </div>
     </div>
     <div class="panel-card">
+      <h2>Alerty cenowe (poziom powyżej / poniżej)</h2>
+      <p class="sub">Sprawdzane automatycznie przy każdym odświeżeniu rynku (zapisywane lokalnie w przeglądarce).</p>
+      <div class="toolbar">
+        <input class="input" id="paSym" placeholder="Symbol (np. NVDA)" style="width:140px;" />
+        <select class="input" id="paCond" style="width:130px;"><option value="above">Powyżej &ge;</option><option value="below">Poniżej &le;</option></select>
+        <input class="input" type="number" id="paPrice" placeholder="Cena" step="0.01" style="width:120px;" />
+        <button class="btn btn-sm" id="btnAddPriceAlert">Dodaj alert</button>
+      </div>
+      <div class="signal-list" id="priceAlertsList"></div>
+    </div>
+    <div class="panel-card">
       <h2>Obserwowane instrumenty</h2>
       <div class="chips" id="watchChips"></div>
     </div>
+  </section>
+
+  <!-- PRZEWODNIK / TUTORIAL -->
+  <section class="tab-panel" id="tab-guide">
+    <div class="panel-card">
+      <h2>Przewodnik po XTB Terminal — co czym jest i jak tego używać</h2>
+      <p class="sub">Kompletna instrukcja bez żargonu: każda zakładka, każdy wskaźnik, wszystkie moduły i ograniczenia danych.</p>
+      <input type="search" class="input" id="guideSearch" autocomplete="off" data-lpignore="true" placeholder="Szukaj pojęcia (np. RSI, PIT-38, 5/25, Sharpe, Trailing SL, Coinbase, EDO)..." style="width:100%;" />
+    </div>
+    <div class="grid-cards" id="guideList"></div>
   </section>
 
   <!-- USTAWIENIA -->
@@ -817,28 +866,28 @@ TP3: 2660</textarea></div>
         <div class="field">
           <label>Klucz Finnhub API (opcjonalny — notowania USA i newsy spółkowe)</label>
           <div class="pw-wrap">
-            <input class="input" type="password" id="cfgFinnhub" placeholder="Wklej klucz Finnhub..." />
+            <input class="input" type="password" id="cfgFinnhub" name="xtb_finnhub_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Finnhub..." />
             <button class="pw-toggle" type="button" data-toggle="cfgFinnhub">Pokaż</button>
           </div>
         </div>
         <div class="field">
           <label>Klucz Twelve Data API (opcjonalny — świece USA/ETF/FX/Krypto, 800/dzień)</label>
           <div class="pw-wrap">
-            <input class="input" type="password" id="cfgTwelveData" placeholder="Wklej klucz Twelve Data..." />
+            <input class="input" type="password" id="cfgTwelveData" name="xtb_twelvedata_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Twelve Data..." />
             <button class="pw-toggle" type="button" data-toggle="cfgTwelveData">Pokaż</button>
           </div>
         </div>
         <div class="field">
           <label>Klucz Alpha Vantage API (opcjonalny — świece USA/ETF, 25/dzień)</label>
           <div class="pw-wrap">
-            <input class="input" type="password" id="cfgAlphaVantage" placeholder="Wklej klucz Alpha Vantage..." />
+            <input class="input" type="password" id="cfgAlphaVantage" name="xtb_alphavantage_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Alpha Vantage..." />
             <button class="pw-toggle" type="button" data-toggle="cfgAlphaVantage">Pokaż</button>
           </div>
         </div>
         <div class="field">
           <label>Klucz Tiingo API (opcjonalny — 30+ lat historii USA EOD, 1000/dzień)</label>
           <div class="pw-wrap">
-            <input class="input" type="password" id="cfgTiingo" placeholder="Wklej klucz Tiingo..." />
+            <input class="input" type="password" id="cfgTiingo" name="xtb_tiingo_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Tiingo..." />
             <button class="pw-toggle" type="button" data-toggle="cfgTiingo">Pokaż</button>
           </div>
         </div>
@@ -849,7 +898,7 @@ TP3: 2660</textarea></div>
     <div class="panel-card">
       <h2>Wysyłka raportów na e-mail</h2>
       <div class="form-grid">
-        <div class="field"><label>Domyślny adres e-mail odbiorcy</label><input class="input" type="email" id="cfgEmailTo" placeholder="jan.kowalski@domena.pl" /></div>
+        <div class="field"><label>Domyślny adres e-mail odbiorcy</label><input class="input" type="email" id="cfgEmailTo" autocomplete="off" data-lpignore="true" placeholder="jan.kowalski@domena.pl" /></div>
         <div class="field">
           <label>Tryb wysyłki</label>
           <select class="input" id="cfgEmailMode">
@@ -858,12 +907,12 @@ TP3: 2660</textarea></div>
           </select>
         </div>
         <div id="webhookFields" style="display:none;gap:10px;" class="form-grid">
-          <div class="field"><label>Adres HTTPS API / Webhook</label><input class="input" id="cfgWebhookUrl" value="https://api.resend.com/emails" /></div>
-          <div class="field"><label>Nadawca (From)</label><input class="input" id="cfgEmailFrom" value="XTB Analizator <onboarding@resend.dev>" /></div>
+          <div class="field"><label>Adres HTTPS API / Webhook</label><input class="input" id="cfgWebhookUrl" autocomplete="off" value="https://api.resend.com/emails" /></div>
+          <div class="field"><label>Nadawca (From)</label><input class="input" id="cfgEmailFrom" autocomplete="off" data-lpignore="true" value="XTB Analizator <onboarding@resend.dev>" /></div>
           <div class="field">
             <label>Klucz API e-mail (Bearer)</label>
             <div class="pw-wrap">
-              <input class="input" type="password" id="cfgEmailKey" placeholder="re_..." />
+              <input class="input" type="password" id="cfgEmailKey" name="xtb_email_api_key" autocomplete="new-password" data-lpignore="true" placeholder="re_..." />
               <button class="pw-toggle" type="button" data-toggle="cfgEmailKey">Pokaż</button>
             </div>
           </div>
@@ -882,7 +931,7 @@ TP3: 2660</textarea></div>
     <div class="modal-head"><h3 id="pmTitle">Dostawca AI</h3><button class="close-btn" id="pmClose">&times;</button></div>
     <div class="field">
       <label id="pmKeyLabel">Klucz API</label>
-      <div class="pw-wrap"><input class="input" type="password" id="pmKey" autocomplete="off" /><button class="pw-toggle" type="button" data-toggle="pmKey">Pokaż</button></div>
+      <div class="pw-wrap"><input class="input" type="password" id="pmKey" name="xtb_ai_api_key" autocomplete="new-password" data-lpignore="true" /><button class="pw-toggle" type="button" data-toggle="pmKey">Pokaż</button></div>
       <div class="warn-text" id="pmWarn"></div>
     </div>
     <div class="field"><label>Adres endpointu API</label><input class="input" id="pmEndpoint" /></div>
@@ -1630,6 +1679,9 @@ async function runAiAnalysis(symbol, btnEl) {
       risks: Array.isArray(p.risks) ? p.risks : ["Zmienność rynkowa", "Brak gwarancji"],
       provider: `${cfg.name} (${cfg.model})`
     };
+    const aiLog = JSON.parse(localStorage.getItem("xtb_ai_log") || "[]");
+    aiLog.unshift({ symbol, xtb: inst.xtb, ts: Date.now(), priceAtCall: inst.price, stance: state.analyses[symbol].stance, chance: state.analyses[symbol].chance, risk: state.analyses[symbol].risk, provider: `${cfg.name} (${cfg.model})` });
+    localStorage.setItem("xtb_ai_log", JSON.stringify(aiLog.slice(0, 80)));
     toast(`Zaktualizowano analizę AI dla ${inst.xtb}.`); renderInstruments();
   } catch (err) { toast("Błąd AI: " + sanitize(err.message)); }
   finally { btnEl.disabled = false; btnEl.textContent = old; }
@@ -1649,6 +1701,8 @@ async function refreshMarket() {
     } catch (_) {}
   }
   renderInstruments();
+  if ($("heatmapBox") && $("heatmapBox").style.display !== "none") renderHeatmap();
+  if (typeof checkPriceAlerts === "function") checkPriceAlerts();
 }
 
 function renderProviders() {
@@ -1690,6 +1744,7 @@ const TAB_TITLES = {
   calc: "Kalkulator ryzyka i dziennik",
   news: "Wiadomości rynkowe",
   alerts: "Powiadomienia",
+  guide: "Przewodnik po aplikacji",
   settings: "Ustawienia"
 };
 
@@ -1707,6 +1762,8 @@ function switchTab(name) {
     else if (lastBtResult) { requestAnimationFrame(() => drawEquityCurve(lastBtResult)); }
   }
   if (name === "calc") { updateCalc(); renderJournal(); }
+  if (name === "guide") { renderGuide(); }
+  if (name === "alerts") { renderPriceAlerts(); }
 }
 
 // === MODALE ===
@@ -2123,7 +2180,10 @@ $("btnRunBt").onclick = async () => {
       capital: Number($("btCap").value) || 10000,
       rsiLow: Number($("btRsiLow").value) || 30,
       rsiHigh: Number($("btRsiHigh").value) || 70,
-      feePct: Number($("btFee").value) || 0.05
+      feePct: Number($("btFee").value) || 0,
+      slippagePct: Number($("btSlip").value) || 0,
+      stopLossPct: Number($("btSl").value) || 0,
+      takeProfitPct: Number($("btTp").value) || 0
     });
     lastBtResult = res;
     $("btOut").innerHTML = `
@@ -2131,6 +2191,7 @@ $("btnRunBt").onclick = async () => {
       <div class="kpi"><span>Buy &amp; Hold</span><strong class="${res.buyAndHoldPct >= 0 ? "up" : "down"}">${res.buyAndHoldPct >= 0 ? "+" : ""}${res.buyAndHoldPct}%</strong></div>
       <div class="kpi"><span>Max Drawdown</span><strong class="down">-${res.maxDrawdownPct}%</strong></div>
       <div class="kpi"><span>Sharpe (roczny)</span><strong>${res.sharpeRatio ?? "—"}</strong></div>
+      <div class="kpi"><span>Profit Factor / Ekspozycja</span><strong>${res.profitFactor ?? "—"} / ${res.exposurePct ?? 0}%</strong></div>
       <div class="kpi"><span>Win Rate / Transakcje</span><strong>${res.winRatePct}% (${res.tradesCount}${res.openPosition ? "+1 otw." : ""})</strong></div>
       <div class="kpi"><span>SlowStoch %K / %D</span><strong>${res.slowStoch?.k ?? "—"} / ${res.slowStoch?.d ?? "—"}</strong></div>
       <div class="kpi"><span>Źródło</span><strong>${esc(res.source)}</strong></div>`;
@@ -2354,7 +2415,8 @@ $("xcCsvFile").onchange = async e => {
     activeOps = res.operations;
     $("xcOpsBadge").textContent = `${(res.broker || "CSV").toUpperCase()}: ${file.name} (${res.count} op.)`;
     $("xcOpsBadge").className = "pill pill-green";
-    toast(`Załadowano ${res.count} operacji (${(res.broker || "csv").toUpperCase()}).`);
+    try { await megaPost("saved-ops", { operations: activeOps }); } catch (_) {}
+    toast(`Załadowano i zapisano ${res.count} operacji (${(res.broker || "csv").toUpperCase()}).`);
   } catch (err) { toast("Błąd importu CSV: " + err.message); }
 };
 $("btnAnnualRet").onclick = async () => {
@@ -2363,10 +2425,12 @@ $("btnAnnualRet").onclick = async () => {
     $("xcOut").textContent = "WYNIKI ROCZNE (ANNUAL):\n" + res.items.map(y => `${y.year}: wpłaty ${y.deposits} | wypłaty ${y.withdrawals} | dywidendy ${y.dividends} | odsetki ${y.interest} | podatki ${y.taxes} | prowizje ${y.fees} | dochód netto ${y.netIncome}`).join("\n");
   } catch (err) { $("xcOut").textContent = "Błąd wyników rocznych: " + err.message; }
 };
-$("btnClearOps").onclick = () => {
+$("btnClearOps").onclick = async () => {
   activeOps = SAMPLE_OPS;
+  try { await megaPost("saved-ops", { clear: true }); } catch (_) {}
   $("xcOpsBadge").textContent = "Dane: przykładowe (6 op.)";
   $("xcOpsBadge").className = "pill pill-muted";
+  toast("Usunięto zapisane operacje lokalne.");
 };
 
 $("btnXtbCalc").onclick = async () => {
@@ -2409,6 +2473,380 @@ $("btnDlPpA").onclick = async () => {
   catch (err) { toast("Błąd eksportu: " + err.message); }
 };
 
+// === HEATMAPA, AUTO-REFRESH, ALERTY CENOWE, TRAFNOŚĆ AI ===
+let autoRefreshTimer = null;
+function renderHeatmap() {
+  const grid = $("heatmapGrid"); if (!grid) return;
+  const rows = state.instruments.filter(i => state.category === "Wszystkie" || (state.category === "Obserwowane" ? state.watched.has(i.symbol) : i.cat === state.category));
+  grid.innerHTML = rows.map(i => {
+    const c = Number(i.chg) || 0;
+    const inten = Math.min(0.68, 0.14 + Math.abs(c) * 0.1);
+    const bg = c >= 0 ? `rgba(22,163,74,${inten.toFixed(2)})` : `rgba(217,28,43,${inten.toFixed(2)})`;
+    return `<button type="button" data-hm="${esc(i.symbol)}" style="border:1px solid var(--border);border-radius:7px;background:${bg};color:var(--text);padding:10px 8px;cursor:pointer;text-align:left;font-family:var(--mono);">
+      <div style="font-weight:700;font-size:12px;">${esc(i.xtb)}</div>
+      <div style="font-size:13px;font-weight:700;margin-top:2px;">${c >= 0 ? "+" : ""}${c.toFixed(2)}%</div>
+      <div style="font-size:10px;color:#e5e5ec;">${fmtPrice(i.price)} ${esc(i.cur)}</div>
+    </button>`;
+  }).join("");
+  grid.querySelectorAll("[data-hm]").forEach(btn => btn.onclick = () => {
+    state.taSymbol = btn.dataset.hm;
+    switchTab("terminal");
+  });
+}
+$("btnToggleHeatmap").onclick = () => {
+  const box = $("heatmapBox");
+  const show = box.style.display === "none";
+  box.style.display = show ? "block" : "none";
+  if (show) renderHeatmap();
+};
+$("chkAutoRefresh").onchange = e => {
+  if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+  if (e.target.checked) {
+    autoRefreshTimer = setInterval(() => refreshMarket(), 60000);
+    toast("Włączono auto-odświeżanie rynku co 60 s.");
+  } else {
+    toast("Wyłączono auto-odświeżanie.");
+  }
+};
+$("btnCheckAiAcc").onclick = () => {
+  const box = $("aiAccBox");
+  const show = box.style.display === "none";
+  box.style.display = show ? "block" : "none";
+  if (!show) return;
+  const log = JSON.parse(localStorage.getItem("xtb_ai_log") || "[]");
+  if (!log.length) {
+    box.textContent = "Brak zapisanych analiz AI. Kliknij „Analizuj AI” na wybranej spółce — aplikacja zapisze cenę z momentu oceny, aby później sprawdzić skuteczność kierunku.";
+    return;
+  }
+  let evaluated = 0, hits = 0;
+  const lines = log.slice(0, 15).map(entry => {
+    const cur = state.instruments.find(i => i.symbol === entry.symbol);
+    const curPx = cur?.price || 0;
+    const oldPx = Number(entry.priceAtCall) || 0;
+    if (!curPx || !oldPx) return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${entry.chance}%) | Brak bieżącej ceny`;
+    const diffPct = ((curPx - oldPx) / oldPx) * 100;
+    let verdict = "Neutralna";
+    if (entry.stance === "Warto rozważyć") { evaluated++; const ok = diffPct >= 0; if (ok) hits++; verdict = ok ? "TRAFIONY" : "NIETRAFIONY"; }
+    else if (entry.stance === "Ostrożność") { evaluated++; const ok = diffPct <= 0; if (ok) hits++; verdict = ok ? "TRAFIONY" : "NIETRAFIONY"; }
+    return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${entry.chance}%) | ${fmtPrice(oldPx)} -> ${fmtPrice(curPx)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%) | ${verdict}`;
+  });
+  const accLine = evaluated ? `Skuteczność kierunkowa (nie gwarancja): ${hits}/${evaluated} (${Math.round(hits / evaluated * 100)}%)` : "Brak rozliczonych prognoz kierunkowych („Warto rozważyć” / „Ostrożność”).";
+  box.textContent = `DZIENNIK TRAFNOŚCI AI\n${accLine}\n\n` + lines.join("\n");
+};
+
+let priceAlerts = JSON.parse(localStorage.getItem("xtb_price_alerts") || "[]");
+function renderPriceAlerts() {
+  const el = $("priceAlertsList"); if (!el) return;
+  if (!priceAlerts.length) { el.innerHTML = `<div class="signal-item">Brak alertów cenowych.</div>`; return; }
+  el.innerHTML = priceAlerts.map((a, idx) => `<div class="signal-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <span><b>${esc(a.symbol)}</b> ${a.cond === "above" ? ">=" : "<="} ${fmtPrice(a.price)} ${a.triggered ? `<span class="pill pill-red">WYZWOLONY</span>` : `<span class="pill pill-muted">Aktywny</span>`}</span>
+    <button class="btn btn-outline btn-sm" data-delpa="${idx}">Usuń</button>
+  </div>`).join("");
+  el.querySelectorAll("[data-delpa]").forEach(btn => btn.onclick = () => {
+    priceAlerts.splice(Number(btn.dataset.delpa), 1);
+    localStorage.setItem("xtb_price_alerts", JSON.stringify(priceAlerts));
+    renderPriceAlerts();
+  });
+}
+function checkPriceAlerts() {
+  let changed = false;
+  priceAlerts.forEach(a => {
+    if (a.triggered) return;
+    const inst = state.instruments.find(i => i.symbol.toUpperCase() === a.symbol.toUpperCase() || i.xtb.toUpperCase() === a.symbol.toUpperCase());
+    if (!inst || !inst.price) return;
+    const hit = a.cond === "above" ? inst.price >= a.price : inst.price <= a.price;
+    if (hit) {
+      a.triggered = true; changed = true;
+      const msg = `Alert cenowy: ${inst.xtb} osiągnął ${fmtPrice(inst.price)} ${inst.cur} (${a.cond === "above" ? ">=" : "<="} ${fmtPrice(a.price)}).`;
+      toast(msg);
+      if ("Notification" in window && Notification.permission === "granted") { new Notification("XTB Terminal — Alert cenowy", { body: msg }); }
+    }
+  });
+  if (changed) { localStorage.setItem("xtb_price_alerts", JSON.stringify(priceAlerts)); renderPriceAlerts(); }
+}
+$("btnAddPriceAlert").onclick = () => {
+  const symbol = $("paSym").value.trim().toUpperCase();
+  const cond = $("paCond").value;
+  const price = Number($("paPrice").value);
+  if (!symbol || !Number.isFinite(price) || price <= 0) { toast("Podaj poprawny symbol i cenę."); return; }
+  priceAlerts.unshift({ symbol, cond, price, triggered: false });
+  localStorage.setItem("xtb_price_alerts", JSON.stringify(priceAlerts));
+  $("paSym").value = ""; $("paPrice").value = "";
+  renderPriceAlerts(); checkPriceAlerts();
+  toast(`Dodano alert cenowy dla ${symbol}.`);
+};
+
+// === PORÓWNANIE ŹRÓDEŁ, RAPORT HTML, DRUGA OPINIA AI ===
+$("btnCompareSrc").onclick = async () => {
+  const inst = state.instruments.find(i => i.symbol === state.taSymbol) || state.instruments[0];
+  if (!inst) return;
+  const box = $("srcCompareOut"); box.style.display = "block"; box.textContent = `Porównuję źródła świec dla ${inst.xtb}...`;
+  try {
+    const res = await megaPost("compare-sources", { yahoo: inst.yahoo, stooq: inst.stooq, interval: state.taInterval });
+    const lines = (res.series || []).map(s => `• ${s.source}: ostatnie zamknięcie ${fmtPrice(s.lastClose)} (${s.count} świec)`);
+    const errs = (res.errors || []).length ? `\nPominięte / błędy:\n` + res.errors.map(e => `- ${e}`).join("\n") : "";
+    box.textContent = `PORÓWNANIE ŹRÓDEŁ (${inst.xtb}, zakres ${state.taInterval})\nRozrzut (spread) między dostawcami: ${res.spreadPct}%\n` + (lines.join("\n") || "Brak danych z więcej niż 1 źródła.") + errs + `\n\nUwaga: różnice wynikają z giełdy/dostawcy (np. Binance USDT vs Kraken USD), strefy czasowej świec D1 (00:00 UTC vs 17:00 ET) i korekty o dywidendy (Adj Close).`;
+  } catch (err) { box.textContent = "Błąd porównania źródeł: " + sanitize(err.message); }
+};
+
+$("btnExportHtml").onclick = () => {
+  const d = state.taData;
+  if (!d) { toast("Najpierw wczytaj wykres instrumentu."); return; }
+  const ind = d.indicators || {};
+  const chartImg = $("candleCanvas")?.toDataURL("image/png") || "";
+  const riskTxt = $("newsRiskCard")?.style.display !== "none" ? $("newsRiskCard").innerText : "Brak raportu ryzyka z mediów (wyszukaj spółkę w zakładce Wiadomości).";
+  const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Raport ${esc(d.inst.xtb)}</title>
+  <style>body{font-family:Segoe UI,Arial,sans-serif;background:#fff;color:#111;max-width:960px;margin:24px auto;padding:0 16px;line-height:1.5;}h1{border-bottom:3px solid #d91c2b;padding-bottom:8px;}table{border-collapse:collapse;width:100%;margin:12px 0;}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;}.warn{background:#fff1f2;border:1px solid #fda4af;padding:10px;margin-top:18px;font-size:12px;}img{max-width:100%;border:1px solid #222;background:#08080a;border-radius:6px;}</style></head>
+  <body><h1>Raport analityczny: ${esc(d.inst.xtb)} — ${esc(d.inst.name)}</h1>
+  <p>Data wygenerowania: ${new Date().toLocaleString("pl-PL")} · Źródło świec: ${esc(d.source || "Online")} (${esc(d.rangeUsed || state.taInterval)}, ${d.candles.length} świec)</p>
+  ${chartImg ? `<img src="${chartImg}" alt="Wykres świecowy" />` : ""}
+  <h2>Wskaźniki techniczne</h2><table>
+  <tr><th>Confluence Score</th><td>${ind.confluenceScore ?? "—"}/100 (${esc(ind.trend || "")})</td><th>RSI (14)</th><td>${ind.rsi14 ?? "—"}</td></tr>
+  <tr><th>MACD / Sygnał</th><td>${ind.macd ?? "—"} / ${ind.macdSignal ?? "—"}</td><th>ATR (14)</th><td>${ind.atr14 ?? "—"} (${ind.atrPct ?? "—"}%)</td></tr>
+  <tr><th>Wsparcie (20)</th><td>${fmtPrice(ind.support20)}</td><th>Opór (20)</th><td>${fmtPrice(ind.resistance20)}</td></tr>
+  <tr><th>Poziom ryzyka (ATR)</th><td>${esc(ind.riskLevel || "—")}</td><th>Ostatnie zamknięcie</th><td>${fmtPrice(ind.lastClose)} ${esc(d.inst.cur)}</td></tr>
+  </table>
+  <h2>Sygnały techniczne</h2><ul>${(ind.signals || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+  <h2>Ocena ryzyka z mediów</h2><pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;padding:10px;border:1px solid #e2e8f0;">${esc(riskTxt)}</pre>
+  <div class="warn"><strong>Ostrzeżenie o ryzyku:</strong> Materiał ma wyłącznie charakter informacyjny i analityczny. Nie stanowi porady inwestycyjnej ani gwarancji zysku. XTB wyłączyło publiczne xAPI 14.03.2025.</div>
+  </body></html>`;
+  downloadTextFile(`raport-${d.inst.xtb.replace(/[^A-Za-z0-9_-]/g, "_")}.html`, html, "text/html;charset=utf-8");
+  toast("Pobrano samodzielny raport HTML (możesz go wydrukować do PDF).");
+};
+
+$("btnSecondOpinion").onclick = async () => {
+  const d = state.taData; if (!d) { toast("Najpierw wczytaj wykres."); return; }
+  const others = PROVIDERS.filter(p => p.id !== state.activeProvider).map(p => getProviderConfig(p.id)).filter(c => c.reqKey ? Boolean(c.key) : (c.model && c.endpoint));
+  if (!others.length) {
+    toast("Aby porównać dwie opinie AI, skonfiguruj w Ustawieniach drugiego dostawcę (klucz + model).");
+    return;
+  }
+  const activeCfg = getProviderConfig(state.activeProvider);
+  const altCfg = others[0];
+  const ind = d.indicators;
+  const prompt = `${d.inst.xtb} (${state.taInterval}): close=${ind.lastClose}, RSI14=${ind.rsi14}, MACD=${ind.macd}/${ind.macdSignal}, SMA20=${ind.sma20}, SMA50=${ind.sma50}, ATR=${ind.atrPct}%, S/R=${ind.support20}/${ind.resistance20}, Confluence=${ind.confluenceScore}/100`;
+  toast(`Porównuję ${activeCfg.name} vs ${altCfg.name}...`);
+  try {
+    const sys = "Jesteś ostrożnym analitykiem technicznym. W 3 zdaniach po polsku podaj ocenę sytuacji, kluczowy poziom i główne ryzyko. Nie gwarantuj zysku.";
+    const [r1, r2] = await Promise.all([
+      (activeCfg.reqKey && !activeCfg.key) ? Promise.resolve("Brak klucza aktywnego dostawcy.") : callAi(activeCfg, sys, prompt),
+      callAi(altCfg, sys, prompt)
+    ]);
+    $("taSignals").innerHTML = `<div class="signal-item" style="border-color:var(--red);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+      <div><b>Opinia 1: ${esc(activeCfg.name)} (${esc(activeCfg.model)})</b><br>${esc(r1)}</div>
+      <div style="border-left:1px solid var(--border);padding-left:10px;"><b>Opinia 2: ${esc(altCfg.name)} (${esc(altCfg.model)})</b><br>${esc(r2)}</div>
+    </div>` + $("taSignals").innerHTML;
+  } catch (err) { toast("Błąd drugiej opinii AI: " + sanitize(err.message)); }
+};
+
+// === PORÓWNANIE 4 STRATEGII (OOS 70/30) ===
+function drawMultiEquityCurves(ranking, initialCapital) {
+  const c = $("equityCanvas");
+  if (!c || !ranking?.length) return;
+  const { ctx, w, h } = prepCanvas(c, 220);
+  ctx.clearRect(0, 0, w, h);
+  const colors = ["#22c55e", "#38bdf8", "#f59e0b", "#ef233c"];
+  const allVals = [initialCapital];
+  ranking.forEach(r => (r.equityCurve || []).forEach(pt => allVals.push(Number(pt.equity))));
+  (ranking[0].buyHoldCurve || []).forEach(pt => allVals.push(Number(pt.equity)));
+  let mn = Math.min(...allVals), mx = Math.max(...allVals);
+  if (Math.abs(mx - mn) < 1e-6) { mn = initialCapital * 0.98; mx = initialCapital * 1.02; }
+  const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
+  const padL = 10, padR = 72, padT = 14, padB = 22, pw = w - padL - padR, ph = h - padT - padB;
+  const maxLen = Math.max(...ranking.map(r => (r.equityCurve || []).length));
+  if (maxLen < 2) return;
+  const xOf = i => padL + (pw * i) / (maxLen - 1);
+  const yOf = v => padT + ph * (1 - (v - mn) / (mx - mn));
+  ctx.strokeStyle = "#1d1d28"; ctx.fillStyle = "#8a8a98"; ctx.font = "10px monospace";
+  for (let g = 0; g <= 4; g++) {
+    const val = mn + (mx - mn) * (g / 4), y = yOf(val);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(val).toLocaleString("pl-PL"), w - padR + 6, y + 3);
+  }
+  const bh = ranking[0].buyHoldCurve || [];
+  if (bh.length >= 2) {
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.2; ctx.beginPath();
+    bh.forEach((pt, i) => { const x = xOf(i), y = yOf(pt.equity); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.restore();
+  }
+  ranking.forEach((r, ri) => {
+    ctx.strokeStyle = colors[ri % colors.length]; ctx.lineWidth = ri === 0 ? 2.2 : 1.5; ctx.beginPath();
+    (r.equityCurve || []).forEach((pt, i) => { const x = xOf(i), y = yOf(pt.equity); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke();
+  });
+  $("btLegend").textContent = ranking.map((r, i) => `${i + 1}. ${r.strategy} (${r.totalReturnPct >= 0 ? "+" : ""}${r.totalReturnPct}%)`).join(" · ") + " · przerywana: B&H";
+}
+
+$("btnCmpStrats").onclick = async () => {
+  const inst = state.instruments.find(i => i.symbol === $("btSymbol").value) || state.instruments[0];
+  if (!inst) return;
+  const box = $("btCompareOut"); box.style.display = "block"; box.textContent = `Porównuję 4 strategie (IS 70% / OOS 30%) dla ${inst.xtb}...`;
+  $("btStatus").style.display = "none";
+  try {
+    const cap = Number($("btCap").value) || 10000;
+    const res = await megaPost("backtest-compare", {
+      yahoo: inst.yahoo, stooq: inst.stooq, interval: $("btInterval").value || "d",
+      capital: cap, rsiLow: Number($("btRsiLow").value) || 30, rsiHigh: Number($("btRsiHigh").value) || 70,
+      feePct: Number($("btFee").value) || 0, slippagePct: Number($("btSlip").value) || 0,
+      stopLossPct: Number($("btSl").value) || 0, takeProfitPct: Number($("btTp").value) || 0
+    });
+    const rows = (res.ranking || []).map((r, idx) =>
+      `${idx + 1}. ${r.strategy.padEnd(11)} | Zwrot: ${(r.totalReturnPct >= 0 ? "+" : "") + r.totalReturnPct}% | IS(70%): ${r.inSampleReturnPct ?? "—"}% | OOS(30%): ${r.outOfSampleReturnPct ?? "—"}% | Sharpe: ${r.sharpeRatio} | DD: -${r.maxDrawdownPct}% | PF: ${r.profitFactor} | Eksp.: ${r.exposurePct}% | Tr.: ${r.tradesCount} (${r.winRatePct}%)`
+    ).join("\n");
+    box.textContent = `RANKING STRATEGII — ${inst.xtb} (źródło: ${res.source}, podział OOS: ${res.oosAvailable ? "tak" : "za mało świec"})\n${rows}\nBuy & Hold: ${(res.ranking?.[0]?.buyAndHoldPct ?? 0) >= 0 ? "+" : ""}${res.ranking?.[0]?.buyAndHoldPct ?? 0}%\n\nUwaga: jeśli wynik IS (70%) jest wysoki, a OOS (30%) mocno ujemny, strategia prawdopodobnie cierpi na przeuczenie (overfitting).`;
+    requestAnimationFrame(() => drawMultiEquityCurves(res.ranking, cap));
+  } catch (err) { box.textContent = "Błąd porównania strategii: " + sanitize(err.message); }
+};
+
+// === WYCENA PORTFELA NA ŻYWO (NBP) & PIT-38 ===
+$("btnLiveVal").onclick = async () => {
+  $("xcOut").textContent = "Pobieram bieżące kursy Yahoo Finance i średnie kursy NBP...";
+  try {
+    const res = await megaPost("portfolio-live-valuation", { operations: activeOps });
+    const lines = (res.holdings || []).map(h =>
+      `• ${h.ticker}: ${h.shares} szt. × ${fmtPrice(h.livePrice)} ${h.currency} (NBP ${h.fxToPln}) = ${h.valuePln} PLN | koszt ${h.costBasisPln} PLN | wynik ${h.unrealizedPln >= 0 ? "+" : ""}${h.unrealizedPln} PLN (${h.unrealizedPct >= 0 ? "+" : ""}${h.unrealizedPct}%)`
+    ).join("\n");
+    $("xcOut").textContent = `WYCENA PORTFELA NA ŻYWO (PLN)\nGotówka: ${res.endingCashPln} PLN | Koszt pozycji: ${res.totalCostPln} PLN | Łącznie portfel: ${res.totalPortfolioPln} PLN\n\n${lines || "Brak otwartych pozycji."}`;
+  } catch (err) { $("xcOut").textContent = "Błąd wyceny na żywo: " + sanitize(err.message); }
+};
+
+$("btnPit38").onclick = async () => {
+  $("xcOut").textContent = "Pobieram kursy NBP (tabela A) i liczę pomocniczy szacunek PIT-38 (FIFO)...";
+  try {
+    const r = await megaPost("pit38", { operations: activeOps });
+    const trades = (r.closedTrades || []).slice(-12).map(t =>
+      `• ${t.date} | ${t.ticker} (${t.qty}) | przychód ${t.revenuePln} zł | koszt ${t.costPln} zł | wynik ${t.profitPln >= 0 ? "+" : ""}${t.profitPln} zł`
+    ).join("\n");
+    const fxWarn = (r.fallbackFxUsed || []).length ? `\nUwaga — użyto kursu zapasowego dla walut: ${r.fallbackFxUsed.join(", ")}` : "";
+    $("xcOut").textContent = `SZACUNEK PIT-38 (FIFO, PLN, 19% Belka)\nPrzychód: ${r.revenuePln} PLN | Koszt (z prowizjami): ${r.costPln} PLN | Dochód/Strata: ${r.incomePln} PLN\nSzacowany podatek PIT-38 (kapitałowe): ${r.taxDuePit38Pln} PLN\nDywidendy brutto: ${r.dividendsGrossPln} PLN | Podatek u źródła: ${r.withholdingTaxPaidPln} PLN | Do dopłaty w PL: ${r.dividendsTaxDiffPln} PLN\nZamknięte transakcje: ${r.closedTradesCount}${fxWarn}\n\n${trades || "Brak zamkniętych transakcji."}\n\n${r.disclaimer}`;
+  } catch (err) { $("xcOut").textContent = "Błąd PIT-38: " + sanitize(err.message); }
+};
+
+// === PRZEWODNIK / TUTORIAL PO CAŁEJ APLIKACJI ===
+const GUIDE_ITEMS = [
+  {
+    cat: "Start",
+    title: "Start w 3 minuty — od czego zacząć",
+    body: "1. Wybierz spółkę w zakładce Rynek albo wpisz ją w zakładce Wykres (pole „Dowolna spółka online”). 2. Aby włączyć analizę AI, wejdź w Ustawienia → wybierz dostawcę (domyślnie Groq) → wklej klucz API → kliknij „Pobierz modele” i wskaż 1 model z listy (nie wpisujemy starych modeli na sztywno). 3. Jeśli masz historię z XTB, mBank eMakler albo Revolut, wgraj plik CSV w zakładce Narzędzia → XTB Konsola."
+  },
+  {
+    cat: "Zakładki",
+    title: "Rynek — katalog, Heatmapa, Auto-odświeżanie, Trafność AI",
+    body: "Lista 59 instrumentów (GPW, USA, Europa/Indeksy, ETF/Surowce, Forex/Krypto) ze statusem sesji GPW i NYSE/NASDAQ. Możesz filtrować po kategorii, dodać własny ticker online, włączyć Heatmapę (szybki podgląd wzrostów i spadków kafelkami), auto-odświeżanie co 60 sekund oraz dziennik Trafności AI (zapisuje cenę w momencie oceny AI i porównuje z bieżącą ceną)."
+  },
+  {
+    cat: "Zakładki",
+    title: "Wykres — świece, źródła danych, Porównaj źródła, Raport HTML",
+    body: "Pokazuje rzeczywiste świece OHLCV w zakresach 1D, 5D, 1M, 3M, 6M, 1R, 2L, 5L i MAX. Możesz przełączyć dostawcę (Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB oraz opcjonalnie Twelve Data, Alpha Vantage i Tiingo z własnym kluczem). Przycisk „Porównaj źródła” wylicza rozrzut cen między giełdami. „Raport HTML” pobiera gotowy plik z wykresem, wskaźnikami i oceną ryzyka do wydruku/PDF. „Druga opinia AI” pyta dwóch skonfigurowanych dostawców naraz."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "RSI (14) — siła względna",
+    body: "Wskaźnik pędu w skali 0–100. Wartość powyżej 70 oznacza silne wykupienie (ryzyko korekty w dół). Wartość poniżej 30 oznacza wyprzedanie (ryzyko odbicia w górę). W silnym trendzie wzrostowym RSI potrafi długo utrzymywać się powyżej 65, dlatego nie traktuj go jako samodzielnego sygnału kupna lub sprzedaży."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "MACD (12, 26, 9) i histogram",
+    body: "Mierzy różnicę między szybką (EMA 12) i wolną (EMA 26) średnią wykładniczą. Gdy linia MACD przecina linię sygnałową (EMA 9) od dołu, histogram przechodzi na stronę dodatnią (rosnące momentum wzrostowe). Przecięcie z góry oznacza słabnięcie trendu lub przewagę sprzedających. Najlepiej sprawdza się na rynkach trendowych; w konsolidacji generuje fałszywe sygnały."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "SMA 20/50 i wstęgi Bollingera",
+    body: "SMA 20 to średnia cena z ostatnich 20 świec (trend krótkoterminowy), a SMA 50 z 50 świec (średnioterminowy). Gdy SMA 20 jest nad SMA 50, struktura cenowa jest wzrostowa. Wstęgi Bollingera (SMA 20 ± 2 odchylenia standardowe) pokazują zmienność: wąski korytarz zapowiada wybicie, a dotknięcie dolnej lub górnej wstęgi sygnalizuje ekstremum względem ostatnich 20 okresów."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "ATR (14) i poziom ryzyka",
+    body: "Average True Range to średni zasięg ruchu jednej świecy (z uwzględnieniem luk cenowych). Wartość ATR% to ATR podzielony przez cenę zamknięcia. Im wyższy ATR%, tym większe dzienne wahania i tym dalej trzeba stawiać Stop Loss (albo zmniejszać wielkość pozycji). Nie mówi o kierunku, tylko o zmienności."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "Slow Stochastic (%K / %D) i Confluence Score",
+    body: "Oscylator stochastyczny porównuje cenę zamknięcia z zakresem minimów i maksimów (po wygładzeniu). Pomaga wychwytywać przegrzanie (>80) i wyprzedanie (<20) w ruchu bocznym. Confluence Score (0–100) to syntetyczna suma zgodności sygnałów z trendu, RSI, MACD i Bollingera — powyżej 60 oznacza przewagę sygnałów wzrostowych, poniżej 40 przewagę spadkowych. Jest to wyłącznie ocena statystyczna."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "Wsparcie, opór (20 sesji i tygodniowe) oraz R:R / Break-Even",
+    body: "Wsparcie to poziom cenowy, gdzie popyt wcześniej zatrzymywał spadki (minimum z 20 sesji lub dołek tygodnia). Opór to strefa podaży (maksimum). W Kalkulatorze R:R = (Take Profit − Wejście) / (Wejście − Stop Loss). Break-Even Win Rate = 1 / (1 + R:R) i pokazuje minimalny procent trafnych transakcji, żeby wyjść na zero (przed prowizjami). Przy R:R = 1:2 wystarczy 33,3% trafnych zagrań."
+  },
+  {
+    cat: "Moduły",
+    title: "Backtester, Poślizg (Slippage), SL/TP i test OOS 70/30",
+    body: "Testuje 4 strategie (RSI+BB, RSI Cross, Contrarian, SMA 10/30) na historycznych świecach i porównuje z pasywnym trzymaniem (Buy & Hold). Poślizg (Slippage %) imituje gorszą cenę realizacji i spread. Pola SL% i TP% dodają stały Stop Loss i Take Profit. Przycisk „Porównaj 4 strategie (OOS 70/30)” dzieli historię: 70% In-Sample (IS) i 30% Out-of-Sample (OOS). Gdy strategia zarabia w IS, a mocno traci w OOS, prawdopodobnie jest przeuczona (overfitting)."
+  },
+  {
+    cat: "Moduły",
+    title: "Metryki backtestu: Sharpe, Max Drawdown, Profit Factor, Ekspozycja",
+    body: "Sharpe Ratio (roczny) mierzy zysk w stosunku do zmienności: powyżej 1,0 uznaje się za sensowny wynik, powyżej 2,0 za bardzo dobry. Max Drawdown (DD) to największe obsunięcie kapitału od szczytu do dołka (np. -20% oznacza stratę 1/5 portfela przed odbiciem). Profit Factor = suma zysków / suma strat (powyżej 1,3 daje margines błędu). Ekspozycja % pokazuje, przez jaką część czasu kapitał był na rynku."
+  },
+  {
+    cat: "Moduły",
+    title: "Skaner Multi-Ticker i kalendarz świąt",
+    body: "Przebiega przez pierwszych 12 instrumentów z katalogu i wypisuje RSI-14, SlowStoch %K oraz tygodniowe wsparcie/opór, oznaczając sygnały wykupienia/wyprzedania. Sprawdza też, czy dany dzień nie jest weekendem lub świętem giełdowym USA (NYSE/NASDAQ). Wynik można skopiować jednym kliknięciem do Telegrama."
+  },
+  {
+    cat: "Moduły",
+    title: "K1NGBOT — parser sygnałów, rodziny zleceń i Trailing SL",
+    body: "Rozpoznaje format tekstowych sygnałów (symbol, kierunek BUY/SELL, wejście, SL, TP1/TP2/TP3). Funkcja „Trailing SL” po osiągnięciu TP1 przesuwa Stop Loss na próg opłacalności (Break-Even +0,03%), a po TP2+ przenosi go w połowę drogi do aktualnej ceny (+0,03%). „Grupuj rodziny zleceń” (getFamilyMaps) łączy cząstkowe pozycje z komentarzami TP1/TP2/TP3 w jedną grupę ryzyka."
+  },
+  {
+    cat: "Moduły",
+    title: "BullsAndBears — kalendarz makro i filtr par unikalnych",
+    body: "Porównuje publikację danych makroekonomicznych (actual) z prognozą (forecast). Jeśli wskaźnik ma kierunek „Better Up” (np. NFP, PKB) i wynik jest wyższy, waluta dostaje punkt BULL. Dla „Better Down” (np. bezrobocie, CPI w trybie walki z inflacją) wyższy wynik osłabia walutę (BEAR). Filtr „Pary unikalne” usuwa powtórzenia (np. nie proponuje jednocześnie EURUSD i EURPLN, by nie podwajać ryzyka na EUR). Słownik makro zawiera poprawione mapowanie krajów (RO → RON)."
+  },
+  {
+    cat: "Moduły",
+    title: "Rebalancing 5/25, XIRR vs TWR i benchmarki",
+    body: "Reguła 5/25: reagujesz, gdy udział klasy aktywów odchyli się od celu o ±5 punktów procentowych lub ±25% wartości wagi (dla mniejszych udziałów). Tryb „buy” (water-filling) dopłaca gotówkę tylko do najbardziej niedoważonych klas, unikając sprzedaży i podatku. XIRR (MWR) uwzględnia moment Twoich wpłat i wypłat (jak pracowały Twoje pieniądze). TWR usuwa wpływ wpłat/wypłat, więc pozwala uczciwie porównać Cię z S&P 500 i MSCI World."
+  },
+  {
+    cat: "Moduły",
+    title: "Obligacje Skarbowe (EDO, COI, TOS, DOR, ROR, OTS), IKE/IKZE, Swap i ICS",
+    body: "EDO (10-letnie) i COI (4-letnie) są indeksowane inflacją CPI + marża (EDO dodatkowo kapitalizuje odsetki). TOS (3-letnie) mają stały procent. DOR (2-letnie) i ROR (roczne) zależą od stopy referencyjnej NBP. OTS (3-miesięczne) to stały krótki depozyt. Zaznaczenie IKE/IKZE wyłącza 19% podatek Belki. „Harmonogram rok po roku” pokazuje zysk po opłacie za wcześniejszy wykup. „Swap” liczy, czy opłaca się zerwać starą serię i kupić nową. „Kalendarz .ics” eksportuje daty wykupu do Google Calendar / Apple / Outlook."
+  },
+  {
+    cat: "Moduły",
+    title: "Parser CSV (XTB / mBank / Revolut), FIFO, Anonimizacja, Wycena NBP",
+    body: "Wgrywasz wyciąg CSV z automatycznym rozpoznaniem brokera (dla XTB obsługuje notację częściową 1/100 @ cena = 1 akcja, a nie 0,01). Raport FIFO liczy zysk zrealizowany metodą „pierwsze kupione, pierwsze sprzedane”, sprawdza spójność gotówki (rekoncyliacja) i obciążenie podatkowe dywidend (Tax Drag). Tryby anonimizacji ukrywają kwoty przed wysłaniem zrzutu. „Wycena na żywo” pobiera bieżące ceny z Yahoo i przelicza na PLN po kursie NBP. Dane CSV zapisują się lokalnie w pc-app/data/portfolio_ops.json."
+  },
+  {
+    cat: "Podatki",
+    title: "Szacunek PIT-38 (FIFO w PLN + kursy NBP tabela A)",
+    body: "Przelicza przychody i koszty zamkniętych transakcji na PLN według średnich kursów NBP (tabela A z dnia poprzedzającego — T-1). Liczy orientacyjny podatek 19% od zysku kapitałowego oraz różnicę do dopłaty od dywidend zagranicznych (19% minus podatek zapłacony u źródła). Wynik ma charakter wyłącznie pomocniczy — zawsze zweryfikuj go z dokumentem PIT-8C brokera lub doradcą podatkowym."
+  },
+  {
+    cat: "Wiadomości",
+    title: "Wyszukiwarka Multi-Source + ESPI/EBI + ocena ryzyka",
+    body: "Równolegle odpytuje Google News PL/EN, Bing News PL/EN, Yahoo News Search, Yahoo Finance RSS, komunikaty ESPI/EBI dla spółek GPW (Bankier, Infostrefa, Strefa Inwestorów) oraz opcjonalnie Finnhub. Automatycznie ocenia ryzyko informacyjne (10–95/100) w 4 kategoriach: prawne/regulacyjne, finansowe/zadłużenie, operacyjne/łańcuch dostaw i makro/rynkowe."
+  },
+  {
+    cat: "Dane",
+    title: "Dlaczego świece różnią się między dostawcami (np. TradingView vs Binance vs Yahoo)?",
+    body: "1. Różne giełdy i pary: Binance notuje parę BTC/USDT, a Kraken/Coinbase BTC/USD (różnica kursu stablecoina USDT). 2. Różne godziny zamknięcia świecy D1: krypto zamyka dobę o 00:00 UTC, forex często o 17:00 czasu nowojorskiego (ET). 3. Dane EOD vs opóźnione vs CFD: na XTB widzisz cenę CFD brokera ze spreadem, a na Yahoo notowanie giełdy źródłowej. 4. Korekta o dywidendy i splity (Adj Close vs Close)."
+  },
+  {
+    cat: "Bezpieczeństwo",
+    title: "Tryb DEMO/REAL, zamknięcie xAPI i lokalne klucze API",
+    body: "Publiczne detaliczne xAPI (ws.xtb.com) zostało wyłączone przez XTB 14 marca 2025 r. — dlatego aplikacja nie łączy się z rachunkiem maklerskim i nie składa żadnych zleceń. Przełącznik DEMO/REAL zmienia wyłącznie oznaczenie kalkulacji. Klucze API AI i źródeł danych są maskowane i trzymane wyłącznie w sessionStorage przeglądarki (na PC) lub szyfrowane przez AndroidKeyStore AES-256-GCM (na telefonie). Nigdy nie są zapisywane w kodzie źródłowym ani na GitHubie."
+  }
+];
+
+function renderGuide() {
+  const el = $("guideList"); if (!el) return;
+  const q = ($("guideSearch")?.value || "").trim().toLowerCase();
+  const rows = GUIDE_ITEMS.filter(g => !q || g.title.toLowerCase().includes(q) || g.body.toLowerCase().includes(q) || g.cat.toLowerCase().includes(q));
+  el.innerHTML = rows.length
+    ? rows.map(g => `<div class="panel-card" style="padding:14px 16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="pill pill-red-soft">${esc(g.cat)}</span>
+          <h3 style="font-size:14px;margin:0;color:var(--text);">${esc(g.title)}</h3>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-sec);line-height:1.58;margin:0;">${esc(g.body)}</p>
+      </div>`).join("")
+    : `<div class="panel-card">Brak wyników dla „${esc(q)}”. Spróbuj np. RSI, PIT-38, 5/25, Sharpe, EDO, XTB.</div>`;
+}
+if ($("guideSearch")) $("guideSearch").oninput = renderGuide;
+
 $("btnQrApk").onclick = async () => {
   $("qrModal").classList.add("open");
   let info = { localAvailable: false, githubUrl: "https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk", localUrl: "" };
@@ -2433,6 +2871,8 @@ $("emClose").onclick = () => $("emailModal").classList.remove("open");
 window.addEventListener("resize", () => { if (state.taData) drawTaCharts(); if (lastBtResult) drawEquityCurve(lastBtResult); });
 
 async function init() {
+  $("searchInput").value = "";
+  state.search = "";
   $("cfgEmailTo").value = state.email.to || ""; $("cfgEmailMode").value = state.email.mode || "intent";
   $("webhookFields").style.display = state.email.mode === "webhook" ? "grid" : "none";
   $("cfgWebhookUrl").value = state.email.url || "https://api.resend.com/emails";
@@ -2462,7 +2902,20 @@ async function init() {
       }
     } catch (_) {}
   }
-  renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry();
+  renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry(); renderPriceAlerts(); renderGuide();
+  if (state.hasProxy) {
+    try {
+      const sr = await fetch("/api/mega/saved-ops", { cache: "no-store" });
+      if (sr.ok) {
+        const sj = await sr.json();
+        if (Array.isArray(sj.operations) && sj.operations.length) {
+          activeOps = sj.operations;
+          $("xcOpsBadge").textContent = `Zapis lokalny (${sj.operations.length} op.)`;
+          $("xcOpsBadge").className = "pill pill-green";
+        }
+      }
+    } catch (_) {}
+  }
   setInterval(renderSessions, 30000);
   if (state.hasProxy || state.finnhubKey) { await refreshMarket(); await searchNews(); } else { renderNews(); }
 }

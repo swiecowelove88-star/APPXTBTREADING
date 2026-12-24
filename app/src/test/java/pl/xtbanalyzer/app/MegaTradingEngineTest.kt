@@ -193,4 +193,37 @@ class MegaTradingEngineTest {
         assertEquals(1, fams.size)
         assertEquals(2, fams.first().count)
     }
+
+    @Test
+    fun compareStrategiesOosAndPit38Estimate() {
+        var p = 100.0
+        val candles = (0 until 130).map { i ->
+            val d = if (i % 12 < 6) -2.2 else 2.6
+            val o = p
+            val c = (p + d).coerceAtLeast(25.0)
+            p = c
+            Candle("2026-0${(i / 28) + 1}-${((i % 28) + 1).toString().padStart(2, '0')}", o, maxOf(o, c) + 0.8, minOf(o, c) - 0.8, c)
+        }
+        val ranked = MegaTradingEngine.compareAllStrategies(candles, feePct = 0.05)
+        assertEquals(4, ranked.size)
+        assertNotNull(ranked.first().outOfSampleReturnPct)
+
+        val ops = listOf(
+            MegaTradingEngine.XtbOperation("2026-01-10", "Stock purchase", "AAPL.US", "OPEN BUY 2 @ 100.00", -200.0, "USD", 100.0, 1.0),
+            MegaTradingEngine.XtbOperation("2026-02-10", "Stock sell", "AAPL.US", "CLOSE BUY 2 @ 150.00", 300.0, "USD", 150.0, 1.0),
+            MegaTradingEngine.XtbOperation("2026-02-15", "DIVIDENT", "AAPL.US", "", 10.0, "USD", 0.0, 0.0),
+            MegaTradingEngine.XtbOperation("2026-02-15", "Withholding tax", "AAPL.US", "", -1.5, "USD", 0.0, 0.0)
+        )
+        val pit = MegaTradingEngine.estimatePit38(
+            ops,
+            mapOf("USD:2026-01-10" to 4.0, "USD:2026-02-10" to 4.0, "USD:2026-02-15" to 4.0)
+        )
+        assertEquals(1, pit.closedTradesCount)
+        assertEquals(1200.0, pit.revenuePln, 0.01)
+        assertEquals(808.0, pit.costPln, 0.01)
+        assertEquals(392.0, pit.incomePln, 0.01)
+        assertEquals(74.48, pit.taxDuePln, 0.01)
+        assertEquals(1.6, pit.dividendsTaxDiffPln, 0.01)
+        assertTrue(pit.fallbackFxUsed.isEmpty())
+    }
 }

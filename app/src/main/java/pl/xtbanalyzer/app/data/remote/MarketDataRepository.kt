@@ -485,5 +485,33 @@ class MarketDataRepository(
         emptyList<Candle>() to "Brak danych ($pref)"
     }
 
+    suspend fun fetchNbpRate(currency: String, isoDate: String? = null): Double? = withContext(Dispatchers.IO) {
+        val c = currency.uppercase().trim()
+        if (c == "PLN") return@withContext 1.0
+        val urls = mutableListOf<String>()
+        if (!isoDate.isNullOrBlank() && Regex("""^\d{4}-\d{2}-\d{2}$""").matches(isoDate)) {
+            runCatching {
+                val target = java.time.LocalDate.parse(isoDate).minusDays(1)
+                val start = target.minusDays(7)
+                urls.add("https://api.nbp.pl/api/exchangerates/rates/a/${c.lowercase()}/$start/$target/?format=json")
+            }
+        }
+        urls.add("https://api.nbp.pl/api/exchangerates/rates/a/${c.lowercase()}/last/1/?format=json")
+        for (u in urls) {
+            val found = runCatching {
+                val req = Request.Builder().url(u).header("User-Agent", "XTBAnalizatorAndroid/3.1").get().build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@runCatching null
+                    val rates = (json.parseToJsonElement(resp.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject)
+                        ?.get("rates") as? kotlinx.serialization.json.JsonArray ?: return@runCatching null
+                    val last = rates.lastOrNull() as? kotlinx.serialization.json.JsonObject ?: return@runCatching null
+                    (last["mid"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+                }
+            }.getOrNull()
+            if (found != null && found > 0.0) return@withContext found
+        }
+        null
+    }
+
     private fun Double.round2(): Double = (this * 100.0).roundToLong() / 100.0
 }

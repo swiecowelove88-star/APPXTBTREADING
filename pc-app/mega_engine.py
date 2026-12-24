@@ -254,17 +254,20 @@ def backtest_strategy(
     rsi_low: float = 30.0,
     rsi_high: float = 70.0,
     fee_pct: float = 0.05,
+    slippage_pct: float = 0.0,
+    stop_loss_pct: float = 0.0,
+    take_profit_pct: float = 0.0,
 ) -> dict:
     """
-    Backtester łączący wszystkie strategie z projektów:
-      - 'rsi_bb'     : xtb_trading_bot-master (RSI<=30 & Close<=BB_lower -> BUY, RSI>=70 & Close>=BB_upper -> SELL)
-      - 'rsi_cross'  : xtb_trading_bot_part_2-main (przecięcie RSI 30/70)
-      - 'contrarian' : xtb_trading_bot_part_2-main (-sign średniego log-return)
-      - 'sma_cross'  : przecięcie SMA-10 / SMA-30
+    Backtester łączący strategie z projektów:
+      - 'rsi_bb', 'rsi_cross', 'contrarian', 'sma_cross'
+    Obsługuje prowizję, poślizg cenowy (slippage), Stop Loss % i Take Profit %.
     """
     if len(candles) < 35:
         raise ValueError("Potrzebnych jest co najmniej 35 świec do backtestu.")
     closes = [float(c["close"]) for c in candles]
+    highs = [float(c["high"]) for c in candles]
+    lows = [float(c["low"]) for c in candles]
     rsi = _rsi_list(closes, 14)
 
     bb_u: list[float | None] = [None] * len(closes)
@@ -277,17 +280,32 @@ def backtest_strategy(
         bb_l[i] = mean - 2.0 * sd
 
     equity = initial_capital
-    pos = 0  # 0 = brak, 1 = long
+    pos = 0
     entry_price = 0.0
     trades = []
     curve = []
     bh_curve = []
     peak = initial_capital
     max_dd = 0.0
+    bars_in_pos = 0
+    total_bars = max(1, len(closes) - 20)
     base_close = closes[20] if closes[20] > 0 else closes[0]
+    eff_cost = (fee_pct + slippage_pct) / 100.0
 
     for i in range(20, len(closes)):
         price = closes[i]
+        exit_reason = None
+        exit_px = price
+
+        if pos == 1:
+            bars_in_pos += 1
+            if stop_loss_pct > 0 and lows[i] <= entry_price * (1.0 - stop_loss_pct / 100.0):
+                exit_reason = "SL"
+                exit_px = entry_price * (1.0 - stop_loss_pct / 100.0)
+            elif take_profit_pct > 0 and highs[i] >= entry_price * (1.0 + take_profit_pct / 100.0):
+                exit_reason = "TP"
+                exit_px = entry_price * (1.0 + take_profit_pct / 100.0)
+
         sig = 0
         if strategy == "rsi_bb":
             if rsi[i] is not None and bb_l[i] is not None and rsi[i] <= rsi_low + 4 and price <= bb_l[i] * 1.015:
@@ -313,16 +331,16 @@ def backtest_strategy(
             elif s10_now < s30_now and s10_prev >= s30_prev:
                 sig = -1
 
-        if sig == 1 and pos == 0:
+        if pos == 1 and (exit_reason is not None or sig == -1):
+            pnl_pct = ((exit_px - entry_price) / entry_price) * 100.0 - 2.0 * (fee_pct + slippage_pct)
+            equity *= (1.0 + (exit_px - entry_price) / entry_price) * (1.0 - eff_cost)
+            trades.append({"date": candles[i]["date"], "action": exit_reason or "SELL", "price": round(exit_px, 4), "pnlPct": round(pnl_pct, 2), "index": i - 20})
+            pos = 0
+        elif sig == 1 and pos == 0:
             pos = 1
             entry_price = price
-            equity *= (1.0 - fee_pct / 100.0)
+            equity *= (1.0 - eff_cost)
             trades.append({"date": candles[i]["date"], "action": "BUY", "price": round(price, 4), "pnlPct": None, "index": i - 20})
-        elif sig == -1 and pos == 1:
-            pnl_pct = ((price - entry_price) / entry_price) * 100.0 - 2 * fee_pct
-            equity *= (1.0 + (price - entry_price) / entry_price) * (1.0 - fee_pct / 100.0)
-            trades.append({"date": candles[i]["date"], "action": "SELL", "price": round(price, 4), "pnlPct": round(pnl_pct, 2), "index": i - 20})
-            pos = 0
 
         mtm = equity * (price / entry_price) if pos == 1 else equity
         bh_eq = initial_capital * (price / base_close) if base_close > 0 else initial_capital
@@ -332,7 +350,6 @@ def backtest_strategy(
         curve.append({"date": candles[i]["date"], "equity": round(mtm, 2), "ddPct": round(dd, 2)})
         bh_curve.append({"date": candles[i]["date"], "equity": round(bh_eq, 2)})
 
-    # Sharpe ratio (roczny, przy założeniu 252 sesji)
     daily_rets = []
     for i in range(1, len(curve)):
         prev_e = curve[i - 1]["equity"]
@@ -349,9 +366,14 @@ def backtest_strategy(
     final_eq = curve[-1]["equity"] if curve else initial_capital
     total_ret = ((final_eq - initial_capital) / initial_capital) * 100.0
     buy_hold = ((closes[-1] - base_close) / base_close) * 100.0 if base_close > 0 else 0.0
-    closed = [t for t in trades if t["action"] == "SELL" and t["pnlPct"] is not None]
-    wins = sum(1 for t in closed if t["pnlPct"] > 0)
-    win_rate = round(wins / len(closed) * 100.0, 1) if closed else 0.0
+    closed = [t for t in trades if t["action"] in ("SELL", "SL", "TP") and t["pnlPct"] is not None]
+    wins = [t["pnlPct"] for t in closed if t["pnlPct"] > 0]
+    losses = [abs(t["pnlPct"]) for t in closed if t["pnlPct"] < 0]
+    win_rate = round(len(wins) / len(closed) * 100.0, 1) if closed else 0.0
+    gross_w = sum(wins)
+    gross_l = sum(losses)
+    profit_factor = round(gross_w / gross_l, 2) if gross_l > 0 else (round(gross_w, 2) if gross_w > 0 else 0.0)
+    exposure_pct = round(bars_in_pos / total_bars * 100.0, 1)
 
     return {
         "strategy": strategy,
@@ -361,12 +383,141 @@ def backtest_strategy(
         "buyAndHoldPct": round(buy_hold, 2),
         "maxDrawdownPct": round(max_dd, 2),
         "sharpeRatio": sharpe,
+        "profitFactor": profit_factor,
+        "exposurePct": exposure_pct,
         "tradesCount": len(closed),
         "openPosition": pos == 1,
         "winRatePct": win_rate,
         "trades": trades[-60:],
         "equityCurve": curve,
         "buyHoldCurve": bh_curve,
+    }
+
+
+def compare_all_strategies(
+    candles: list[dict],
+    initial_capital: float = 10000.0,
+    rsi_low: float = 30.0,
+    rsi_high: float = 70.0,
+    fee_pct: float = 0.05,
+    slippage_pct: float = 0.0,
+    stop_loss_pct: float = 0.0,
+    take_profit_pct: float = 0.0,
+    oos_split: float = 0.7,
+) -> dict:
+    """Porównuje wszystkie 4 strategie na pełnym okresie oraz podziale In-Sample (70%) / Out-of-Sample (30%)."""
+    strats = ["rsi_bb", "rsi_cross", "contrarian", "sma_cross"]
+    split_idx = max(35, int(len(candles) * max(0.5, min(0.85, oos_split))))
+    can_oos = (len(candles) - split_idx) >= 35
+    ranking = []
+    for st in strats:
+        full = backtest_strategy(candles, st, initial_capital, rsi_low, rsi_high, fee_pct, slippage_pct, stop_loss_pct, take_profit_pct)
+        is_ret = None
+        oos_ret = None
+        if can_oos:
+            is_bt = backtest_strategy(candles[:split_idx], st, initial_capital, rsi_low, rsi_high, fee_pct, slippage_pct, stop_loss_pct, take_profit_pct)
+            oos_bt = backtest_strategy(candles[split_idx:], st, initial_capital, rsi_low, rsi_high, fee_pct, slippage_pct, stop_loss_pct, take_profit_pct)
+            is_ret = is_bt["totalReturnPct"]
+            oos_ret = oos_bt["totalReturnPct"]
+        ranking.append({
+            "strategy": st,
+            "totalReturnPct": full["totalReturnPct"],
+            "buyAndHoldPct": full["buyAndHoldPct"],
+            "maxDrawdownPct": full["maxDrawdownPct"],
+            "sharpeRatio": full["sharpeRatio"],
+            "profitFactor": full["profitFactor"],
+            "exposurePct": full["exposurePct"],
+            "tradesCount": full["tradesCount"],
+            "winRatePct": full["winRatePct"],
+            "inSampleReturnPct": is_ret,
+            "outOfSampleReturnPct": oos_ret,
+            "equityCurve": full["equityCurve"],
+            "buyHoldCurve": full["buyHoldCurve"],
+        })
+    ranking.sort(key=lambda x: (x["sharpeRatio"], x["totalReturnPct"]), reverse=True)
+    return {"ranking": ranking, "oosAvailable": can_oos, "splitIndex": split_idx}
+
+
+def estimate_pit38(operations: list[dict], fx_rates_to_pln: dict[str, float] | None = None) -> dict:
+    """
+    Pomocniczy szacunek podatkowy PIT-38 (FIFO w PLN, stawka 19%).
+    fx_rates_to_pln mapuje klucz 'WALUTA' lub 'WALUTA:YYYY-MM-DD' na kurs NBP w PLN.
+    Uwaga: wynik wyłącznie orientacyjny — nie zastępuje rozliczenia z doradcą podatkowym.
+    """
+    rates = {str(k).upper(): float(v) for k, v in (fx_rates_to_pln or {}).items()}
+
+    def rate_for(ccy: str, d_iso: str) -> float:
+        c = (ccy or "PLN").upper()
+        if c == "PLN":
+            return 1.0
+        return rates.get(f"{c}:{d_iso}") or rates.get(c) or {"USD": 4.0, "EUR": 4.25, "GBP": 5.05, "CHF": 4.55}.get(c, 1.0)
+
+    lots: dict[str, list[list[float]]] = {}
+    revenue_pln = 0.0
+    cost_pln = 0.0
+    dividends_pln = 0.0
+    withholding_tax_pln = 0.0
+    fees_pln = 0.0
+    closed_trades = []
+    missing_fx = set()
+
+    for op in sorted(operations or [], key=lambda x: str(x.get("date", ""))):
+        act = classify_xtb_operation(op.get("type", ""), op.get("comment", ""))
+        d_iso = str(op.get("date", ""))[:10]
+        ccy = str(op.get("currency", "PLN")).upper()
+        if ccy != "PLN" and f"{ccy}:{d_iso}" not in rates and ccy not in rates:
+            missing_fx.add(ccy)
+        fx = rate_for(ccy, d_iso)
+        amt = float(op.get("amount", 0.0))
+        fee = abs(float(op.get("fee", 0.0))) * fx
+        sym = str(op.get("ticker", "")).strip() or "UNKNOWN"
+
+        if act == "DIVIDEND":
+            dividends_pln += amt * fx
+        elif act == "TAX":
+            withholding_tax_pln += abs(amt) * fx
+        elif act == "FEE":
+            fees_pln += abs(amt) * fx
+        elif act == "BUY":
+            qty, price = parse_xtb_trade_comment(op.get("comment", ""), amt, float(op.get("price", 0.0)))
+            if qty > 0:
+                lots.setdefault(sym, []).append([qty, price * fx, fee / qty if qty > 0 else 0.0])
+        elif act == "SELL":
+            qty, price = parse_xtb_trade_comment(op.get("comment", ""), amt, float(op.get("price", 0.0)))
+            rem = qty
+            q_lots = lots.get(sym, [])
+            trade_cost = 0.0
+            trade_rev = qty * price * fx
+            while rem > 1e-9 and q_lots:
+                lot = q_lots[0]
+                take = min(rem, lot[0])
+                trade_cost += take * (lot[1] + lot[2])
+                lot[0] -= take
+                rem -= take
+                if lot[0] <= 1e-9:
+                    q_lots.pop(0)
+            trade_cost += fee
+            revenue_pln += trade_rev
+            cost_pln += trade_cost
+            closed_trades.append({"date": d_iso, "ticker": sym, "qty": round(qty, 4), "revenuePln": round(trade_rev, 2), "costPln": round(trade_cost, 2), "profitPln": round(trade_rev - trade_cost, 2)})
+
+    profit_pln = revenue_pln - cost_pln - fees_pln
+    tax_due = max(0.0, profit_pln * 0.19)
+    div_tax_full = max(0.0, dividends_pln * 0.19)
+    div_tax_to_pay = max(0.0, div_tax_full - withholding_tax_pln)
+
+    return {
+        "revenuePln": round(revenue_pln, 2),
+        "costPln": round(cost_pln + fees_pln, 2),
+        "incomePln": round(profit_pln, 2),
+        "taxDuePit38Pln": round(tax_due, 2),
+        "dividendsGrossPln": round(dividends_pln, 2),
+        "withholdingTaxPaidPln": round(withholding_tax_pln, 2),
+        "dividendsTaxDiffPln": round(div_tax_to_pay, 2),
+        "closedTradesCount": len(closed_trades),
+        "closedTrades": closed_trades[-40:],
+        "fallbackFxUsed": sorted(missing_fx),
+        "disclaimer": "Szacunek pomocniczy (FIFO, 19% Belka). Zweryfikuj z roczną informacją PIT-8C lub doradcą podatkowym.",
     }
 
 

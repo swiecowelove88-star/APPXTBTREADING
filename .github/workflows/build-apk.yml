@@ -41,8 +41,10 @@ jobs:
           echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --version
 
-      - name: Uruchom testy Python (Mega Suite Engine)
-        run: python3 -m unittest discover -s tests -v
+      - name: Sprawdź składnię Python i uruchom testy (Mega Suite Engine)
+        run: |
+          python3 -m py_compile pc-app/server.py pc-app/mega_engine.py
+          python3 -m unittest discover -s tests -v
 
       - name: Uruchom testy Android (JVM) i zbuduj plik APK (Debug)
         run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug

@@ -299,6 +299,50 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
     }
 
 
+PORTFOLIO_OPS_FILE = os.path.join(BASE_DIR, "data", "portfolio_ops.json")
+_NBP_CACHE: dict[str, float] = {}
+
+
+def fetch_nbp_rate(ccy: str, iso_date: str | None = None) -> float | None:
+    """Pobiera kurs średni NBP Tabela A (dla PIT-38 idzie wstecz maksymalnie 7 dni do ostatniego dnia roboczego)."""
+    c = (ccy or "PLN").upper().strip()
+    if c == "PLN":
+        return 1.0
+    from datetime import date as _date, timedelta as _td
+    base_d = _date.fromisoformat(iso_date[:10]) - _td(days=1) if (iso_date and len(iso_date) >= 10) else _date.today()
+    ck = f"{c}:{base_d.isoformat()}"
+    if ck in _NBP_CACHE:
+        return _NBP_CACHE[ck]
+    for back in range(0, 8):
+        cand = (base_d - _td(days=back)).isoformat()
+        try:
+            url = f"https://api.nbp.pl/api/exchangerates/rates/a/{c.lower()}/{cand}/?format=json"
+            data = json.loads(fetch_url_bytes(url, timeout=6).decode("utf-8", "ignore"))
+            mid = float(data["rates"][0]["mid"])
+            _NBP_CACHE[ck] = mid
+            return mid
+        except Exception:
+            continue
+    return None
+
+
+def load_saved_ops() -> list[dict]:
+    if not os.path.isfile(PORTFOLIO_OPS_FILE):
+        return []
+    try:
+        with open(PORTFOLIO_OPS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def save_ops_to_disk(ops: list[dict]) -> None:
+    os.makedirs(os.path.dirname(PORTFOLIO_OPS_FILE), exist_ok=True)
+    with open(PORTFOLIO_OPS_FILE, "w", encoding="utf-8") as f:
+        json.dump(ops, f, ensure_ascii=False, indent=2)
+
+
 def fetch_url_bytes(url: str, timeout: int = 12) -> bytes:
     req = urllib.request.Request(
         url,
@@ -1220,6 +1264,21 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 self._send_json(502, {"error": sanitize(str(exc))})
             return
 
+        if parsed.path == "/api/mega/saved-ops":
+            ops = load_saved_ops()
+            self._send_json(200, {"operations": ops, "count": len(ops)})
+            return
+
+        if parsed.path == "/api/mega/nbp-rate":
+            ccy = params.get("c", ["USD"])[0].upper()
+            dt = params.get("d", [None])[0]
+            rate = fetch_nbp_rate(ccy, dt)
+            if rate is None:
+                self._send_json(404, {"error": f"Brak kursu NBP dla {ccy}."})
+            else:
+                self._send_json(200, {"currency": ccy, "date": dt, "ratePln": round(rate, 4)})
+            return
+
         if parsed.path == "/api/rss":
             query = params.get("q", ["giełda OR akcje OR GPW OR XTB OR Wall Street"])[0].strip()[:180]
             lang = params.get("lang", ["both"])[0].strip().lower()
@@ -1237,6 +1296,15 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         sources_used.append("Google News PL")
                 except Exception as exc:
                     errors.append(f"Google News PL: {sanitize(str(exc))}")
+                try:
+                    espi_q = f"(site:bankier.pl OR site:infostrefa.com OR site:strefainwestorow.pl) (ESPI OR EBI OR raport) {query.split(' OR ')[0]}"
+                    eurl = f"https://news.google.com/rss/search?q={urllib.parse.quote(espi_q)}&hl=pl&gl=PL&ceid=PL:pl"
+                    got = parse_rss_feed(fetch_url_bytes(eurl, timeout=10), "ESPI/EBI GPW", 8)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("ESPI/EBI GPW")
+                except Exception as exc:
+                    errors.append(f"ESPI/EBI GPW: {sanitize(str(exc))}")
                 try:
                     burl = f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&mkt=pl-PL"
                     got = parse_rss_feed(fetch_url_bytes(burl, timeout=10), "Bing News PL", 10)
@@ -1415,6 +1483,107 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                     )})
                 elif route == "bond-ics":
                     self._send_json(200, {"ics": mega_engine.generate_bond_ics(payload.get("bonds") or [])})
+                elif route == "saved-ops":
+                    ops = payload.get("operations") or []
+                    if payload.get("clear"):
+                        save_ops_to_disk([])
+                        self._send_json(200, {"count": 0})
+                    else:
+                        save_ops_to_disk(ops)
+                        self._send_json(200, {"count": len(ops), "saved": True})
+                elif route == "pit38":
+                    ops = payload.get("operations") or load_saved_ops()
+                    fx_map: dict[str, float] = {}
+                    for op in ops:
+                        c = str(op.get("currency", "PLN")).upper()
+                        d = str(op.get("date", ""))[:10]
+                        if c != "PLN" and f"{c}:{d}" not in fx_map:
+                            r_nbp = fetch_nbp_rate(c, d)
+                            if r_nbp is not None:
+                                fx_map[f"{c}:{d}"] = r_nbp
+                    self._send_json(200, mega_engine.estimate_pit38(ops, fx_map))
+                elif route == "backtest-compare":
+                    yahoo = str(payload.get("yahoo", "")).strip()
+                    stooq = str(payload.get("stooq", "")).strip().lower()
+                    interval = str(payload.get("interval", "6mo")).strip().lower()
+                    pref_src = str(payload.get("source", "auto")).strip().lower()
+                    api_key = (self.headers.get("X-Provider-Key") or "").strip()
+                    hist = fetch_candles_multi_source(stooq, yahoo, interval, 320, preferred=pref_src, api_key=api_key)
+                    cmp_res = mega_engine.compare_all_strategies(
+                        candles=hist["candles"],
+                        initial_capital=float(payload.get("capital", 10000.0)),
+                        rsi_low=float(payload.get("rsiLow", 30.0)),
+                        rsi_high=float(payload.get("rsiHigh", 70.0)),
+                        fee_pct=float(payload.get("feePct", 0.05)),
+                        slippage_pct=float(payload.get("slippagePct", 0.0)),
+                        stop_loss_pct=float(payload.get("stopLossPct", 0.0)),
+                        take_profit_pct=float(payload.get("takeProfitPct", 0.0)),
+                    )
+                    cmp_res["source"] = hist["source"]
+                    self._send_json(200, cmp_res)
+                elif route == "portfolio-live-valuation":
+                    ops = payload.get("operations") or load_saved_ops()
+                    rev = mega_engine.fifo_portfolio_review(ops, currency="PLN", anonymize="none")
+                    total_val_pln = float(rev["endingCash"] or 0.0)
+                    total_cost_pln = 0.0
+                    live_holdings = []
+                    for h in rev["holdings"]:
+                        sym = h["ticker"]
+                        sh = float(h["shares"] or 0.0)
+                        cb = float(h["costBasis"] or 0.0)
+                        total_cost_pln += cb
+                        cat = next((c for c in CATALOG if sym.upper() in (c["symbol"].upper(), c["xtb"].upper(), c["symbol"].split(".")[0].upper())), None)
+                        px = None
+                        cur = cat["cur"] if cat else "USD"
+                        if cat:
+                            try:
+                                q = fetch_yahoo_quote(cat["yahoo"])
+                                if q:
+                                    px = float(q["price"])
+                            except Exception:
+                                px = None
+                        if px is None:
+                            px = float(h["avgCost"] or 0.0)
+                            cur = "PLN"
+                        fx = fetch_nbp_rate(cur) or 1.0
+                        val_pln = sh * px * fx
+                        unreal = val_pln - cb
+                        total_val_pln += val_pln
+                        live_holdings.append({
+                            "ticker": sym, "shares": sh, "livePrice": round(px, 4), "currency": cur,
+                            "fxToPln": round(fx, 4), "valuePln": round(val_pln, 2), "costBasisPln": round(cb, 2),
+                            "unrealizedPln": round(unreal, 2),
+                            "unrealizedPct": round(unreal / cb * 100.0, 2) if cb > 0 else 0.0,
+                        })
+                    self._send_json(200, {
+                        "endingCashPln": rev["endingCash"],
+                        "totalCostPln": round(total_cost_pln, 2),
+                        "totalPortfolioPln": round(total_val_pln, 2),
+                        "holdings": live_holdings,
+                    })
+                elif route == "compare-sources":
+                    code = str(payload.get("stooq", "")).strip().lower()
+                    yahoo = str(payload.get("yahoo", "")).strip()
+                    interval = str(payload.get("interval", "6mo")).strip().lower()
+                    sources_list = payload.get("sources") or []
+                    if not sources_list:
+                        coin = _crypto_base(yahoo, code)
+                        fx = _forex_pair(yahoo, code)
+                        sources_list = ["binance", "kraken", "coinbase"] if coin else (["yahoo", "frankfurter", "stooq"] if fx else ["yahoo", "stooq"])
+                    series = []
+                    errs = []
+                    for s_id in sources_list[:4]:
+                        try:
+                            d = fetch_candles_multi_source(code, yahoo, interval, 180, preferred=s_id)
+                            series.append({"source": d["source"], "id": s_id, "lastClose": d["candles"][-1]["close"], "count": len(d["candles"]), "candles": d["candles"]})
+                        except Exception as exc:
+                            errs.append(f"{s_id}: {sanitize(str(exc))}")
+                    spread_pct = 0.0
+                    if len(series) >= 2:
+                        closes_last = [x["lastClose"] for x in series if x["lastClose"] > 0]
+                        if closes_last:
+                            spread_pct = round((max(closes_last) - min(closes_last)) / min(closes_last) * 100.0, 3)
+                    self._send_json(200, {"series": series, "spreadPct": spread_pct, "errors": errs})
                 elif route == "portfolio-review":
                     self._send_json(200, mega_engine.fifo_portfolio_review(
                         operations=payload.get("operations") or [],
@@ -1500,6 +1669,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         rsi_low=float(payload.get("rsiLow", 30.0)),
                         rsi_high=float(payload.get("rsiHigh", 70.0)),
                         fee_pct=float(payload.get("feePct", 0.05)),
+                        slippage_pct=float(payload.get("slippagePct", 0.0)),
+                        stop_loss_pct=float(payload.get("stopLossPct", 0.0)),
+                        take_profit_pct=float(payload.get("takeProfitPct", 0.0)),
                     )
                     bt["source"] = hist["source"]
                     bt["slowStoch"] = mega_engine.compute_slow_stoch(hist["candles"])

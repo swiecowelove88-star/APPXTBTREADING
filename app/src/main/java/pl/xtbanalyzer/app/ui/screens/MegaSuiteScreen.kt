@@ -67,7 +67,8 @@ private enum class MegaTab(val label: String) {
     REBALANCE("Portfel 5/25"),
     BONDS("Obligacje"),
     CALC("Kalkulator"),
-    XTB_CALC("XTB Konto")
+    XTB_CALC("XTB Konto"),
+    GUIDE("Pomoc")
 }
 
 private val SUITE_TICKERS = listOf(
@@ -224,7 +225,8 @@ fun MegaSuiteScreen() {
                 MegaTab.REBALANCE -> RebalanceModuleCard()
                 MegaTab.BONDS -> BondsModuleCard()
                 MegaTab.CALC -> CalcAndJournalCard()
-                MegaTab.XTB_CALC -> XtbCalcModuleCard(isRealMode)
+                MegaTab.XTB_CALC -> XtbCalcModuleCard(repo, isRealMode)
+                MegaTab.GUIDE -> GuideModuleCard()
             }
         }
     }
@@ -502,6 +504,31 @@ private fun BacktestModuleCard(repo: MarketDataRepository) {
                 drawPath(path, color = XtbColors.RedBright, style = Stroke(width = 3f))
             }
         }
+        OutlinedButton(
+            onClick = {
+                running = true
+                val (label, ySym, sSym) = SUITE_TICKERS[selectedTickerIdx]
+                scope.launch {
+                    val (liveCandles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 260)
+                    val candles = if (liveCandles.size >= 35) liveCandles else {
+                        var p = 100.0
+                        (1..120).map { i ->
+                            val d = if (i % 10 < 5) -1.6 else 2.1
+                            val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
+                            Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
+                        }
+                    }
+                    val ranked = MegaTradingEngine.compareAllStrategies(candles)
+                    val srcLbl = if (liveCandles.size >= 35) "$label ($src, ${candles.size} św.)" else "syntetyczne (brak sieci)"
+                    out = "RANKING 4 STRATEGII (OOS 70/30) — $srcLbl:\n" + ranked.mapIndexed { idx, r ->
+                        "${idx + 1}. ${r.strategy}: ${r.totalReturnPct}% | IS:${r.inSampleReturnPct ?: "-"}% OOS:${r.outOfSampleReturnPct ?: "-"}% | DD:-${r.maxDrawdownPct}% | WR:${r.winRatePct}%"
+                    }.joinToString("\n")
+                    running = false
+                }
+            },
+            enabled = !running,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Porównaj 4 strategie (OOS 70/30)") }
         if (out != null) Text(out!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
@@ -853,8 +880,9 @@ private fun CalcAndJournalCard() {
 }
 
 @Composable
-private fun XtbCalcModuleCard(isRealMode: Boolean) {
+private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var openP by remember { mutableStateOf("2600") }
     var closeP by remember { mutableStateOf("2620") }
     var vol by remember { mutableStateOf("0.1") }
@@ -951,12 +979,81 @@ private fun XtbCalcModuleCard(isRealMode: Boolean) {
         }
         OutlinedButton(
             onClick = {
+                val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                scope.launch {
+                    val fxMap = mutableMapOf<String, Double>()
+                    parsed.operations.forEach { op ->
+                        val c = op.currency.uppercase()
+                        val d = op.date.take(10)
+                        if (c != "PLN" && "$c:$d" !in fxMap) {
+                            repo.fetchNbpRate(c, d)?.let { fxMap["$c:$d"] = it }
+                        }
+                    }
+                    val p = MegaTradingEngine.estimatePit38(parsed.operations, fxMap)
+                    val warn = if (p.fallbackFxUsed.isNotEmpty()) "\nKurs zapasowy: ${p.fallbackFxUsed.joinToString(", ")}" else ""
+                    result = "SZACUNEK PIT-38 (FIFO PLN, 19% Belka):\n" +
+                        "Przychód: ${p.revenuePln} zł | Koszt: ${p.costPln} zł | Dochód: ${p.incomePln} zł\n" +
+                        "Podatek PIT-38: ${p.taxDuePln} zł | Zamkniętych: ${p.closedTradesCount}\n" +
+                        "Dywidendy: ${p.dividendsGrossPln} zł | U źródła: ${p.withholdingTaxPln} zł | Do dopłaty: ${p.dividendsTaxDiffPln} zł$warn\n" +
+                        "Uwaga: wynik orientacyjny — zweryfikuj z PIT-8C."
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Szacunek PIT-38 (NBP)") }
+        OutlinedButton(
+            onClick = {
                 val mode = if (isRealMode) "REAL" else "DEMO"
                 result = "xAPI symulator [$mode] getMarginLevel:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\n(odpowiedź lokalna — retailowe xAPI zamknięte)"
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Symulator xAPI (DEMO/REAL)") }
         if (result != null) Text(result!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun GuideModuleCard() {
+    var query by remember { mutableStateOf("") }
+    val items = remember {
+        listOf(
+            "Start w 3 min" to "1. Wybierz spółkę w Rynek lub Wykres. 2. W Ustawieniach wklej klucz AI (domyślnie Groq), kliknij Pobierz modele i wybierz 1 model z listy. 3. W Narzędzia → XTB Konto wklej CSV z XTB, mBank lub Revolut.",
+            "RSI (14)" to "Skala 0–100. Powyżej 70 oznacza wykupienie (ryzyko korekty), poniżej 30 wyprzedanie (szansa odbicia). W silnym trendzie używaj razem z SMA i MACD.",
+            "MACD i Bollinger" to "MACD mierzy tempo trendu (EMA 12/26/9). Wstęgi Bollingera (SMA 20 ± 2 SD) pokazują zmienność i skrajne odchylenia ceny.",
+            "ATR i SlowStoch" to "ATR (14) to średni zakres wahań jednej świecy (pomaga dobrać Stop Loss). SlowStoch (%K/%D) wykrywa przegrzanie (>80) i wyprzedanie (<20).",
+            "Backtest OOS 70/30" to "Dzieli dane na 70% In-Sample (IS) i 30% Out-of-Sample (OOS). Duży zysk w IS i strata w OOS sugeruje przeuczenie strategii (overfitting).",
+            "K1NGBOT Trailing SL" to "Po TP1 przesuwa SL na Break-Even (+0,03%), a po TP2+ na połowę drogi do ceny (+0,03%). Grupowanie rodzin łączy TP1/TP2/TP3 w jedno ryzyko.",
+            "Makro BullsAndBears" to "Porównuje publikację (actual) z prognozą (forecast). Filtr par unikalnych usuwa podwójną ekspozycję na tę samą walutę (poprawione RO→RON).",
+            "Rebalancing 5/25 i XIRR/TWR" to "Reagujesz przy odchyleniu ±5 pp lub ±25% wagi. XIRR uwzględnia moment wpłat; TWR usuwa ich wpływ do porównania z S&P 500 i MSCI World.",
+            "Obligacje EDO/COI/TOS" to "EDO/COI są indeksowane CPI + marża, TOS mają stały %, DOR/ROR zależą od stopy NBP. IKE/IKZE znosi 19% Belki. Swap porównuje opłacalność zamiany serii.",
+            "PIT-38 (NBP T-1)" to "Szacunek FIFO w PLN według średniego kursu NBP z tabeli A (T-1) dla zamkniętych pozycji i dywidend. Zawsze zweryfikuj z PIT-8C.",
+            "Różnice między źródłami świec" to "Binance notuje BTC/USDT, Kraken/Coinbase BTC/USD; doby zamykają się o różnych porach (00:00 UTC vs 17:00 ET); Yahoo koryguje ceny o dywidendy.",
+            "Bezpieczeństwo i xAPI" to "Publiczne xAPI zostało wyłączone przez XTB 14.03.2025. Aplikacja nie składa zleceń. Klucze są szyfrowane w AndroidKeyStore AES-256-GCM."
+        )
+    }
+    val filtered = items.filter { (t, b) ->
+        query.isBlank() || t.contains(query, ignoreCase = true) || b.contains(query, ignoreCase = true)
+    }
+    ModuleCard("Przewodnik i słownik", "Wyjaśnienie wszystkich zakładek, wskaźników i ograniczeń aplikacji.") {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Szukaj pojęcia (np. RSI, PIT-38, 5/25, EDO)") },
+            singleLine = true,
+            colors = redBlackTextFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        filtered.forEach { (title, body) ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(XtbColors.Background, RoundedCornerShape(8.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.labelMedium, color = XtbColors.RedBright)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+            }
+        }
     }
 }
 

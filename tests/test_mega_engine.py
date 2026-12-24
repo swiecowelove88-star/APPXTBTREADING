@@ -202,6 +202,40 @@ class TestMegaEngine(unittest.TestCase):
         self.assertEqual(resolved["currency"], "USD")
         self.assertEqual(resolved["direction"], "Better Down")
 
+    def test_backtest_sl_tp_slippage_oos_and_pit38(self):
+        candles = []
+        p = 100.0
+        for i in range(130):
+            change = -2.2 if i % 12 < 6 else 2.6
+            o = p
+            c = max(25.0, p + change)
+            candles.append({"date": f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}", "open": o, "high": max(o, c) + 0.8, "low": min(o, c) - 0.8, "close": c})
+            p = c
+        bt = me.backtest_strategy(candles, strategy="contrarian", fee_pct=0.05, slippage_pct=0.05, stop_loss_pct=4.0, take_profit_pct=6.0)
+        self.assertIn("profitFactor", bt)
+        self.assertIn("exposurePct", bt)
+        self.assertIn("buyHoldCurve", bt)
+
+        cmp_res = me.compare_all_strategies(candles, fee_pct=0.05, slippage_pct=0.02, stop_loss_pct=5.0, take_profit_pct=8.0)
+        self.assertEqual(len(cmp_res["ranking"]), 4)
+        self.assertTrue(cmp_res["oosAvailable"])
+        self.assertIsNotNone(cmp_res["ranking"][0]["outOfSampleReturnPct"])
+
+        ops = [
+            {"date": "2026-01-10", "type": "Stock purchase", "ticker": "AAPL.US", "comment": "OPEN BUY 2 @ 100.00", "amount": -200.0, "currency": "USD", "fee": 1.0},
+            {"date": "2026-02-10", "type": "Stock sell", "ticker": "AAPL.US", "comment": "CLOSE BUY 2 @ 150.00", "amount": 300.0, "currency": "USD", "fee": 1.0},
+            {"date": "2026-02-15", "type": "DIVIDENT", "ticker": "AAPL.US", "amount": 10.0, "currency": "USD"},
+            {"date": "2026-02-15", "type": "Withholding tax", "ticker": "AAPL.US", "amount": -1.5, "currency": "USD"},
+        ]
+        pit = me.estimate_pit38(ops, {"USD:2026-01-10": 4.0, "USD:2026-02-10": 4.0, "USD:2026-02-15": 4.0})
+        self.assertEqual(pit["closedTradesCount"], 1)
+        self.assertAlmostEqual(pit["revenuePln"], 1200.0, places=2)
+        self.assertAlmostEqual(pit["costPln"], 808.0, places=2)
+        self.assertAlmostEqual(pit["incomePln"], 392.0, places=2)
+        self.assertAlmostEqual(pit["taxDuePit38Pln"], 74.48, places=2)
+        self.assertAlmostEqual(pit["dividendsTaxDiffPln"], 1.6, places=2)
+        self.assertEqual(pit["fallbackFxUsed"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

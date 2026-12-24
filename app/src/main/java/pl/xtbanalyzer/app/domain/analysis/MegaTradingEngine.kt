@@ -1007,5 +1007,114 @@ object MegaTradingEngine {
         }
     }
 
+    // ---- 12. Strategy Comparison (OOS 70/30) & PIT-38 (FIFO PLN, 19% Belka) ----
+    data class StrategyComparisonRow(
+        val strategy: String,
+        val totalReturnPct: Double,
+        val buyAndHoldPct: Double,
+        val maxDrawdownPct: Double,
+        val winRatePct: Double,
+        val tradesCount: Int,
+        val inSampleReturnPct: Double?,
+        val outOfSampleReturnPct: Double?
+    )
+
+    fun compareAllStrategies(candles: List<Candle>, feePct: Double = 0.05, oosSplit: Double = 0.7): List<StrategyComparisonRow> {
+        if (candles.size < 35) return emptyList()
+        val splitIdx = maxOf(35, (candles.size * oosSplit.coerceIn(0.5, 0.85)).toInt())
+        val canOos = (candles.size - splitIdx) >= 35
+        return listOf("rsi_bb", "rsi_cross", "contrarian", "sma_cross").mapNotNull { st ->
+            val full = backtestStrategy(candles, st, feePct) ?: return@mapNotNull null
+            val isRet = if (canOos) backtestStrategy(candles.subList(0, splitIdx), st, feePct)?.totalReturnPct else null
+            val oosRet = if (canOos) backtestStrategy(candles.subList(splitIdx, candles.size), st, feePct)?.totalReturnPct else null
+            StrategyComparisonRow(st, full.totalReturnPct, full.buyAndHoldPct, full.maxDrawdownPct, full.winRatePct, full.tradesCount, isRet, oosRet)
+        }.sortedByDescending { it.totalReturnPct }
+    }
+
+    data class Pit38Estimate(
+        val revenuePln: Double,
+        val costPln: Double,
+        val incomePln: Double,
+        val taxDuePln: Double,
+        val dividendsGrossPln: Double,
+        val withholdingTaxPln: Double,
+        val dividendsTaxDiffPln: Double,
+        val closedTradesCount: Int,
+        val fallbackFxUsed: List<String>
+    )
+
+    fun estimatePit38(operations: List<XtbOperation>, fxRatesToPln: Map<String, Double> = emptyMap()): Pit38Estimate {
+        val rates = fxRatesToPln.mapKeys { it.key.uppercase() }
+        val fallbackDefaults = mapOf("USD" to 4.0, "EUR" to 4.25, "GBP" to 5.05, "CHF" to 4.55)
+        val missingFx = sortedSetOf<String>()
+        fun rateFor(ccy: String, dIso: String): Double {
+            val c = ccy.ifBlank { "PLN" }.uppercase()
+            if (c == "PLN") return 1.0
+            val hit = rates["$c:$dIso"] ?: rates[c]
+            if (hit != null && hit > 0.0) return hit
+            missingFx.add(c)
+            return fallbackDefaults[c] ?: 1.0
+        }
+
+        val lots = mutableMapOf<String, MutableList<Triple<Double, Double, Double>>>() // qty, unitCostPln, unitFeePln
+        var revenue = 0.0
+        var cost = 0.0
+        var dividends = 0.0
+        var withholding = 0.0
+        var fees = 0.0
+        var closedCount = 0
+
+        operations.sortedBy { it.date }.forEach { op ->
+            val act = classifyXtbOperation(op.type, op.comment)
+            val dIso = op.date.take(10)
+            val fx = rateFor(op.currency, dIso)
+            val feePln = abs(op.fee) * fx
+            val sym = op.ticker.trim().ifBlank { "UNKNOWN" }
+            when (act) {
+                "DIVIDEND" -> dividends += op.amount * fx
+                "TAX" -> withholding += abs(op.amount) * fx
+                "FEE" -> fees += abs(op.amount) * fx
+                "BUY" -> {
+                    val (qty, px) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                    if (qty > 0.0) {
+                        lots.getOrPut(sym) { mutableListOf() }.add(Triple(qty, px * fx, feePln / qty))
+                    }
+                }
+                "SELL" -> {
+                    val (qty, px) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                    var rem = qty
+                    val qLots = lots[sym] ?: mutableListOf()
+                    var tradeCost = 0.0
+                    val tradeRev = qty * px * fx
+                    while (rem > 1e-9 && qLots.isNotEmpty()) {
+                        val lot = qLots.first()
+                        val take = minOf(rem, lot.first)
+                        tradeCost += take * (lot.second + lot.third)
+                        val left = lot.first - take
+                        if (left <= 1e-9) qLots.removeAt(0) else qLots[0] = Triple(left, lot.second, lot.third)
+                        rem -= take
+                    }
+                    revenue += tradeRev
+                    cost += tradeCost + feePln
+                    closedCount++
+                }
+            }
+        }
+        val income = revenue - cost - fees
+        val taxDue = maxOf(0.0, income * 0.19)
+        val divDiff = maxOf(0.0, maxOf(0.0, dividends * 0.19) - withholding)
+        return Pit38Estimate(
+            revenuePln = revenue.r2(),
+            costPln = (cost + fees).r2(),
+            incomePln = income.r2(),
+            taxDuePln = taxDue.r2(),
+            dividendsGrossPln = dividends.r2(),
+            withholdingTaxPln = withholding.r2(),
+            dividendsTaxDiffPln = divDiff.r2(),
+            closedTradesCount = closedCount,
+            fallbackFxUsed = missingFx.toList()
+        )
+    }
+
     private fun Double.r2(): Double = (this * 100.0).roundToLong() / 100.0
 }
