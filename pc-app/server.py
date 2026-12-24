@@ -668,6 +668,13 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             self._send_json(200, {"items": rows, "total": len(rows)})
             return
 
+        if parsed.path == "/api/mega/macro-dict":
+            self._send_json(200, {
+                "directions": mega_engine.MACRO_DIRECTIONS,
+                "countryCurrencies": mega_engine.COUNTRY_CURRENCIES,
+            })
+            return
+
         if parsed.path == "/api/mega/macro-feed":
             try:
                 mq = "NFP OR CPI OR Fed OR RPP OR ECB OR inflacja OR stopy procentowe"
@@ -838,12 +845,32 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         commission_rate_pct=float(payload.get("commissionPct", 0.0)),
                     ))
                 elif route == "macro-score":
+                    raw_ev = [mega_engine.resolve_macro_event_defaults(ev) for ev in (payload.get("events") or [])]
                     scored = mega_engine.bulls_and_bears_score(
-                        events=payload.get("events") or [],
+                        events=raw_ev,
                         pairs=payload.get("pairs"),
                     )
                     scored["uniquePairs"] = mega_engine.filter_unique_currency_pairs(scored["pairSignals"])
                     self._send_json(200, scored)
+                elif route == "parse-broker-csv":
+                    self._send_json(200, mega_engine.parse_broker_csv_auto(
+                        str(payload.get("csv", "")),
+                        str(payload.get("currency", "PLN")),
+                    ))
+                elif route == "annual-returns":
+                    self._send_json(200, {"items": mega_engine.annual_returns_breakdown(payload.get("operations") or [])})
+                elif route == "bond-schedule":
+                    self._send_json(200, {"items": mega_engine.bond_schedule(
+                        bond_type=str(payload.get("bond_type", "EDO")),
+                        units=int(payload.get("units", 100)),
+                        rate1_pct=float(payload.get("rate1_pct", 6.6)),
+                        margin_pct=float(payload.get("margin_pct", 2.0)),
+                        cpi_assumption_pct=float(payload.get("cpi_assumption_pct", 3.5)),
+                        nbp_ref_pct=float(payload.get("nbp_ref_pct", 5.25)),
+                        account_type=str(payload.get("account_type", "regular")),
+                    )})
+                elif route == "family-groups":
+                    self._send_json(200, {"items": mega_engine.group_order_families(payload.get("positions") or [])})
                 elif route == "scanner":
                     syms = payload.get("symbols") or CATALOG[:10]
                     results = []
@@ -975,6 +1002,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         candles=hist["candles"],
                         strategy=str(payload.get("strategy", "rsi_bb")),
                         initial_capital=float(payload.get("capital", 10000.0)),
+                        rsi_low=float(payload.get("rsiLow", 30.0)),
+                        rsi_high=float(payload.get("rsiHigh", 70.0)),
+                        fee_pct=float(payload.get("feePct", 0.05)),
                     )
                     bt["source"] = hist["source"]
                     bt["slowStoch"] = mega_engine.compute_slow_stoch(hist["candles"])

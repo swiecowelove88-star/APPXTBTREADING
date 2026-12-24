@@ -281,16 +281,18 @@ def backtest_strategy(
     entry_price = 0.0
     trades = []
     curve = []
+    bh_curve = []
     peak = initial_capital
     max_dd = 0.0
+    base_close = closes[20] if closes[20] > 0 else closes[0]
 
     for i in range(20, len(closes)):
         price = closes[i]
         sig = 0
         if strategy == "rsi_bb":
-            if rsi[i] is not None and bb_l[i] is not None and rsi[i] <= rsi_low + 4 and price <= bb_l[i] * 1.01:
+            if rsi[i] is not None and bb_l[i] is not None and rsi[i] <= rsi_low + 4 and price <= bb_l[i] * 1.015:
                 sig = 1
-            elif rsi[i] is not None and bb_u[i] is not None and rsi[i] >= rsi_high - 4 and price >= bb_u[i] * 0.99:
+            elif rsi[i] is not None and bb_u[i] is not None and rsi[i] >= rsi_high - 4 and price >= bb_u[i] * 0.985:
                 sig = -1
         elif strategy == "rsi_cross":
             if rsi[i] is not None and rsi[i - 1] is not None:
@@ -315,22 +317,38 @@ def backtest_strategy(
             pos = 1
             entry_price = price
             equity *= (1.0 - fee_pct / 100.0)
-            trades.append({"date": candles[i]["date"], "action": "BUY", "price": round(price, 4), "pnlPct": None})
+            trades.append({"date": candles[i]["date"], "action": "BUY", "price": round(price, 4), "pnlPct": None, "index": i - 20})
         elif sig == -1 and pos == 1:
             pnl_pct = ((price - entry_price) / entry_price) * 100.0 - 2 * fee_pct
             equity *= (1.0 + (price - entry_price) / entry_price) * (1.0 - fee_pct / 100.0)
-            trades.append({"date": candles[i]["date"], "action": "SELL", "price": round(price, 4), "pnlPct": round(pnl_pct, 2)})
+            trades.append({"date": candles[i]["date"], "action": "SELL", "price": round(price, 4), "pnlPct": round(pnl_pct, 2), "index": i - 20})
             pos = 0
 
         mtm = equity * (price / entry_price) if pos == 1 else equity
+        bh_eq = initial_capital * (price / base_close) if base_close > 0 else initial_capital
         peak = max(peak, mtm)
         dd = ((peak - mtm) / peak) * 100.0 if peak > 0 else 0.0
         max_dd = max(max_dd, dd)
-        curve.append({"date": candles[i]["date"], "equity": round(mtm, 2)})
+        curve.append({"date": candles[i]["date"], "equity": round(mtm, 2), "ddPct": round(dd, 2)})
+        bh_curve.append({"date": candles[i]["date"], "equity": round(bh_eq, 2)})
+
+    # Sharpe ratio (roczny, przy założeniu 252 sesji)
+    daily_rets = []
+    for i in range(1, len(curve)):
+        prev_e = curve[i - 1]["equity"]
+        if prev_e > 0:
+            daily_rets.append(curve[i]["equity"] / prev_e - 1.0)
+    if len(daily_rets) >= 5:
+        mean_r = sum(daily_rets) / len(daily_rets)
+        var_r = sum((r - mean_r) ** 2 for r in daily_rets) / len(daily_rets)
+        std_r = math.sqrt(var_r)
+        sharpe = round((mean_r / std_r) * math.sqrt(252.0), 2) if std_r > 1e-12 else 0.0
+    else:
+        sharpe = 0.0
 
     final_eq = curve[-1]["equity"] if curve else initial_capital
     total_ret = ((final_eq - initial_capital) / initial_capital) * 100.0
-    buy_hold = ((closes[-1] - closes[20]) / closes[20]) * 100.0 if closes[20] > 0 else 0.0
+    buy_hold = ((closes[-1] - base_close) / base_close) * 100.0 if base_close > 0 else 0.0
     closed = [t for t in trades if t["action"] == "SELL" and t["pnlPct"] is not None]
     wins = sum(1 for t in closed if t["pnlPct"] > 0)
     win_rate = round(wins / len(closed) * 100.0, 1) if closed else 0.0
@@ -342,10 +360,13 @@ def backtest_strategy(
         "totalReturnPct": round(total_ret, 2),
         "buyAndHoldPct": round(buy_hold, 2),
         "maxDrawdownPct": round(max_dd, 2),
+        "sharpeRatio": sharpe,
         "tradesCount": len(closed),
+        "openPosition": pos == 1,
         "winRatePct": win_rate,
-        "trades": trades[-18:],
+        "trades": trades[-60:],
         "equityCurve": curve,
+        "buyHoldCurve": bh_curve,
     }
 
 
@@ -1122,3 +1143,320 @@ def compare_benchmarks(
         {"name": name, "returnPct": val, "alphaVsPortfolioPct": round(portfolio_return_pct - val, 2)}
         for name, val in bms
     ]
+
+
+# ---------------------------------------------------------------------------
+# 9. PEŁNY PORT POZOSTAŁYCH MODUŁÓW Z githubproject/
+#    - open-portfel-main: mBank eMakler CSV, Revolut CSV, Annual returns
+#    - XTB-autoTrader-master: słownik kierunków makro i walut krajów
+#    - rejestr-obligacji-main: harmonogram wykupu rok po roku
+#    - xapi-master: grupowanie rodzin zleceń (getFamilyMaps)
+# ---------------------------------------------------------------------------
+COUNTRY_CURRENCIES = {
+    "EU": "EUR", "NZ": "NZD", "AU": "AUD", "GB": "GBP", "US": "USD",
+    "FR": "EUR", "JP": "JPY", "CN": "CNY", "DE": "EUR", "CA": "CAD",
+    "PL": "PLN", "CH": "CHF", "ES": "EUR", "RO": "RON", "IT": "EUR",
+}
+
+MACRO_DIRECTIONS = {
+    "Non-Farm Employment Change": "Better Up",
+    "NFP USA": "Better Up",
+    "Private Payrolls": "Better Up",
+    "ADP National Employment Report": "Better Up",
+    "Unemployment Rate": "Better Down",
+    "Weekly Jobless Claims": "Better Down",
+    "Jobless Claims Change": "Better Down",
+    "CPI Y/Y": "Better Up",
+    "CPI M/M": "Better Up",
+    "Core CPI Y/Y": "Better Up",
+    "Core CPI M/M": "Better Up",
+    "Consumer Price Index Y/Y": "Better Up",
+    "Harmonised Index of Consumer Prices Y/Y": "Better Up",
+    "HICP Flash Y/Y": "Better Up",
+    "PCE Core Y/Y": "Better Up",
+    "PCE Core M/M": "Better Up",
+    "GDP Y/Y": "Better Up",
+    "GDP s.a. Y/Y": "Better Up",
+    "GDP (Annualized)": "Better Up",
+    "Retail Sales M/M": "Better Up",
+    "Retail Sales Y/Y": "Better Up",
+    "Interest Rate Decision": "Better Up",
+    "Fed Interest Rate Decision": "Better Up",
+    "Reference Rate": "Better Up",
+    "Deposit Facility Rate": "Better Up",
+    "Official Bank Rate": "Better Up",
+    "Bank of Japan Rate Decision": "Better Up",
+    "Manufacturing PMI": "Better Up",
+    "Services PMI": "Better Up",
+    "ISM Manufacturing Index": "Better Up",
+    "ISM Non-Manufacturing Index": "Better Up",
+    "Ifo Business Climate": "Better Up",
+    "ZEW Economic Sentiment": "Better Up",
+    "CB Consumer Confidence Index": "Better Up",
+    "University of Michigan Consumer Sentiment": "Better Up",
+    "Crude Oil Stocks - Weekly Change": "Better Down",
+    "Crude Oil Stocks (API) - Weekly Change": "Better Down",
+    "EIA Natural Gas Storage": "Better Down",
+}
+
+
+def resolve_macro_event_defaults(ev: dict) -> dict:
+    """Uzupełnia walutę po kodzie kraju i kierunek z słownika XTB-autoTrader-master."""
+    out = dict(ev)
+    if not out.get("currency") and out.get("country"):
+        out["currency"] = COUNTRY_CURRENCIES.get(str(out["country"]).upper(), "")
+    if not out.get("direction") and out.get("title"):
+        t = str(out["title"])
+        out["direction"] = MACRO_DIRECTIONS.get(t, "Better Up")
+    return out
+
+
+def parse_mbank_csv_text(csv_text: str) -> dict:
+    """Importer historii transakcji mBank eMakler (z open-portfel-main/src/importers/mbank.ts)."""
+    lines = (csv_text or "").lstrip("\ufeff").splitlines()
+    acc_no = None
+    hdr_idx = -1
+    for i, ln in enumerate(lines):
+        if ln.startswith("#Nr rachunku mBM") and i + 1 < len(lines):
+            acc_no = lines[i + 1].strip()
+        if ln.startswith("Czas transakcji;"):
+            hdr_idx = i
+            break
+    if hdr_idx < 0:
+        raise ValueError('Nie znaleziono nagłówka "Czas transakcji;..." (format mBank eMakler).')
+    ops = []
+    warnings = []
+    for ln in lines[hdr_idx + 1:]:
+        if not ln.strip():
+            continue
+        c = ln.split(";")
+        if len(c) < 11:
+            continue
+        czas, papier, gielda, ks, liczba, kurs, wal_kurs, prowizja, wal_prow, wartosc, wal_wart = c[:11]
+        m = re.match(r"^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}:\d{2})", czas.strip())
+        if not m:
+            warnings.append(f"Nieczytelna data: {czas}")
+            continue
+        d_iso = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        qty = _to_float_pl(liczba)
+        price = _to_float_pl(kurs)
+        value = _to_float_pl(wartosc)
+        fee = _to_float_pl(prowizja)
+        is_buy = ks.strip().upper() == "K"
+        amt = -(value + fee) if is_buy else (value - fee)
+        side_str = "BUY" if is_buy else "SELL"
+        ops.append({
+            "date": d_iso,
+            "type": "Stock purchase" if is_buy else "Stock sell",
+            "ticker": papier.strip(),
+            "comment": f"OPEN {side_str} {qty} @ {price}",
+            "amount": round(amt, 2),
+            "currency": wal_wart.strip() or wal_kurs.strip() or "PLN",
+            "fee": round(fee, 2),
+            "price": price,
+            "note": f"{papier.strip()} {gielda.strip()}",
+        })
+    return {"broker": "mbank", "account": acc_no, "operations": ops, "count": len(ops), "warnings": warnings}
+
+
+def parse_revolut_csv_text(csv_text: str, default_currency: str = "PLN") -> dict:
+    """Importer wyciągu Revolut X / Revolut crypto (z open-portfel-main/src/importers/revolut.ts)."""
+    lines = [ln for ln in (csv_text or "").lstrip("\ufeff").splitlines() if ln.strip()]
+    if len(lines) < 2:
+        raise ValueError("Plik Revolut jest pusty.")
+    reader = csv.DictReader(io.StringIO("\n".join(lines)))
+    headers = {(h or "").strip().lower() for h in (reader.fieldnames or [])}
+    ops = []
+    warnings = []
+
+    def _money(s: str) -> tuple[float, str]:
+        txt = str(s or "").strip()
+        m_cur = re.search(r"\b([A-Z]{3})\b", txt)
+        cur = m_cur.group(1) if m_cur else ("PLN" if "zł" in txt else ("EUR" if "€" in txt else ("USD" if "$" in txt else default_currency)))
+        num = re.sub(r"[^\d.,-]", "", txt)
+        return _to_float_pl(num), cur
+
+    if {"symbol", "type", "quantity"}.issubset(headers):
+        for r in reader:
+            norm = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
+            t = norm.get("type", "").lower()
+            if t not in ("buy", "sell"):
+                warnings.append(f"Pominięto typ: {norm.get('type')} {norm.get('symbol')}")
+                continue
+            sym = norm.get("symbol", "")
+            qty = abs(_to_float_pl(norm.get("quantity", "0")))
+            val, cur = _money(norm.get("value", "0"))
+            fee, _ = _money(norm.get("fees", "0"))
+            price = round(abs(val) / qty, 4) if qty > 0 else 0.0
+            d_raw = norm.get("date", "")
+            m_d = re.search(r"(\d{4}-\d{2}-\d{2})", d_raw)
+            d_iso = m_d.group(1) if m_d else d_raw[:10]
+            is_buy = t == "buy"
+            cash = -(abs(val) + abs(fee)) if is_buy else (abs(val) - abs(fee))
+            side_str = "BUY" if is_buy else "SELL"
+            ops.append({
+                "date": d_iso,
+                "type": "Stock purchase" if is_buy else "Stock sell",
+                "ticker": sym,
+                "comment": f"OPEN {side_str} {qty} @ {price}",
+                "amount": round(cash, 2),
+                "currency": cur,
+                "fee": round(abs(fee), 2),
+                "price": price,
+            })
+            ops.append({
+                "date": d_iso,
+                "type": "Deposit" if is_buy else "Withdrawal",
+                "ticker": "",
+                "comment": "Auto przepływ Revolut",
+                "amount": round(-cash, 2),
+                "currency": cur,
+                "fee": 0.0,
+                "price": 0.0,
+            })
+    elif {"started date", "currency"}.issubset(headers):
+        for r in reader:
+            norm = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
+            if norm.get("state", "").upper() != "COMPLETED":
+                continue
+            if norm.get("type", "").upper() != "EXCHANGE":
+                continue
+            sym = norm.get("currency", "")
+            amt = _to_float_pl(norm.get("amount", "0"))
+            fiat = abs(_to_float_pl(norm.get("fiat amount", "0")))
+            fee = abs(_to_float_pl(norm.get("fee", "0")))
+            cur = norm.get("base currency") or default_currency
+            d_iso = (norm.get("completed date") or norm.get("started date") or "")[:10]
+            is_buy = amt >= 0
+            qty = abs(amt)
+            price = round(fiat / qty, 4) if qty > 0 else 0.0
+            cash = -(fiat + fee) if is_buy else (fiat - fee)
+            side_str = "BUY" if is_buy else "SELL"
+            ops.append({"date": d_iso, "type": "Stock purchase" if is_buy else "Stock sell", "ticker": sym, "comment": f"OPEN {side_str} {qty} @ {price}", "amount": round(cash, 2), "currency": cur, "fee": round(fee, 2), "price": price})
+            ops.append({"date": d_iso, "type": "Deposit" if is_buy else "Withdrawal", "ticker": "", "comment": "Auto przepływ Revolut", "amount": round(-cash, 2), "currency": cur, "fee": 0.0, "price": 0.0})
+    else:
+        raise ValueError("Nierozpoznany nagłówek CSV Revolut.")
+    return {"broker": "revolut", "operations": ops, "count": len(ops), "warnings": warnings}
+
+
+def parse_broker_csv_auto(csv_text: str, default_currency: str = "PLN") -> dict:
+    """Automatycznie rozpoznaje format CSV: mBank eMakler, Revolut lub XTB."""
+    head = (csv_text or "").lstrip("\ufeff")[:600].lower()
+    if "czas transakcji;" in head or "#nr rachunku mbm" in head:
+        return parse_mbank_csv_text(csv_text)
+    if ("symbol,type,quantity" in head) or ("started date" in head and "fiat amount" in head):
+        return parse_revolut_csv_text(csv_text, default_currency)
+    ops = parse_xtb_csv_text(csv_text, default_currency)
+    return {"broker": "xtb", "operations": ops, "count": len(ops), "warnings": []}
+
+
+def annual_returns_breakdown(operations: list[dict]) -> list[dict]:
+    """Rozbicie przepływów i aktywności rok po roku (z open-portfel-main/web/src/views/Annual.tsx)."""
+    years: dict[str, dict] = {}
+    for op in operations or []:
+        y = str(op.get("date", ""))[:4]
+        if not re.match(r"^\d{4}$", y):
+            continue
+        b = years.setdefault(y, {"year": y, "deposits": 0.0, "withdrawals": 0.0, "dividends": 0.0, "interest": 0.0, "taxes": 0.0, "fees": 0.0, "buys": 0.0, "sells": 0.0})
+        act = classify_xtb_operation(op.get("type", ""), op.get("comment", ""))
+        amt = float(op.get("amount", 0.0))
+        if act == "DEPOSIT":
+            b["deposits"] += amt
+        elif act == "WITHDRAWAL":
+            b["withdrawals"] += abs(amt)
+        elif act == "DIVIDEND":
+            b["dividends"] += amt
+        elif act == "INTEREST":
+            b["interest"] += amt
+        elif act == "TAX":
+            b["taxes"] += abs(amt)
+        elif act == "FEE":
+            b["fees"] += abs(amt)
+        elif act == "BUY":
+            b["buys"] += abs(amt)
+        elif act == "SELL":
+            b["sells"] += abs(amt)
+    out = []
+    for y in sorted(years.keys()):
+        r = years[y]
+        r = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items()}
+        r["netIncome"] = round(r["dividends"] + r["interest"] - r["taxes"] - r["fees"], 2)
+        out.append(r)
+    return out
+
+
+def bond_schedule(
+    bond_type: str,
+    units: int,
+    rate1_pct: float,
+    margin_pct: float,
+    cpi_assumption_pct: float,
+    nbp_ref_pct: float,
+    account_type: str = "regular",
+) -> list[dict]:
+    """Harmonogram wartości netto i opłacalności wcześniejszego wykupu rok po roku (rejestr-obligacji-main)."""
+    bt = bond_type.upper()
+    meta = BOND_TYPES.get(bt)
+    if not meta:
+        raise ValueError(f"Nieznany typ obligacji: {bond_type}")
+    term = meta["term"]
+    checkpoints = [term] if term < 12 else list(range(12, term + 1, 12))
+    if checkpoints[-1] != term:
+        checkpoints.append(term)
+    rows = []
+    for m in checkpoints:
+        r = evaluate_polish_bond(
+            bond_type=bt,
+            units=units,
+            rate1_pct=rate1_pct,
+            margin_pct=margin_pct,
+            cpi_assumption_pct=cpi_assumption_pct,
+            nbp_ref_pct=nbp_ref_pct,
+            hold_months=m,
+            account_type=account_type,
+        )
+        rows.append({
+            "month": m,
+            "year": round(m / 12.0, 2),
+            "netTotalPln": r["netTotalPln"],
+            "netProfitPln": r["netProfitPln"],
+            "feeUnitPln": r["feeUnitPln"],
+            "taxUnitPln": r["taxUnitPln"],
+            "annualizedNetPct": r["annualizedNetPct"],
+            "realAnnualNetPct": r["realAnnualNetPct"],
+        })
+    return rows
+
+
+def group_order_families(positions: list[dict]) -> list[dict]:
+    """
+    Grupuje zlecenia TP1/TP2/TP3 w rodziny (wzorzec xapi-master/src/trades/getFamilyMaps.ts).
+    Oczekuje listy: [{"id": 1, "symbol": "GOLD", "side": "BUY", "openPrice": 2630, "sl": 2615, "comment": "KING_2630_TP1"}, ...]
+    """
+    families: dict[str, list[dict]] = {}
+    for p in positions or []:
+        cmt = str(p.get("comment") or "")
+        key = re.sub(r"[_/\s-]*(TP\d+|PART\d+|#\d+)\s*$", "", cmt, flags=re.IGNORECASE).strip()
+        if not key:
+            key = f"{str(p.get('symbol', 'GOLD')).upper()}_{str(p.get('side', 'BUY')).upper()}_{p.get('openPrice', 0)}"
+        families.setdefault(key, []).append(p)
+    out = []
+    for fam, items in families.items():
+        sample = items[0]
+        sl_check = calculate_family_trailing_sl(
+            side=str(sample.get("side", "BUY")),
+            open_price=float(sample.get("openPrice", 0.0)),
+            close_price=float(sample.get("closePrice", sample.get("openPrice", 0.0))),
+            current_sl=float(sample.get("sl", 0.0)),
+        )
+        out.append({
+            "familyKey": fam,
+            "symbol": sample.get("symbol"),
+            "side": sample.get("side"),
+            "count": len(items),
+            "totalVolume": round(sum(float(x.get("volume", 0.0)) for x in items), 4),
+            "nextTrailingStage": sl_check["stage"],
+            "suggestedFamilySl": sl_check["newStopLoss"],
+            "orderIds": [x.get("id") for x in items],
+        })
+    return out

@@ -169,6 +169,39 @@ class TestMegaEngine(unittest.TestCase):
         live_bms = me.compare_benchmarks(15.0, years=1.0, live_returns={"sp500": 18.5, "msciWorld": 14.0})
         self.assertTrue(any(b["name"] == "S&P 500 (rynek)" and b["returnPct"] == 18.5 for b in live_bms))
 
+    def test_mbank_revolut_annual_bond_schedule_family_groups_and_equity_curve(self):
+        mbank_csv = "#Nr rachunku mBM\n123456\nCzas transakcji;Papier;Giełda;K/S;Liczba;Kurs;Waluta kursu;Prowizja;Waluta prowizji;Wartość;Waluta wartości\n15.01.2026 10:15;CDR;GPW;K;10;180,00;PLN;5,00;PLN;1800,00;PLN\n"
+        mb = me.parse_broker_csv_auto(mbank_csv)
+        self.assertEqual(mb["broker"], "mbank")
+        self.assertEqual(mb["count"], 1)
+
+        rev_csv = 'Symbol,Type,Quantity,Price,Value,Fees,Date\nBTC,Buy,0.01,300000.00 PLN,3000.00 PLN,10.00 PLN,"2026-01-10 12:00:00"\n'
+        rv = me.parse_broker_csv_auto(rev_csv)
+        self.assertEqual(rv["broker"], "revolut")
+        self.assertEqual(rv["count"], 2)
+
+        ann = me.annual_returns_breakdown([
+            {"date": "2026-01-05", "type": "Deposit", "amount": 5000.0},
+            {"date": "2026-02-01", "type": "DIVIDENT", "amount": 100.0},
+            {"date": "2026-02-01", "type": "Withholding tax", "amount": -19.0},
+        ])
+        self.assertEqual(ann[0]["netIncome"], 81.0)
+
+        sched = me.bond_schedule("EDO", 10, 6.6, 2.0, 3.5, 5.25, "IKE")
+        self.assertEqual(len(sched), 10)
+        self.assertGreater(sched[-1]["netTotalPln"], sched[0]["netTotalPln"])
+
+        fams = me.group_order_families([
+            {"id": 1, "symbol": "GOLD", "side": "BUY", "openPrice": 2630, "closePrice": 2640, "sl": 2615, "volume": 0.01, "comment": "KING_2630_TP1"},
+            {"id": 2, "symbol": "GOLD", "side": "BUY", "openPrice": 2630, "closePrice": 2640, "sl": 2615, "volume": 0.01, "comment": "KING_2630_TP2"},
+        ])
+        self.assertEqual(len(fams), 1)
+        self.assertEqual(fams[0]["count"], 2)
+
+        resolved = me.resolve_macro_event_defaults({"title": "Unemployment Rate", "country": "US", "actual": 4.0, "forecast": 4.2})
+        self.assertEqual(resolved["currency"], "USD")
+        self.assertEqual(resolved["direction"], "Better Down")
+
 
 if __name__ == "__main__":
     unittest.main()
