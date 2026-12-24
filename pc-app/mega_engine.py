@@ -703,3 +703,278 @@ def export_operations_to_wealthfolio_csv(operations: list[dict], currency: str =
                 "amount": round(abs(amt), 2),
             })
     return buf.getvalue()
+
+# ---------------------------------------------------------------------------
+# 8. ROZSZERZENIE PEŁNEJ PARITY (Wszystkie brakujące funkcje z 14 repo)
+# ---------------------------------------------------------------------------
+US_HOLIDAYS_2025_2026 = {
+    "2025-01-01", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26",
+    "2025-06-19", "2025-07-04", "2025-09-01", "2025-11-27", "2025-12-25",
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25",
+    "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+}
+
+
+def is_market_holiday(iso_date: str | None = None) -> dict:
+    """Kalendarz świąt giełdowych (z xtb_trading_bot-master)."""
+    d_str = iso_date or date.today().isoformat()
+    d = date.fromisoformat(d_str)
+    is_weekend = d.weekday() >= 5
+    is_hol = d_str in US_HOLIDAYS_2025_2026
+    return {
+        "date": d_str,
+        "isWeekend": is_weekend,
+        "isHoliday": is_hol,
+        "isTradingDay": not is_weekend and not is_hol,
+        "reason": "Weekend" if is_weekend else ("Święto giełdowe USA" if is_hol else "Dzień sesyjny"),
+    }
+
+
+def filter_unique_currency_pairs(pair_signals: dict[str, str]) -> dict[str, str]:
+    """
+    Odtwarza get_unique_currency_pairs z XTB-autoTrader-master:
+    eliminuje pary powielające tę samą walutę, aby uniknąć podwójnej ekspozycji.
+    """
+    used = set()
+    selected = {}
+    for pair, direction in pair_signals.items():
+        if direction == "NEUTRAL" or len(pair) != 6:
+            continue
+        b, q = pair[:3], pair[3:6]
+        if b not in used and q not in used:
+            selected[pair] = direction
+            used.add(b)
+            used.add(q)
+    return selected
+
+
+def weekly_support_resistance(candles: list[dict], weeks: int = 3) -> dict:
+    """Tygodniowe poziomy wsparcia i oporu (z XTB-autoTrader-master/tradingDefs.py Resistance)."""
+    if not candles:
+        return {"supports": [], "resistances": []}
+    buckets: dict[tuple[int, int], list[dict]] = {}
+    for c in candles:
+        try:
+            dt = date.fromisoformat(c["date"][:10])
+        except Exception:
+            continue
+        iso = dt.isocalendar()
+        buckets.setdefault((iso.year, iso.week), []).append(c)
+    ordered = [buckets[k] for k in sorted(buckets.keys())][-max(1, weeks):]
+    resistances = [round(max(x["high"] for x in w), 4) for w in ordered]
+    supports = [round(min(x["low"] for x in w), 4) for w in ordered]
+    return {"supports": supports, "resistances": resistances}
+
+
+def rank_polish_bonds(
+    amount_pln: float,
+    hold_months: int,
+    cpi_pct: float,
+    nbp_ref_pct: float,
+    account_type: str = "regular",
+    offers: dict[str, tuple[float, float]] | None = None,
+) -> list[dict]:
+    """
+    Widok „Co kupić?” z rejestr-obligacji-main: porównuje wszystkie serie obligacji
+    skarbowych na rękę (nominalnie i realnie) dla podanej kwoty, okresu i podatku.
+    """
+    if offers is None:
+        offers = {
+            "EDO": (6.60, 2.00),
+            "COI": (6.20, 1.50),
+            "TOS": (5.95, 0.00),
+            "DOR": (5.85, 0.50),
+            "ROR": (5.75, 0.00),
+            "OTS": (3.00, 0.00),
+        }
+    units = max(1, int(amount_pln // 100.0))
+    ranked = []
+    for bt, (r1, margin) in offers.items():
+        res = evaluate_polish_bond(
+            bond_type=bt,
+            units=units,
+            rate1_pct=r1,
+            margin_pct=margin,
+            cpi_assumption_pct=cpi_pct,
+            nbp_ref_pct=nbp_ref_pct,
+            hold_months=hold_months,
+            account_type=account_type,
+        )
+        ranked.append(res)
+    ranked.sort(key=lambda x: x["netTotalPln"], reverse=True)
+    return ranked
+
+
+def generate_bond_ics(bonds: list[dict]) -> str:
+    """Generuje kalendarz .ics terminów wykupu obligacji (z rejestr-obligacji-main)."""
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//XTB Analizator PRO//Obligacje//PL",
+    ]
+    for idx, b in enumerate(bonds):
+        code = str(b.get("code", "EDO")).upper()
+        units = int(b.get("units", 1))
+        maturity = str(b.get("maturity", date.today().isoformat())).replace("-", "")[:8]
+        if len(maturity) == 6:
+            maturity += "01"
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:xtb-bond-{code}-{idx}@local",
+            f"DTSTART;VALUE=DATE:{maturity}",
+            f"SUMMARY:Wykup obligacji {code} ({units} szt.)",
+            f"DESCRIPTION:Szacowana wartość nominalna: {units * 100} PLN",
+            "END:VEVENT",
+        ])
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def fifo_portfolio_review(
+    operations: list[dict],
+    currency: str = "PLN",
+    broker_total_cash: float | None = None,
+    anonymize: str = "none",  # 'none' | 'money-only' | 'relative' | 'private-holdings'
+) -> dict:
+    """
+    Pełny silnik analizy raportu XTB (z xtb-investment-tools-main + open-portfel-main):
+      - FIFO lot-matching dla zrealizowanego P/L
+      - Przepływy pieniężne (wpłaty, wypłaty, dywidendy, odsetki, podatki, prowizje)
+      - Income Quality (tax drag %)
+      - Reconciliacja końcowej gotówki z raportem brokera
+      - Tryby anonimizacji (money-only, relative, private-holdings)
+    """
+    ops = sorted(operations, key=lambda x: str(x.get("date", "")))
+    lots: dict[str, list[list[float]]] = {}  # ticker -> [[qty, price], ...]
+    realized_by_ticker: dict[str, float] = {}
+    flows = {"deposits": 0.0, "withdrawals": 0.0, "dividends": 0.0, "interest": 0.0, "tax": 0.0, "fees": 0.0, "buys": 0.0, "sells": 0.0}
+    ending_cash = 0.0
+
+    for op in ops:
+        act = classify_xtb_operation(op.get("type", ""), op.get("comment", ""))
+        amt = float(op.get("amount", 0.0))
+        ticker = str(op.get("ticker", "")).strip() or "UNKNOWN"
+        ending_cash += amt
+        if act == "DEPOSIT":
+            flows["deposits"] += amt
+        elif act == "WITHDRAWAL":
+            flows["withdrawals"] += abs(amt)
+        elif act == "DIVIDEND":
+            flows["dividends"] += amt
+        elif act == "INTEREST":
+            flows["interest"] += amt
+        elif act == "TAX":
+            flows["tax"] += abs(amt)
+        elif act == "FEE":
+            flows["fees"] += abs(amt)
+        elif act == "BUY":
+            qty, price = parse_xtb_trade_comment(op.get("comment", ""), amt, float(op.get("price", 0.0)))
+            flows["buys"] += abs(amt) if amt else qty * price
+            if qty > 0:
+                lots.setdefault(ticker, []).append([qty, price])
+        elif act == "SELL":
+            qty, price = parse_xtb_trade_comment(op.get("comment", ""), amt, float(op.get("price", 0.0)))
+            flows["sells"] += abs(amt) if amt else qty * price
+            rem = qty
+            realized = 0.0
+            q_lots = lots.get(ticker, [])
+            while rem > 1e-9 and q_lots:
+                lot = q_lots[0]
+                take = min(rem, lot[0])
+                realized += take * (price - lot[1])
+                lot[0] -= take
+                rem -= take
+                if lot[0] <= 1e-9:
+                    q_lots.pop(0)
+            realized_by_ticker[ticker] = round(realized_by_ticker.get(ticker, 0.0) + realized, 2)
+
+    holdings = []
+    total_cost = 0.0
+    for ticker, q_lots in lots.items():
+        sh = sum(l[0] for l in q_lots)
+        cb = sum(l[0] * l[1] for l in q_lots)
+        if sh > 1e-9:
+            total_cost += cb
+            holdings.append({"ticker": ticker, "shares": round(sh, 4), "avgCost": round(cb / sh, 4), "costBasis": round(cb, 2)})
+    holdings.sort(key=lambda x: x["costBasis"], reverse=True)
+    for idx, h in enumerate(holdings):
+        h["allocationPct"] = round(h["costBasis"] / total_cost * 100.0, 2) if total_cost > 0 else 0.0
+        if anonymize == "private-holdings":
+            h["ticker"] = f"POZYCJA #{idx + 1}"
+        if anonymize in ("money-only", "relative", "private-holdings"):
+            h["costBasis"] = None
+            h["avgCost"] = None
+        if anonymize in ("relative", "private-holdings"):
+            h["shares"] = None
+
+    gross_income = flows["dividends"] + flows["interest"]
+    tax_drag = round(flows["tax"] / gross_income * 100.0, 2) if gross_income > 0 else 0.0
+    top1 = holdings[0]["allocationPct"] if holdings else 0.0
+    top3 = round(sum(h["allocationPct"] for h in holdings[:3]), 2)
+    recon_diff = round(ending_cash - broker_total_cash, 2) if broker_total_cash is not None else None
+    recon_ok = (abs(recon_diff) <= 0.01) if recon_diff is not None else None
+
+    hide_money = anonymize in ("money-only", "relative", "private-holdings")
+    return {
+        "currency": currency,
+        "anonymize": anonymize,
+        "holdings": holdings,
+        "realizedPlByTicker": {} if hide_money else realized_by_ticker,
+        "totalRealizedPl": None if hide_money else round(sum(realized_by_ticker.values()), 2),
+        "endingCash": None if hide_money else round(ending_cash, 2),
+        "reconciliation": {"brokerTotal": None if hide_money else broker_total_cash, "diff": None if hide_money else recon_diff, "ok": recon_ok},
+        "cashFlows": {k: (None if hide_money else round(v, 2)) for k, v in flows.items()},
+        "incomeQuality": {
+            "grossIncome": None if hide_money else round(gross_income, 2),
+            "netIncome": None if hide_money else round(gross_income - flows["tax"], 2),
+            "taxDragPct": tax_drag,
+        },
+        "concentration": {"top1Pct": top1, "top3Pct": top3, "over20Count": sum(1 for h in holdings if h["allocationPct"] > 20.0)},
+    }
+
+
+def export_portfolio_performance_csvs(operations: list[dict], securities_acc: str = "XTB", cash_acc: str = "XTB (PLN)", currency: str = "PLN") -> dict:
+    """
+    Dwuczęściowy eksport CSV (UTF-8, średnik) do Portfolio Performance
+    z xtb-investment-tools-main/portfolio_performance_exporter.py.
+    """
+    p_buf = io.StringIO()
+    a_buf = io.StringIO()
+    p_w = csv.writer(p_buf, delimiter=";")
+    a_w = csv.writer(a_buf, delimiter=";")
+    p_w.writerow(["Date", "Type", "Shares", "Ticker Symbol", "Security Name", "Value", "Fees", "Taxes", "Securities Account", "Cash Account"])
+    a_w.writerow(["Date", "Type", "Value", "Ticker Symbol", "Security Name", "Shares", "Gross Amount", "Currency Gross Amount", "Cash Account", "Offset Account"])
+
+    for op in operations:
+        act = classify_xtb_operation(op.get("type", ""), op.get("comment", ""))
+        d = op.get("date", "")
+        ticker = str(op.get("ticker", "")).strip()
+        amt = abs(float(op.get("amount", 0.0)))
+        if act in ("BUY", "SELL"):
+            qty, _ = parse_xtb_trade_comment(op.get("comment", ""), amt, float(op.get("price", 0.0)))
+            p_w.writerow([d, "Buy" if act == "BUY" else "Sell", qty, ticker, ticker, f"{amt:.2f}", f"{float(op.get('fee', 0.0)):.2f}", "0.00", securities_acc, cash_acc])
+        elif act in ("DEPOSIT", "WITHDRAWAL", "DIVIDEND", "INTEREST", "TAX", "FEE"):
+            pp_type = {"DEPOSIT": "Deposit", "WITHDRAWAL": "Removal", "DIVIDEND": "Dividend", "INTEREST": "Interest", "TAX": "Taxes", "FEE": "Fees"}[act]
+            a_w.writerow([d, pp_type, f"{amt:.2f}", ticker, ticker, "", f"{amt:.2f}", op.get("currency", currency), cash_acc, ""])
+    return {"portfolioTransactionsCsv": p_buf.getvalue(), "accountTransactionsCsv": a_buf.getvalue()}
+
+
+def compare_benchmarks(portfolio_return_pct: float, years: float = 1.0, cpi_pct: float = 3.5, nbp_pct: float = 5.25, sp500_pct: float = 10.2, msci_world_pct: float = 8.9) -> list[dict]:
+    """Porównuje wynik portfela z benchmarkami (z open-portfel-main/src/engine/benchmarks.ts)."""
+    y = max(0.25, float(years))
+    def cum(pa: float) -> float:
+        return round(((1.0 + pa / 100.0) ** y - 1.0) * 100.0, 2)
+    bms = [
+        ("Twój portfel", round(portfolio_return_pct, 2)),
+        ("S&P 500 (referencja)", cum(sp500_pct)),
+        ("MSCI World (referencja)", cum(msci_world_pct)),
+        ("Portfel 60/40", cum(0.6 * msci_world_pct + 0.4 * (nbp_pct + 0.5))),
+        ("Obligacje EDO (szac.)", cum(cpi_pct + 2.0)),
+        ("Lokata / NBP ref.", cum(nbp_pct)),
+        ("Inflacja CPI", cum(cpi_pct)),
+        ("Inflacja CPI + 2%", cum(cpi_pct + 2.0)),
+    ]
+    return [
+        {"name": name, "returnPct": val, "alphaVsPortfolioPct": round(portfolio_return_pct - val, 2)}
+        for name, val in bms
+    ]

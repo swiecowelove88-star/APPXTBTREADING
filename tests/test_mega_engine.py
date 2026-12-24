@@ -105,6 +105,48 @@ class TestMegaEngine(unittest.TestCase):
         self.assertFalse(ok2)
         self.assertGreater(wait_ms, 0)
 
+    def test_holiday_and_unique_pairs_and_weekly_sr(self):
+        self.assertFalse(me.is_market_holiday("2026-12-25")["isTradingDay"])
+        unique = me.filter_unique_currency_pairs({"EURUSD": "BUY", "EURPLN": "BUY", "GBPUSD": "SELL", "USDJPY": "BUY"})
+        self.assertEqual(list(unique.keys()), ["EURUSD"])
+
+        candles = [{"date": f"2026-01-{i:02d}", "open": 100.0, "high": 105.0 + i, "low": 95.0, "close": 101.0} for i in range(1, 22)]
+        wsr = me.weekly_support_resistance(candles, weeks=3)
+        self.assertEqual(len(wsr["resistances"]), 3)
+        self.assertEqual(len(wsr["supports"]), 3)
+
+    def test_bond_ranking_and_ics_export(self):
+        ranked = me.rank_polish_bonds(10000.0, 36, 3.5, 5.25, "IKE")
+        self.assertEqual(len(ranked), 6)
+        self.assertGreaterEqual(ranked[0]["netTotalPln"], ranked[-1]["netTotalPln"])
+        ics = me.generate_bond_ics([{"code": "EDO0436", "units": 10, "maturity": "2036-04-01"}])
+        self.assertIn("BEGIN:VCALENDAR", ics)
+        self.assertIn("EDO0436", ics)
+
+    def test_fifo_review_reconciliation_anonymize_and_pp_csv(self):
+        ops = [
+            {"date": "2026-01-05", "type": "Deposit", "ticker": "", "amount": 5000.0, "currency": "PLN"},
+            {"date": "2026-01-10", "type": "Stock purchase", "ticker": "AAPL.US", "comment": "OPEN BUY 10/100 @ 240.00", "amount": -2400.0, "currency": "PLN"},
+            {"date": "2026-01-18", "type": "Stock sell", "ticker": "AAPL.US", "comment": "CLOSE BUY 4 @ 255.00", "amount": 1020.0, "currency": "PLN"},
+            {"date": "2026-01-25", "type": "DIVIDENT", "ticker": "AAPL.US", "amount": 20.0, "currency": "PLN"},
+            {"date": "2026-01-25", "type": "Withholding tax", "ticker": "AAPL.US", "amount": -3.0, "currency": "PLN"},
+        ]
+        rev = me.fifo_portfolio_review(ops, "PLN", broker_total_cash=3637.0, anonymize="none")
+        self.assertEqual(rev["totalRealizedPl"], 60.0)
+        self.assertTrue(rev["reconciliation"]["ok"])
+        self.assertEqual(rev["incomeQuality"]["taxDragPct"], 15.0)
+
+        anon = me.fifo_portfolio_review(ops, "PLN", broker_total_cash=3637.0, anonymize="private-holdings")
+        self.assertIsNone(anon["totalRealizedPl"])
+        self.assertEqual(anon["holdings"][0]["ticker"], "POZYCJA #1")
+
+        pp = me.export_portfolio_performance_csvs(ops)
+        self.assertIn("Buy;10.0;AAPL.US", pp["portfolioTransactionsCsv"])
+        self.assertIn("Dividend;20.00;AAPL.US", pp["accountTransactionsCsv"])
+
+        bms = me.compare_benchmarks(12.0, years=1.0)
+        self.assertTrue(any(b["name"] == "S&P 500 (referencja)" for b in bms))
+
 
 if __name__ == "__main__":
     unittest.main()

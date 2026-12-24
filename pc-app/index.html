@@ -3,264 +3,271 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>XTB Analizator PRO — Terminal PC</title>
+<title>XTB Terminal</title>
 <style>
   :root {
-    --bg: #060608;
-    --surface: #101015;
-    --surface-2: #17171f;
-    --border: #252532;
-    --red: #e11d2e;
-    --red-bright: #ff384a;
-    --red-dark: #2b0e12;
-    --text: #f5f5f7;
-    --text-sec: #a6a6b2;
-    --text-muted: #70707f;
-    --green: #22c55e;
-    --green-bg: #0e2618;
-    --amber: #f59e0b;
-    --amber-bg: #291d08;
-    --neg-bg: #2c1014;
-    --blue: #38bdf8;
-    --radius: 14px;
+    --bg: #08080a;
+    --surface: #0f0f13;
+    --surface-2: #15151b;
+    --border: #202029;
+    --border-strong: #2d2d3a;
+    --red: #d91c2b;
+    --red-bright: #ef233c;
+    --red-dark: #220d10;
+    --text: #f2f2f5;
+    --text-sec: #9b9ba8;
+    --text-muted: #666673;
+    --green: #16a34a;
+    --green-bg: #0b1f14;
+    --amber: #d97706;
+    --amber-bg: #221606;
+    --neg-bg: #240c10;
+    --mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: radial-gradient(circle at 86% -6%, rgba(225,29,46,.15), transparent 36%), var(--bg);
+    background: var(--bg);
     color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
     min-height: 100vh;
     line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .val, .chg, .kpi strong, .stat-card strong, .gauge-label strong, td.num {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
   }
   button, input, select, textarea { font: inherit; color: inherit; }
-  .shell { max-width: 1280px; margin: 0 auto; padding: 18px 20px 64px; }
+  .shell { max-width: 1320px; margin: 0 auto; padding: 14px 22px 56px; }
 
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding-bottom: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
   }
-  .brand h1 { font-size: 21px; letter-spacing: -.3px; }
+  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; display: flex; align-items: baseline; gap: 6px; }
   .brand h1 span { color: var(--red-bright); }
-  .brand p { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .brand h1 small { font-size: 11px; color: var(--text-muted); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+  .brand p { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
   .nav {
-    display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border);
-    padding: 4px; border-radius: 12px; flex-wrap: wrap;
+    display: flex; gap: 2px; background: transparent; border: none;
+    padding: 0; border-radius: 0; flex-wrap: wrap;
   }
   .nav button {
-    background: transparent; border: none; padding: 8px 13px; border-radius: 9px;
-    cursor: pointer; color: var(--text-sec); font-weight: 600; font-size: 13px;
-    transition: all .2s ease;
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    padding: 8px 12px; border-radius: 0;
+    cursor: pointer; color: var(--text-sec); font-weight: 500; font-size: 13px;
+    transition: color .15s ease, border-color .15s ease;
   }
   .nav button:hover { color: var(--text); }
-  .nav button.active { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(225,29,46,.35); }
-  .header-actions { display: flex; gap: 8px; }
+  .nav button.active {
+    background: transparent; color: var(--text); font-weight: 600;
+    border-bottom-color: var(--red-bright); box-shadow: none;
+  }
+  .header-actions { display: flex; gap: 6px; }
 
   .btn {
-    background: var(--red); border: 1px solid var(--red-bright); color: #fff;
-    padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px;
-    cursor: pointer; transition: transform .14s ease, background .2s ease, box-shadow .2s ease;
+    background: var(--red); border: 1px solid var(--red); color: #fff;
+    padding: 7px 13px; border-radius: 7px; font-weight: 600; font-size: 12px;
+    cursor: pointer; transition: background .15s ease, border-color .15s ease;
   }
-  .btn:hover { background: var(--red-bright); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(225,29,46,.28); }
-  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
-  .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
-  .btn-outline:hover { background: var(--surface-2); border-color: var(--red); box-shadow: none; }
-  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+  .btn:hover { background: var(--red-bright); border-color: var(--red-bright); transform: none; box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+  .btn-outline:hover { background: var(--surface-2); border-color: #424252; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
 
   .disclaimer {
-    margin: 14px 0; padding: 9px 14px; border-radius: 11px;
-    background: var(--red-dark); border: 1px solid rgba(225,29,46,.42);
+    margin: 12px 0; padding: 7px 12px; border-radius: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 2px solid var(--red);
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    font-size: 12px; cursor: pointer;
+    font-size: 11px; color: var(--text-sec); cursor: pointer;
   }
-  .disclaimer strong { color: var(--red-bright); white-space: nowrap; }
+  .disclaimer strong { color: var(--text); font-weight: 600; white-space: nowrap; }
 
-  .tab-panel { display: none; animation: fadeSlide .22s ease; }
+  .tab-panel { display: none; animation: fadeSlide .16s ease; }
   .tab-panel.active { display: block; }
-  @keyframes fadeSlide { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
   .session-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 12px 15px; display: flex; flex-direction: column; gap: 3px;
+    padding: 11px 14px; display: flex; flex-direction: column; gap: 2px;
   }
-  .session-card.open { border-color: rgba(34,197,94,.4); }
-  .session-top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); position: relative; }
+  .session-card.open { border-color: rgba(22,163,74,.45); }
+  .session-top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 12px; letter-spacing: .01em; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); position: relative; }
   .dot.open { background: var(--green); }
   .dot.open::after {
     content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--green);
-    animation: pulse 1.3s ease-out infinite;
+    animation: pulse 1.6s ease-out infinite;
   }
-  @keyframes pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2.8); opacity: 0; } }
-  .session-status { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  @keyframes pulse { from { transform: scale(1); opacity: .65; } to { transform: scale(2.6); opacity: 0; } }
+  .session-status { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--text-muted); }
   .session-card.open .session-status { color: var(--green); }
   .session-next { font-size: 11px; color: var(--text-sec); }
 
-  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
   .input, select.input, textarea.input {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    padding: 9px 12px; font-size: 13px; outline: none; transition: border-color .2s;
+    background: var(--bg); border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 7px 11px; font-size: 12px; outline: none; transition: border-color .15s;
   }
-  .input:focus { border-color: var(--red); }
+  .input:focus { border-color: var(--red-bright); }
   .toolbar .search { flex: 1; min-width: 220px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .chip {
     background: var(--surface); border: 1px solid var(--border); color: var(--text-sec);
-    padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: all .18s ease;
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all .15s ease;
   }
-  .chip:hover { border-color: var(--red); color: var(--text); }
-  .chip.active { background: var(--red); border-color: var(--red-bright); color: #fff; }
+  .chip:hover { border-color: var(--border-strong); color: var(--text); }
+  .chip.active { background: var(--red-dark); border-color: var(--red); color: var(--text); font-weight: 600; }
 
-  .grid-cards { display: grid; gap: 10px; }
+  .grid-cards { display: grid; gap: 8px; }
   .inst-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px 16px; transition: border-color .2s, background .2s;
+    padding: 12px 15px; transition: border-color .15s;
   }
-  .inst-card.expanded {
-    border-color: rgba(225,29,46,.65);
-    background: linear-gradient(180deg, rgba(43,14,18,.4), var(--surface));
-  }
+  .inst-card:hover { border-color: var(--border-strong); }
+  .inst-card.expanded { border-color: var(--red); background: var(--surface); }
   .inst-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
-  .inst-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; flex-wrap: wrap; }
-  .inst-sub { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .inst-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; font-family: var(--mono); flex-wrap: wrap; }
+  .inst-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
   .inst-price { text-align: right; }
-  .inst-price .val { font-size: 16px; font-weight: 700; }
-  .inst-price .chg { font-size: 12px; font-weight: 700; }
+  .inst-price .val { font-size: 15px; font-weight: 600; }
+  .inst-price .chg { font-size: 12px; font-weight: 600; }
   .up { color: var(--green); }
   .down { color: var(--red-bright); }
-  .star-btn { background: transparent; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); padding: 4px; }
+  .star-btn { background: transparent; border: none; font-size: 16px; cursor: pointer; color: var(--text-muted); padding: 4px; }
   .star-btn.on { color: var(--red-bright); }
-  .inst-summary { display: flex; align-items: center; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
+  .inst-summary { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 
   .pill {
-    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
-    border-radius: 99px; font-size: 11px; font-weight: 600; border: 1px solid transparent;
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    border-radius: 5px; font-size: 10px; font-weight: 600; letter-spacing: .02em; border: 1px solid transparent;
   }
   .pill-red { background: var(--red); color: #fff; }
   .pill-red-soft { background: var(--red-dark); color: var(--red-bright); border-color: rgba(225,29,46,.4); }
-  .pill-green { background: var(--green-bg); color: var(--green); border-color: rgba(34,197,94,.35); }
-  .pill-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(245,158,11,.35); }
-  .pill-neg { background: var(--neg-bg); color: var(--red-bright); border-color: rgba(255,77,90,.35); }
+  .pill-green { background: var(--green-bg); color: var(--green); border-color: rgba(22,163,74,.35); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(217,119,6,.35); }
+  .pill-neg { background: var(--neg-bg); color: var(--red-bright); border-color: rgba(239,35,60,.35); }
   .pill-muted { background: var(--surface-2); color: var(--text-sec); border-color: var(--border); }
 
-  .inst-detail { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--border); animation: fadeSlide .2s ease; }
-  .metrics-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 11px; }
+  .inst-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .metrics-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
   .gauge-wrap { width: 82px; height: 82px; position: relative; flex-shrink: 0; }
   .gauge-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .gauge-label strong { font-size: 17px; }
-  .gauge-label span { font-size: 9px; color: var(--text-muted); }
-  .bar-track { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; margin: 6px 0; }
-  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--red), var(--red-bright)); transition: width .6s ease; }
+  .gauge-label strong { font-size: 16px; }
+  .gauge-label span { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .bar-track { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 6px 0; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--red-bright); transition: width .5s ease; }
   .just-box {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px; font-size: 13px; color: var(--text-sec); margin-bottom: 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 12px; font-size: 12px; color: var(--text-sec); margin-bottom: 10px;
   }
-  .just-box h4 { font-size: 11px; color: var(--red-bright); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .3px; }
-  .just-box ul { margin: 7px 0 4px 18px; font-size: 12px; }
-  .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .just-box h4 { font-size: 10px; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .05em; }
+  .just-box ul { margin: 6px 0 2px 16px; font-size: 12px; }
+  .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
   .panel-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 16px; margin-bottom: 14px;
+    padding: 15px 16px; margin-bottom: 12px;
   }
-  .panel-card h2 { font-size: 16px; margin-bottom: 4px; }
-  .panel-card .sub { font-size: 12px; color: var(--text-sec); margin-bottom: 12px; }
+  .panel-card h2 { font-size: 14px; font-weight: 600; margin-bottom: 3px; letter-spacing: -.01em; }
+  .panel-card .sub { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
 
-  /* TERMINAL WYKRES */
   .chart-wrap {
     position: relative; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 12px; padding: 10px; margin-bottom: 12px;
+    border-radius: 8px; padding: 10px; margin-bottom: 10px;
   }
   canvas.ta-canvas { width: 100%; display: block; cursor: crosshair; }
   .chart-tooltip {
-    position: absolute; top: 14px; left: 16px; pointer-events: none;
-    background: rgba(16,16,21,.92); border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 10px; font-size: 11px; color: var(--text-sec); display: none;
+    position: absolute; top: 12px; left: 14px; pointer-events: none;
+    background: rgba(15,15,19,.95); border: 1px solid var(--border-strong); border-radius: 6px;
+    padding: 5px 9px; font-size: 11px; font-family: var(--mono); color: var(--text-sec); display: none;
   }
-  .ta-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; margin-bottom: 12px; }
-  .kpi {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
-  }
-  .kpi span { font-size: 11px; color: var(--text-muted); display: block; }
-  .kpi strong { font-size: 16px; margin-top: 2px; display: block; }
-  .signal-list { display: grid; gap: 6px; font-size: 13px; color: var(--text-sec); }
-  .signal-item { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; }
+  .ta-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .kpi span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; display: block; }
+  .kpi strong { font-size: 14px; margin-top: 3px; display: block; }
+  .signal-list { display: grid; gap: 5px; font-size: 12px; color: var(--text-sec); }
+  .signal-item { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
 
-  /* KALKULATOR */
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
-  .calc-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+  .calc-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-  /* NEWS */
-  .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px; text-align: center; }
-  .stat-card strong { font-size: 21px; display: block; }
-  .stat-card span { font-size: 12px; color: var(--text-sec); }
+  .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+  .stat-card strong { font-size: 19px; display: block; }
+  .stat-card span { font-size: 11px; color: var(--text-muted); }
   .diag-bar {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 12px; font-size: 12px; color: var(--text-sec); margin-bottom: 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 11px; font-size: 11px; color: var(--text-sec); margin-bottom: 10px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   }
   .news-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px 16px; display: flex; flex-direction: column; gap: 7px;
+    padding: 13px 15px; display: flex; flex-direction: column; gap: 6px;
   }
-  .news-card h3 { font-size: 15px; }
-  .news-card p { font-size: 13px; color: var(--text-sec); }
-  .news-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 10px; flex-wrap: wrap; }
+  .news-card h3 { font-size: 14px; font-weight: 600; }
+  .news-card p { font-size: 12px; color: var(--text-sec); }
+  .news-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; gap: 10px; flex-wrap: wrap; }
   .ai-brief {
-    background: linear-gradient(180deg, rgba(43,14,18,.5), var(--surface));
-    border: 1px solid rgba(225,29,46,.55); border-radius: 12px; padding: 13px 15px;
-    margin-bottom: 12px; font-size: 13px; white-space: pre-line; display: none;
+    background: var(--surface); border: 1px solid var(--red); border-radius: 8px; padding: 12px 14px;
+    margin-bottom: 10px; font-size: 12px; white-space: pre-line; display: none;
   }
-  .ai-brief.show { display: block; animation: fadeSlide .25s ease; }
+  .ai-brief.show { display: block; }
 
-  .provider-list { display: grid; gap: 8px; }
+  .provider-list { display: grid; gap: 6px; }
   .provider-row {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .provider-row.active { border-color: var(--red); background: rgba(43,14,18,.48); }
+  .provider-row.active { border-color: var(--red); background: var(--red-dark); }
   .provider-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; flex-wrap: wrap; }
   .form-grid { display: grid; gap: 10px; }
-  .field label { display: block; font-size: 12px; color: var(--text-sec); margin-bottom: 4px; }
+  .field label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
   .field .input { width: 100%; }
   .pw-wrap { position: relative; }
   .pw-wrap .input { padding-right: 54px; }
   .pw-toggle {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    background: transparent; border: none; color: var(--text-sec); cursor: pointer; font-size: 12px; padding: 4px 8px;
+    background: transparent; border: none; color: var(--text-sec); cursor: pointer; font-size: 11px; padding: 4px 8px;
   }
   .switch-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 8px 0; border-bottom: 1px solid rgba(38,38,50,.6); font-size: 13px;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px;
   }
   .switch-row:last-child { border-bottom: none; }
   .switch-row small { display: block; color: var(--text-muted); font-size: 11px; }
 
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,.76); backdrop-filter: blur(4px);
+    position: fixed; inset: 0; background: rgba(0,0,0,.78);
     display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
-    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 20px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px;
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 18px;
     display: flex; flex-direction: column; gap: 12px;
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; }
-  .close-btn { background: transparent; border: none; color: var(--text-sec); font-size: 22px; cursor: pointer; }
+  .modal-head h3 { font-size: 15px; font-weight: 600; }
+  .close-btn { background: transparent; border: none; color: var(--text-sec); font-size: 20px; cursor: pointer; }
   .toast {
-    position: fixed; bottom: 20px; right: 20px; background: var(--surface-2);
-    border: 1px solid var(--red); color: var(--text); padding: 11px 16px;
-    border-radius: 11px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.55);
-    display: none; z-index: 90; max-width: 400px;
+    position: fixed; bottom: 18px; right: 18px; background: var(--surface-2);
+    border: 1px solid var(--red); color: var(--text); padding: 10px 14px;
+    border-radius: 8px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+    display: none; z-index: 90; max-width: 380px;
   }
-  .toast.show { display: block; animation: fadeSlide .2s ease; }
+  .toast.show { display: block; }
   .warn-text { color: var(--red-bright); font-size: 11px; margin-top: 3px; }
   .preview-box {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px; font-size: 12px; color: var(--text-sec); white-space: pre-wrap; max-height: 180px; overflow-y: auto;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 10px; font-size: 11px; font-family: var(--mono); color: var(--text-sec);
+    white-space: pre-wrap; max-height: 220px; overflow-y: auto;
   }
 </style>
 </head>
@@ -268,30 +275,30 @@
 <div class="shell">
   <header>
     <div class="brand">
-      <h1><span>XTB</span> Analizator <small style="font-size:11px;color:var(--red-bright);font-weight:700;letter-spacing:.6px;">PRO TERMINAL</small></h1>
-      <p id="headerSub">Aktywne AI: Groq · Inicjalizacja...</p>
+      <h1><span>XTB</span> Terminal <small>v3.1</small></h1>
+      <p id="headerSub">AI: Groq</p>
     </div>
 
     <nav class="nav" role="tablist">
       <button class="active" data-tab="market">Rynek</button>
-      <button data-tab="terminal">Wykres & TA</button>
-      <button data-tab="suite">Mega Suite</button>
+      <button data-tab="terminal">Wykres</button>
+      <button data-tab="suite">Narzędzia</button>
       <button data-tab="calc">Kalkulator</button>
-      <button data-tab="news">Media & Szukaj</button>
+      <button data-tab="news">Wiadomości</button>
       <button data-tab="alerts">Alerty</button>
       <button data-tab="settings">Ustawienia</button>
     </nav>
 
     <div class="header-actions">
-      <button class="btn btn-outline btn-sm" id="btnQrApk">📱 APK (QR)</button>
+      <button class="btn btn-outline btn-sm" id="btnQrApk">APK (QR)</button>
       <button class="btn btn-outline btn-sm" id="btnTopEmail">E-mail</button>
       <button class="btn btn-sm" id="btnRefreshAll">Odśwież</button>
     </div>
   </header>
 
   <div class="disclaimer" id="disclaimerBar">
-    <span>⚠ Wyłącznie narzędzie analityczne i szacunki modelu/wskaźników — nie stanowi porady inwestycyjnej ani nie składa zleceń.</span>
-    <strong>Więcej</strong>
+    <span>Dane i wyniki modelu służą wyłącznie do analizy. Aplikacja nie składa zleceń.</span>
+    <strong>Szczegóły</strong>
   </div>
 
   <!-- RYNEK -->
@@ -328,7 +335,7 @@
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-outline btn-sm" id="btnTaToCalc">Do kalkulatora</button>
-          <button class="btn btn-sm" id="btnTaAi">✦ Ocena AI wykresu</button>
+          <button class="btn btn-sm" id="btnTaAi">Oceń wykres AI</button>
         </div>
       </div>
 
@@ -368,18 +375,19 @@
 
     <div class="toolbar">
       <div class="chips" id="suiteSubChips">
-        <button class="chip active" data-st="bt">Backtester & SlowStoch</button>
+        <button class="chip active" data-st="bt">Backtester & Equity</button>
+        <button class="chip" data-st="scan">Skaner RSI+BB</button>
         <button class="chip" data-st="sig">K1NGBOT Sygnały & Trailing SL</button>
-        <button class="chip" data-st="macro">Kalendarz Makro (Bulls/Bears)</button>
-        <button class="chip" data-st="reb">Portfel 5/25 & XIRR</button>
-        <button class="chip" data-st="bond">Obligacje Skarbowe & Swap</button>
-        <button class="chip" data-st="xtb">XTB Profit/Margin & Wealthfolio CSV</button>
+        <button class="chip" data-st="macro">Makro (Bulls/Bears)</button>
+        <button class="chip" data-st="reb">Portfel 5/25, XIRR & Benchmarki</button>
+        <button class="chip" data-st="bond">Obligacje: Wycena, Co kupić?, Swap, ICS</button>
+        <button class="chip" data-st="xtb">XTB Konsola, FIFO & Eksport CSV</button>
       </div>
     </div>
 
     <div id="suite-bt" class="panel-card">
       <h2>Backtester strategii (xtb_trading_bot + part_2)</h2>
-      <p class="sub">Testuj strategie <b>RSI+BB</b>, <b>RSI Cross</b>, <b>Contrarian</b> oraz <b>SMA 10/30</b> na prawdziwych świecach Yahoo Finance / Stooq.</p>
+      <p class="sub">Testuj strategie <b>RSI+BB</b>, <b>RSI Cross</b>, <b>Contrarian</b> oraz <b>SMA 10/30</b> na prawdziwych świecach Yahoo Finance / Stooq z krzywą kapitału.</p>
       <div class="toolbar">
         <select class="input" id="btSymbol"></select>
         <select class="input" id="btStrat">
@@ -392,6 +400,21 @@
         <button class="btn" id="btnRunBt">Uruchom backtest</button>
       </div>
       <div class="ta-kpis" id="btOut"></div>
+      <div class="chart-wrap" style="padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">Krzywa kapitału (Equity Curve)</div>
+        <canvas class="ta-canvas" id="equityCanvas" height="120"></canvas>
+      </div>
+    </div>
+
+    <div id="suite-scan" class="panel-card" style="display:none;">
+      <h2>Skaner Multi-Ticker RSI + Bollinger + SlowStoch + S/R</h2>
+      <p class="sub">Przeszukuje katalog instrumentów (z kontrolą świąt giełdowych z <code>xtb_trading_bot-master</code> i tygodniowym wsparciem/oporem z <code>XTB-autoTrader</code>).</p>
+      <div class="toolbar">
+        <button class="btn" id="btnRunScan">Skanuj rynek teraz</button>
+        <button class="btn btn-outline" id="btnCopyScanTg">Kopiuj tekst pod Telegram</button>
+        <span id="scanHolidayPill" class="pill pill-muted">Kalendarz sesji...</span>
+      </div>
+      <div class="preview-box" id="scanOut" style="max-height:320px;">Kliknij „Skanuj rynek teraz”.</div>
     </div>
 
     <div id="suite-sig" class="panel-card" style="display:none;">
@@ -420,20 +443,26 @@ TP3: 2660</textarea></div>
     </div>
 
     <div id="suite-reb" class="panel-card" style="display:none;">
-      <h2>Rebalancing 5/25 (Water-Filling) + XIRR (open-portfel-main)</h2>
-      <p class="sub">Rozdziela gotówkę między najbardziej niedoważone klasy aktywów (reguła 5/25).</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+      <h2>Rebalancing 5/25 (Water-Filling), XIRR & Benchmarki (open-portfel-main)</h2>
+      <p class="sub">Obsługuje wszystkie tryby (<b>buy</b>, <b>sell</b>, <b>full</b>), próg minimalnej transakcji <code>minTrade</code>, kalkulator XIRR oraz porównanie z benchmarkami.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;">
         <div class="field"><label>Akcje / ETF (PLN)</label><input class="input" type="number" id="rbAkcje" value="4000" /></div>
         <div class="field"><label>Obligacje (PLN)</label><input class="input" type="number" id="rbObl" value="6000" /></div>
         <div class="field"><label>Złoto (PLN)</label><input class="input" type="number" id="rbGold" value="1000" /></div>
-        <div class="field"><label>Nowa gotówka (PLN)</label><input class="input" type="number" id="rbCash" value="3000" /></div>
+        <div class="field"><label>Gotówka (+/- PLN)</label><input class="input" type="number" id="rbCash" value="3000" /></div>
+        <div class="field"><label>Tryb</label><select class="input" id="rbMode"><option value="buy">Tylko zakupy (buy)</option><option value="sell">Tylko sprzedaż (sell)</option><option value="full">Pełny rebalancing (full)</option></select></div>
+        <div class="field"><label>Min. transakcja (PLN)</label><input class="input" type="number" id="rbMin" value="250" /></div>
       </div>
-      <button class="btn" id="btnRunReb">Oblicz rebalancing (60/30/10)</button>
-      <div class="preview-box" id="rbOut" style="margin-top:10px;"></div>
+      <div class="toolbar">
+        <button class="btn" id="btnRunReb">Oblicz rebalancing (60/30/10)</button>
+        <input class="input" type="number" id="bmRet" value="12.5" style="width:110px;" title="Twój zwrot %" />
+        <button class="btn btn-outline" id="btnRunBm">Porównaj z benchmarkami</button>
+      </div>
+      <div class="preview-box" id="rbOut" style="margin-top:8px;"></div>
     </div>
 
     <div id="suite-bond" class="panel-card" style="display:none;">
-      <h2>Obligacje Skarbowe (rejestr-obligacji + obligacje-skarbowe + polish-treasuries-api)</h2>
+      <h2>Obligacje Skarbowe: Wycena, Co kupić?, Swap, Emisje CSV & ICS</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
         <div class="field"><label>Typ</label><select class="input" id="bdType"><option>EDO</option><option>COI</option><option>TOS</option><option>DOR</option><option>ROR</option><option>OTS</option></select></div>
         <div class="field"><label>Sztuk (x100 zł)</label><input class="input" type="number" id="bdUnits" value="100" /></div>
@@ -443,28 +472,50 @@ TP3: 2660</textarea></div>
         <div class="field"><label>Miesiące</label><input class="input" type="number" id="bdMonths" value="36" /></div>
       </div>
       <div class="toolbar">
-        <label style="font-size:12px;"><input type="checkbox" id="bdIke" /> Konto IKE / IKZE (bez podatku Belki 19%)</label>
-        <button class="btn" id="btnCalcBond">Wycena obligacji</button>
-        <button class="btn btn-outline" id="btnLoadEmisje">Wczytaj ostatnie emisje CSV</button>
+        <label style="font-size:12px;"><input type="checkbox" id="bdIke" /> IKE / IKZE (bez Belki 19%)</label>
+        <button class="btn" id="btnCalcBond">Wycena</button>
+        <button class="btn btn-outline" id="btnRankBonds">Ranking „Co kupić?”</button>
+        <button class="btn btn-outline" id="btnSwapBonds">Kalkulator zamiany (Swap)</button>
+        <input class="input" id="bdSearchQ" placeholder="Szukaj serii (np. EDO)" style="width:150px;" />
+        <button class="btn btn-outline" id="btnLoadEmisje">Emisje CSV</button>
+        <button class="btn btn-outline" id="btnDlBondIcs">Kalendarz .ics</button>
       </div>
-      <div class="preview-box" id="bdOut"></div>
+      <div class="preview-box" id="bdOut" style="max-height:280px;"></div>
     </div>
 
     <div id="suite-xtb" class="panel-card" style="display:none;">
-      <h2>XTB Profit/Margin (xapi-go) + Eksport Wealthfolio CSV (xtb-investment-tools)</h2>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;">
+      <h2>XTB Konsola xAPI, FIFO Raport, Anonimizacja & Eksporty CSV</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
         <div class="field"><label>Symbol</label><input class="input" id="xcSym" value="GOLD" /></div>
         <div class="field"><label>Kierunek</label><select class="input" id="xcSide"><option>BUY</option><option>SELL</option></select></div>
         <div class="field"><label>Otwarcie</label><input class="input" type="number" id="xcOpen" value="2600" /></div>
         <div class="field"><label>Zamknięcie</label><input class="input" type="number" id="xcClose" value="2625" /></div>
-        <div class="field"><label>Wolumen (lot)</label><input class="input" type="number" id="xcVol" value="0.1" step="0.01" /></div>
+        <div class="field"><label>Wolumen</label><input class="input" type="number" id="xcVol" value="0.1" step="0.01" /></div>
         <div class="field"><label>Dźwignia 1:X</label><input class="input" type="number" id="xcLev" value="20" /></div>
       </div>
       <div class="toolbar">
-        <button class="btn" id="btnXtbCalc">Oblicz Profit & Margin</button>
-        <button class="btn btn-outline" id="btnWfSample">Generuj przykładowy Wealthfolio CSV</button>
+        <button class="btn" id="btnXtbCalc">Profit & Margin</button>
+        <select class="input" id="xapiCmd" style="width:180px;">
+          <option value="getMarginLevel">getMarginLevel</option>
+          <option value="getTradingHours">getTradingHours</option>
+          <option value="getTradesHistory">getTradesHistory</option>
+          <option value="getAllSymbols">getAllSymbols</option>
+          <option value="getCalendar">getCalendar</option>
+        </select>
+        <button class="btn btn-outline" id="btnXapiSim">Wyślij komendę xAPI (DEMO)</button>
       </div>
-      <div class="preview-box" id="xcOut"></div>
+      <div class="toolbar">
+        <select class="input" id="anonMode" style="width:170px;">
+          <option value="none">Pełny raport</option>
+          <option value="money-only">Anon: money-only</option>
+          <option value="relative">Anon: relative</option>
+          <option value="private-holdings">Anon: private-holdings</option>
+        </select>
+        <button class="btn btn-outline" id="btnFifoReview">Raport FIFO + Reconciliacja</button>
+        <button class="btn btn-outline" id="btnWfSample">Wealthfolio CSV</button>
+        <button class="btn btn-outline" id="btnPpSample">Portfolio Performance CSV (2 pliki)</button>
+      </div>
+      <div class="preview-box" id="xcOut" style="max-height:290px;"></div>
     </div>
   </section>
 
@@ -527,7 +578,7 @@ TP3: 2660</textarea></div>
           <option value="en">Tylko EN</option>
         </select>
         <button class="btn" id="btnNewsSearch">Szukaj</button>
-        <button class="btn btn-outline" id="btnNewsAiBrief">✦ Podsumuj AI</button>
+        <button class="btn btn-outline" id="btnNewsAiBrief">Podsumuj AI</button>
       </div>
       <div class="chips" id="hotTopics"></div>
     </div>
@@ -680,7 +731,7 @@ TP3: 2660</textarea></div>
 <!-- MODAL: QR POBIERANIE APK -->
 <div class="modal-backdrop" id="qrModal">
   <div class="modal" style="text-align:center;">
-    <div class="modal-head"><h3>📱 Pobierz APK na telefon</h3><button class="close-btn" id="qrClose">&times;</button></div>
+    <div class="modal-head"><h3>Pobierz APK na telefon</h3><button class="close-btn" id="qrClose">&times;</button></div>
     <p id="qrSourceNote" style="font-size:12px;color:var(--text-sec);">Ładowanie informacji o pliku APK...</p>
     <div style="display:flex;justify-content:center;padding:8px;">
       <img id="qrImg" alt="Kod QR do pobrania APK" style="width:210px;height:210px;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--border);" />
@@ -697,7 +748,7 @@ TP3: 2660</textarea></div>
 <!-- MODAL: ZASTRZEŻENIE -->
 <div class="modal-backdrop" id="discModal">
   <div class="modal">
-    <div class="modal-head"><h3>⚠ Ostrzeżenie o ryzyku inwestycyjnym</h3><button class="close-btn" id="discClose">&times;</button></div>
+    <div class="modal-head"><h3>Ostrzeżenie o ryzyku inwestycyjnym</h3><button class="close-btn" id="discClose">&times;</button></div>
     <p style="font-size:13px;color:var(--text-sec);white-space:pre-line;">Wszystkie wskaźniki (RSI, MACD, Bollinger, ATR), wykresy, szanse procentowe i oceny AI są wyłącznie szacunkami modelu i danymi historycznymi. Nie stanowią porady inwestycyjnej ani gwarancji zysku.
 
 Aplikacja działa wyłącznie w trybie analityczno-informacyjnym i nie składa zleceń. Handel akcjami, ETF-ami, walutami, krypto i CFD wiąże się z wysokim ryzykiem utraty kapitału.
@@ -893,10 +944,10 @@ function renderInstruments() {
         </div>
         <div class="just-box"><h4>Uzasadnienie (szacunek modelu — nie gwarancja)</h4><p>${esc(a.justification)}</p><ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
         <div class="detail-actions">
-          <button class="btn btn-sm" data-ai="${esc(i.symbol)}">✦ Analizuj AI</button>
-          <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">📈 Wykres & TA</button>
-          <button class="btn btn-outline btn-sm" data-newsfor="${esc(i.symbol)}">🔍 Newsy spółki</button>
-          <button class="btn btn-outline btn-sm" data-email="${esc(i.symbol)}">✉ E-mail</button>
+          <button class="btn btn-sm" data-ai="${esc(i.symbol)}">Analizuj AI</button>
+          <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">Wykres</button>
+          <button class="btn btn-outline btn-sm" data-newsfor="${esc(i.symbol)}">Wiadomości</button>
+          <button class="btn btn-outline btn-sm" data-email="${esc(i.symbol)}">E-mail</button>
         </div>
       </div>` : ""}
     </div>`;
@@ -1484,8 +1535,25 @@ $("suiteRealToggle").onchange = e => {
 $("suiteSubChips").querySelectorAll("[data-st]").forEach(btn => btn.onclick = () => {
   $("suiteSubChips").querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
   btn.classList.add("active");
-  ["bt","sig","macro","reb","bond","xtb"].forEach(id => { $("suite-" + id).style.display = btn.dataset.st === id ? "block" : "none"; });
+  ["bt","scan","sig","macro","reb","bond","xtb"].forEach(id => { $("suite-" + id).style.display = btn.dataset.st === id ? "block" : "none"; });
 });
+
+let lastScanText = "";
+$("btnRunScan").onclick = async () => {
+  $("scanOut").textContent = "⏳ Skanowanie instrumentów (RSI-14, Bollinger, SlowStoch, wsparcie/opór tygodniowe)...";
+  try {
+    const res = await megaPost("scanner", { symbols: state.instruments.slice(0, 12).map(i => ({ xtb: i.xtb, yahoo: i.yahoo, stooq: i.stooq })) });
+    $("scanHolidayPill").textContent = res.holiday.isTradingDay ? `✓ ${res.holiday.reason}` : `⚠ ${res.holiday.reason}`;
+    lastScanText = res.items.map(x => x.signal === "ERROR"
+      ? `[ERR] ${x.symbol}: ${x.error}`
+      : `[${x.signal}] ${x.symbol} | Cena: ${fmtPrice(x.price)} | RSI: ${x.rsi14 ?? "—"} | Stoch%K: ${x.slowStochK ?? "—"} | S/R tydz.: ${fmtPrice(x.weeklySupport)} / ${fmtPrice(x.weeklyResistance)}`).join("\n");
+    $("scanOut").textContent = lastScanText;
+  } catch (err) { $("scanOut").textContent = "Błąd skanera: " + err.message; }
+};
+$("btnCopyScanTg").onclick = () => {
+  if (!lastScanText) { toast("Najpierw uruchom skaner."); return; }
+  navigator.clipboard?.writeText("XTB MEGA SCAN:\n" + lastScanText).then(() => toast("Skopiowano raport pod Telegram!"));
+};
 
 $("btnRunBt").onclick = async () => {
   const inst = state.instruments.find(i => i.symbol === $("btSymbol").value) || state.instruments[0];
@@ -1499,6 +1567,20 @@ $("btnRunBt").onclick = async () => {
       <div class="kpi"><span>Win Rate / Transakcje</span><strong>${res.winRatePct}% (${res.tradesCount})</strong></div>
       <div class="kpi"><span>SlowStoch %K / %D</span><strong>${res.slowStoch?.k ?? "—"} / ${res.slowStoch?.d ?? "—"}</strong></div>
       <div class="kpi"><span>Źródło</span><strong>${esc(res.source)}</strong></div>`;
+    // rysuj krzywą kapitału
+    if (Array.isArray(res.equityCurve) && res.equityCurve.length > 2) {
+      const { ctx, w, h } = prepCanvas($("equityCanvas"), 120);
+      ctx.clearRect(0, 0, w, h);
+      const vals = res.equityCurve.map(x => x.equity);
+      const mn = Math.min(...vals), mx = Math.max(...vals), sp = (mx - mn) || 1;
+      ctx.strokeStyle = "#ff384a"; ctx.lineWidth = 2; ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = 8 + (w - 16) * (i / (vals.length - 1));
+        const y = 10 + (h - 20) * (1 - (v - mn) / sp);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
   } catch (err) { $("btOut").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd</span><strong class="down">${esc(err.message)}</strong></div>`; }
 };
 
@@ -1514,8 +1596,10 @@ $("btnParseSig").onclick = async () => {
 $("btnMacroScore").onclick = async () => {
   try {
     const res = await megaPost("macro-score", { events: JSON.parse($("macroInput").value) });
-    $("macroOut").textContent = `Waluty BULL: ${res.bullCurrencies.join(", ") || "brak"}\nWaluty BEAR: ${res.bearCurrencies.join(", ") || "brak"}\n\nSygnały par:\n` +
-      Object.entries(res.pairSignals).map(([k,v]) => `• ${k}: ${v}`).join("\n");
+    $("macroOut").textContent = `Waluty BULL: ${res.bullCurrencies.join(", ") || "brak"}\nWaluty BEAR: ${res.bearCurrencies.join(", ") || "brak"}\n\nWszystkie pary:\n` +
+      Object.entries(res.pairSignals).map(([k,v]) => `• ${k}: ${v}`).join("\n") +
+      `\n\nPary unikalne (bez podwójnej ekspozycji):\n` +
+      (Object.entries(res.uniquePairs || {}).map(([k,v]) => `★ ${k}: ${v}`).join("\n") || "brak");
   } catch (err) { $("macroOut").textContent = "Błąd: " + err.message; }
 };
 
@@ -1524,9 +1608,16 @@ $("btnRunReb").onclick = async () => {
     const res = await megaPost("rebalance", {
       values: { Akcje: Number($("rbAkcje").value) || 0, Obligacje: Number($("rbObl").value) || 0, "Złoto": Number($("rbGold").value) || 0 },
       targets: [{ tag: "Akcje", target: 60 }, { tag: "Obligacje", target: 30 }, { tag: "Złoto", target: 10 }],
-      cash: Number($("rbCash").value) || 0, mode: "buy"
+      cash: Number($("rbCash").value) || 0, mode: $("rbMode").value, minTrade: Number($("rbMin").value) || 0
     });
-    $("rbOut").textContent = res.rows.map(r => `• ${r.tag}: ${r.actualPct}% (cel ${r.targetPct}% ±${r.bandPct}%) → DOKUP: +${r.delta} PLN [${r.status}]`).join("\n");
+    $("rbOut").textContent = `Tryb: ${$("rbMode").value.toUpperCase()} | Min. transakcja: ${$("rbMin").value} PLN\n` +
+      res.rows.map(r => `• ${r.tag}: ${r.actualPct}% (cel ${r.targetPct}% ±${r.bandPct}%) → ${r.delta >= 0 ? "DOKUP +" : "SPRZEDAJ "}${r.delta} PLN [${r.status}]`).join("\n");
+  } catch (err) { $("rbOut").textContent = "Błąd: " + err.message; }
+};
+$("btnRunBm").onclick = async () => {
+  try {
+    const res = await megaPost("benchmarks", { portfolioReturnPct: Number($("bmRet").value) || 0, years: 1, cpi: Number($("bdCpi").value) || 3.5 });
+    $("rbOut").textContent = "PORÓWNANIE Z BENCHMARKAMI (1 rok):\n" + res.items.map(b => `• ${b.name}: ${b.returnPct >= 0 ? "+" : ""}${b.returnPct}% (alfa: ${b.alphaVsPortfolioPct >= 0 ? "+" : ""}${b.alphaVsPortfolioPct} pp)`).join("\n");
   } catch (err) { $("rbOut").textContent = "Błąd: " + err.message; }
 };
 
@@ -1541,15 +1632,48 @@ $("btnCalcBond").onclick = async () => {
     $("bdOut").textContent = `${r.label} (${r.accountType})\nWartość netto: ${r.netTotalPln} PLN | Zysk netto: +${r.netProfitPln} PLN\nOpłata wykupu/szt.: ${r.feeUnitPln} PLN | Podatek Belki/szt.: ${r.taxUnitPln} PLN\nStopa roczna netto: ${r.annualizedNetPct}% (realna: ${r.realAnnualNetPct}%)\n${r.redeemWindowNote}`;
   } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
 };
-
-$("btnLoadEmisje").onclick = async () => {
+$("btnRankBonds").onclick = async () => {
   try {
-    const r = await fetch("/api/mega/bond-issues"); const j = await r.json();
-    $("bdOut").textContent = j.items.length
-      ? j.items.slice(0, 15).map(e => `${e.seria} (${e.rodzina}) | od ${e.sprzedazOd} | 1.okres ${e.okres1Pct}% | marża ${e.marzaPct}% | opłata ${e.oplataZl} zł`).join("\n")
-      : "Brak lokalnego pliku githubproject/obligacje-skarbowe-main/emisje.csv.";
+    const res = await megaPost("bond-rank", { amount: (Number($("bdUnits").value) || 100) * 100, months: Number($("bdMonths").value) || 36, cpi: Number($("bdCpi").value) || 3.5, nbp: 5.25, accountType: $("bdIke").checked ? "IKE" : "regular" });
+    $("bdOut").textContent = "RANKING „CO KUPIĆ?” (netto na rękę):\n" + res.items.map((x, idx) => `${idx+1}. ${x.type}: ${x.netTotalPln} PLN (zysk +${x.netProfitPln} PLN | ${x.annualizedNetPct}% p.a. | realna ${x.realAnnualNetPct}%)`).join("\n");
   } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
 };
+$("btnSwapBonds").onclick = async () => {
+  try {
+    const res = await megaPost("bond-calc", {
+      swap: true,
+      old: { bond_type: "EDO", units: Number($("bdUnits").value) || 100, rate1_pct: 5.0, margin_pct: 1.25, cpi_assumption_pct: Number($("bdCpi").value) || 3.5, nbp_ref_pct: 5.25, hold_months: 24, account_type: $("bdIke").checked ? "IKE" : "regular" },
+      new: { bond_type: $("bdType").value, units: Number($("bdUnits").value) || 100, rate1_pct: Number($("bdR1").value) || 6.6, margin_pct: Number($("bdM").value) || 2.0, cpi_assumption_pct: Number($("bdCpi").value) || 3.5, nbp_ref_pct: 5.25, hold_months: Number($("bdMonths").value) || 120, account_type: $("bdIke").checked ? "IKE" : "regular" }
+    });
+    $("bdOut").textContent = `WERDYKT: ${res.verdict}\nRóżnica: ${res.differencePln >= 0 ? "+" : ""}${res.differencePln} PLN | Nowe sztuki: ${res.newUnits} (reszta: ${res.remainderPln} PLN)`;
+  } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
+};
+$("btnLoadEmisje").onclick = async () => {
+  try {
+    const q = encodeURIComponent($("bdSearchQ").value.trim());
+    const r = await fetch(`/api/mega/bond-issues?q=${q}`); const j = await r.json();
+    $("bdOut").textContent = j.items.length
+      ? `Znaleziono ${j.total} emisji:\n` + j.items.slice(0, 20).map(e => `${e.seria} (${e.rodzina}) | od ${e.sprzedazOd} | 1.okres ${e.okres1Pct}% | marża ${e.marzaPct}% | opłata ${e.oplataZl} zł`).join("\n")
+      : "Brak pasujących emisji (sprawdź githubproject/obligacje-skarbowe-main/emisje.csv).";
+  } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
+};
+$("btnDlBondIcs").onclick = async () => {
+  try {
+    const res = await megaPost("bond-ics", { bonds: [{ code: $("bdType").value, units: Number($("bdUnits").value) || 100, maturity: "2036-04-01" }] });
+    const blob = new Blob([res.ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "obligacje-wykup.ics"; a.click();
+    toast("Pobrano kalendarz .ics!");
+  } catch (err) { toast("Błąd .ics: " + err.message); }
+};
+
+const SAMPLE_OPS = [
+  { date: "2026-01-05", type: "Deposit", ticker: "", amount: 5000.0, currency: "PLN" },
+  { date: "2026-01-10", type: "Stock purchase", ticker: "AAPL.US", comment: "OPEN BUY 10/100 @ 240.00", amount: -2400.0, currency: "PLN" },
+  { date: "2026-01-18", type: "Stock sell", ticker: "AAPL.US", comment: "CLOSE BUY 4 @ 255.00", amount: 1020.0, currency: "PLN" },
+  { date: "2026-01-25", type: "DIVIDENT", ticker: "AAPL.US", amount: 24.0, currency: "PLN" },
+  { date: "2026-01-25", type: "Withholding tax", ticker: "AAPL.US", amount: -3.6, currency: "PLN" },
+  { date: "2026-01-31", type: "Free funds interest", ticker: "", amount: 18.5, currency: "PLN" }
+];
 
 $("btnXtbCalc").onclick = async () => {
   try {
@@ -1557,19 +1681,26 @@ $("btnXtbCalc").onclick = async () => {
     $("xcOut").textContent = `Symbol: ${r.symbol} ${r.side} | Wartość nominalna: ${r.notional}\nWymagany depozyt (Margin): ${r.requiredMargin}\nZysk netto: ${r.netProfit} | ROI na depozycie: ${r.returnOnMarginPct}%`;
   } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
 };
-
-$("btnWfSample").onclick = async () => {
+$("btnXapiSim").onclick = async () => {
   try {
-    const r = await megaPost("wealthfolio-csv", {
-      currency: "USD",
-      operations: [
-        { date: "2026-01-10", type: "Stock purchase", ticker: "AAPL.US", comment: "OPEN BUY 1/100 @ 248.15", amount: -248.15, currency: "USD" },
-        { date: "2026-01-11", type: "Stock sell", ticker: "AAPL.US", comment: "CLOSE BUY 1 @ 255.00", amount: 255.00, currency: "USD" },
-        { date: "2026-01-12", type: "DIVIDENT", ticker: "AAPL.US", amount: 1.25, currency: "USD" }
-      ]
-    });
-    $("xcOut").textContent = r.csv;
+    const mode = $("suiteRealToggle").checked ? "REAL" : "DEMO";
+    const r = await megaPost("xapi-sim", { command: $("xapiCmd").value, mode });
+    $("xcOut").textContent = JSON.stringify(r, null, 2);
   } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
+};
+$("btnFifoReview").onclick = async () => {
+  try {
+    const r = await megaPost("portfolio-review", { operations: SAMPLE_OPS, currency: "PLN", brokerTotalCash: 3658.9, anonymize: $("anonMode").value });
+    $("xcOut").textContent = JSON.stringify(r, null, 2);
+  } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
+};
+$("btnWfSample").onclick = async () => {
+  try { const r = await megaPost("wealthfolio-csv", { currency: "PLN", operations: SAMPLE_OPS }); $("xcOut").textContent = r.csv; }
+  catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
+};
+$("btnPpSample").onclick = async () => {
+  try { const r = await megaPost("portfolio-performance-csv", { currency: "PLN", operations: SAMPLE_OPS }); $("xcOut").textContent = "=== PORTFOLIO TRANSACTIONS ===\n" + r.portfolioTransactionsCsv + "\n=== ACCOUNT TRANSACTIONS ===\n" + r.accountTransactionsCsv; }
+  catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
 };
 
 $("btnQrApk").onclick = async () => {
@@ -1604,7 +1735,7 @@ async function init() {
     const r = await fetch("/api/health", { cache: "no-store" });
     state.hasProxy = r.ok;
     const h = await r.json();
-    if (h.version !== "3.0") {
+    if (h.version !== "3.1") {
       toast("Uwaga: działa stary server.py! Uruchom URUCHOM-WSZYSTKO.bat (Enter).");
     }
   } catch (_) { state.hasProxy = false; }

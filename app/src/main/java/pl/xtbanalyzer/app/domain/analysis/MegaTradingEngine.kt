@@ -353,5 +353,74 @@ object MegaTradingEngine {
         return if ('/' in raw) raw.substringBefore('/').toDoubleOrNull() else raw.replace(',', '.').toDoubleOrNull()
     }
 
+    // ---- 7. XTB-autoTrader-master BullsAndBears + unique pairs ----
+    data class MacroEventInput(val title: String, val currency: String, val betterUp: Boolean, val actual: Double, val forecast: Double)
+    data class MacroResult(val bullCurrencies: List<String>, val bearCurrencies: List<String>, val uniquePairs: Map<String, String>)
+
+    fun scoreMacroEvents(
+        events: List<MacroEventInput>,
+        pairs: List<String> = listOf("EURUSD", "USDPLN", "EURPLN", "GBPUSD", "USDJPY")
+    ): MacroResult {
+        val bulls = mutableSetOf<String>()
+        val bears = mutableSetOf<String>()
+        events.forEach { ev ->
+            val diff = ev.actual - ev.forecast
+            if (diff == 0.0) return@forEach
+            val isBull = (ev.betterUp && diff > 0.0) || (!ev.betterUp && diff < 0.0)
+            if (isBull) bulls.add(ev.currency.uppercase()) else bears.add(ev.currency.uppercase())
+        }
+        val pureBulls = (bulls - bears).sorted()
+        val pureBears = (bears - bulls).sorted()
+        val used = mutableSetOf<String>()
+        val unique = linkedMapOf<String, String>()
+        pairs.filter { it.length == 6 }.forEach { pair ->
+            val b = pair.substring(0, 3)
+            val q = pair.substring(3, 6)
+            val dir = when {
+                b in pureBulls && q !in pureBulls -> "BUY"
+                q in pureBulls && b !in pureBulls -> "SELL"
+                b in pureBears && q !in pureBears -> "SELL"
+                q in pureBears && b !in pureBears -> "BUY"
+                else -> "NEUTRAL"
+            }
+            if (dir != "NEUTRAL" && b !in used && q !in used) {
+                unique[pair] = dir
+                used.add(b); used.add(q)
+            }
+        }
+        return MacroResult(pureBulls, pureBears, unique)
+    }
+
+    // ---- 8. rejestr-obligacji-main Ranking „Co kupić?” ----
+    fun rankPolishBonds(amountPln: Double, holdMonths: Int, cpiPct: Double, nbpRefPct: Double, isTaxFree: Boolean): List<BondEvalResult> {
+        val units = maxOf(1, (amountPln / 100.0).toInt())
+        val offers = listOf(
+            Triple("EDO", 6.60, 2.00),
+            Triple("COI", 6.20, 1.50),
+            Triple("TOS", 5.95, 0.00),
+            Triple("DOR", 5.85, 0.50),
+            Triple("ROR", 5.75, 0.00),
+            Triple("OTS", 3.00, 0.00)
+        )
+        return offers.map { (type, r1, m) ->
+            evaluatePolishBond(type, units, r1, m, cpiPct, nbpRefPct, holdMonths, isTaxFree)
+        }.sortedByDescending { it.netTotalPln }
+    }
+
+    // ---- 9. open-portfel-main Benchmarki ----
+    fun compareBenchmarks(portfolioReturnPct: Double, years: Double = 1.0, cpiPct: Double = 3.5, nbpPct: Double = 5.25): List<Pair<String, Double>> {
+        val y = maxOf(0.25, years)
+        fun cum(pa: Double): Double = ((1.0 + pa / 100.0).pow(y) - 1.0) * 100.0
+        return listOf(
+            "Twój portfel" to portfolioReturnPct.r2(),
+            "S&P 500 (ref.)" to cum(10.2).r2(),
+            "MSCI World (ref.)" to cum(8.9).r2(),
+            "Portfel 60/40" to cum(0.6 * 8.9 + 0.4 * (nbpPct + 0.5)).r2(),
+            "Obligacje EDO (szac.)" to cum(cpiPct + 2.0).r2(),
+            "Stopa NBP" to cum(nbpPct).r2(),
+            "Inflacja CPI" to cum(cpiPct).r2()
+        )
+    }
+
     private fun Double.r2(): Double = (this * 100.0).roundToLong() / 100.0
 }

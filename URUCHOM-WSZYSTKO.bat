@@ -43,7 +43,7 @@ if "!PY_CMD!"=="" (
     exit /b 0
 )
 
-echo [INFO] Uruchamiam serwer XTB MEGA SUITE v3.0 (!PY_CMD!)...
+echo [INFO] Uruchamiam serwer XTB MEGA SUITE v3.1 (!PY_CMD!)...
 echo [INFO] Adres: http://127.0.0.1:8787  (wcisnij Ctrl+F5 w przegladarce!)
 echo.
 !PY_CMD! "%~dp0pc-app\server.py" --open

@@ -40,6 +40,8 @@ import pl.xtbanalyzer.app.ui.theme.XtbColors
 
 private enum class MegaTab(val label: String) {
     SIGNALS("Sygnały"),
+    MACRO("Makro"),
+    BACKTEST("Backtest"),
     REBALANCE("Portfel 5/25"),
     BONDS("Obligacje"),
     XTB_CALC("XTB Konto")
@@ -64,8 +66,8 @@ fun MegaSuiteScreen() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("XTB Mega Suite", style = MaterialTheme.typography.headlineSmall)
-                    Text("Scalone narzędzia ze wszystkich 14 repozytoriów", style = MaterialTheme.typography.bodySmall)
+                    Text("Narzędzia XTB", style = MaterialTheme.typography.headlineSmall)
+                    Text("Scalone moduły z 14 repozytoriów", style = MaterialTheme.typography.bodySmall)
                 }
                 StatusPill(
                     text = if (isRealMode) "TRYB REAL" else "TRYB DEMO",
@@ -89,7 +91,7 @@ fun MegaSuiteScreen() {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            if (isRealMode) "⚠ Aktywny tryb kalkulacji REAL" else "Bezpieczny tryb domyślny: DEMO",
+                            if (isRealMode) "Aktywny tryb kalkulacji REAL" else "Domyślny tryb DEMO",
                             style = MaterialTheme.typography.labelMedium
                         )
                         Text(
@@ -135,11 +137,65 @@ fun MegaSuiteScreen() {
         item {
             when (activeTab) {
                 MegaTab.SIGNALS -> SignalsModuleCard()
+                MegaTab.MACRO -> MacroModuleCard()
+                MegaTab.BACKTEST -> BacktestModuleCard()
                 MegaTab.REBALANCE -> RebalanceModuleCard()
                 MegaTab.BONDS -> BondsModuleCard()
                 MegaTab.XTB_CALC -> XtbCalcModuleCard()
             }
         }
+    }
+}
+
+@Composable
+private fun MacroModuleCard() {
+    var out by remember { mutableStateOf<String?>(null) }
+    ModuleCard("BullsAndBears: Kalendarz Makro", "Moduł z XTB-autoTrader-master (z filtrem unikalnych par walutowych).") {
+        Button(
+            onClick = {
+                val res = MegaTradingEngine.scoreMacroEvents(
+                    listOf(
+                        MegaTradingEngine.MacroEventInput("NFP USA", "USD", true, 250.0, 180.0),
+                        MegaTradingEngine.MacroEventInput("CPI EUR", "EUR", false, 2.9, 2.2),
+                        MegaTradingEngine.MacroEventInput("Stopa NBP", "PLN", true, 5.25, 5.00)
+                    )
+                )
+                out = "BULL: ${res.bullCurrencies.joinToString(", ")}\n" +
+                    "BEAR: ${res.bearCurrencies.joinToString(", ")}\n" +
+                    "Unikalne pary:\n" + res.uniquePairs.entries.joinToString("\n") { "• ${it.key}: ${it.value}" }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Przelicz siłę walut (przykładowy odczyt)", fontWeight = FontWeight.Bold) }
+        if (out != null) Text(out!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun BacktestModuleCard() {
+    var out by remember { mutableStateOf<String?>(null) }
+    ModuleCard("Backtester & Benchmarki", "Strategie z xtb_trading_bot + part_2 oraz benchmarki z open-portfel-main.") {
+        Button(
+            onClick = {
+                var p = 100.0
+                val sample = (1..60).map { i ->
+                    val d = if (i % 10 < 5) -1.6 else 2.1
+                    val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
+                    pl.xtbanalyzer.app.domain.analysis.Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
+                }
+                val r1 = MegaTradingEngine.backtestStrategy(sample, "rsi_bb")
+                val r2 = MegaTradingEngine.backtestStrategy(sample, "contrarian")
+                val bms = MegaTradingEngine.compareBenchmarks(r1?.totalReturnPct ?: 0.0)
+                out = "RSI+BB: ${r1?.totalReturnPct}% (DD -${r1?.maxDrawdownPct}%, WR ${r1?.winRatePct}%)\n" +
+                    "Contrarian: ${r2?.totalReturnPct}% (DD -${r2?.maxDrawdownPct}%)\n\n" +
+                    "Benchmarki (1 rok):\n" + bms.joinToString("\n") { "• ${it.first}: ${it.second}%" }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Uruchom test strategii i benchmarków", fontWeight = FontWeight.Bold) }
+        if (out != null) Text(out!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
     }
 }
 
@@ -241,26 +297,41 @@ private fun BondsModuleCard() {
             Text("Konto IKE / IKZE (bez podatku Belki 19%)", style = MaterialTheme.typography.bodySmall)
             Switch(checked = ike, onCheckedChange = { ike = it }, colors = SwitchDefaults.colors(checkedTrackColor = XtbColors.Red))
         }
-        Button(
-            onClick = {
-                val r = MegaTradingEngine.evaluatePolishBond(
-                    type = "EDO",
-                    units = units.toIntOrNull() ?: 1,
-                    rate1Pct = rate1.toDoubleOrNull() ?: 6.0,
-                    marginPct = margin.toDoubleOrNull() ?: 2.0,
-                    cpiPct = cpi.toDoubleOrNull() ?: 3.5,
-                    nbpRefPct = 5.25,
-                    holdMonths = months.toIntOrNull() ?: 12,
-                    isTaxFreeAccount = ike
-                )
-                result = "EDO netto: ${r.netTotalPln} PLN | Zysk netto: +${r.netProfitPln} PLN\n" +
-                    "Opłata/szt.: ${r.feeUnitPln} PLN | Belka/szt.: ${r.taxUnitPln} PLN\n" +
-                    "Stopa roczna netto: ${r.annualizedNetPct}% (realna: ${r.realAnnualPct}%)"
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Wycena EDO", fontWeight = FontWeight.Bold) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    val r = MegaTradingEngine.evaluatePolishBond(
+                        type = "EDO",
+                        units = units.toIntOrNull() ?: 1,
+                        rate1Pct = rate1.toDoubleOrNull() ?: 6.0,
+                        marginPct = margin.toDoubleOrNull() ?: 2.0,
+                        cpiPct = cpi.toDoubleOrNull() ?: 3.5,
+                        nbpRefPct = 5.25,
+                        holdMonths = months.toIntOrNull() ?: 12,
+                        isTaxFreeAccount = ike
+                    )
+                    result = "EDO netto: ${r.netTotalPln} PLN | Zysk netto: +${r.netProfitPln} PLN\n" +
+                        "Opłata/szt.: ${r.feeUnitPln} PLN | Belka/szt.: ${r.taxUnitPln} PLN\n" +
+                        "Stopa roczna netto: ${r.annualizedNetPct}% (realna: ${r.realAnnualPct}%)"
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f)
+            ) { Text("Wycena EDO", fontWeight = FontWeight.Bold) }
+
+            Button(
+                onClick = {
+                    val amt = (units.toDoubleOrNull() ?: 100.0) * 100.0
+                    val ranked = MegaTradingEngine.rankPolishBonds(amt, months.toIntOrNull() ?: 36, cpi.toDoubleOrNull() ?: 3.5, 5.25, ike)
+                    result = "Ranking „Co kupić?”:\n" + ranked.mapIndexed { idx, x ->
+                        "${idx + 1}. ${x.type}: ${x.netTotalPln} PLN (+${x.netProfitPln} | ${x.annualizedNetPct}% p.a.)"
+                    }.joinToString("\n")
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = XtbColors.SurfaceElevated),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f)
+            ) { Text("Co kupić?", fontWeight = FontWeight.Bold, color = XtbColors.RedBright) }
+        }
         if (result != null) Text(result!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
     }
 }

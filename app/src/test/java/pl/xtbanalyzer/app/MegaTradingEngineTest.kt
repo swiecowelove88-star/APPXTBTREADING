@@ -71,4 +71,24 @@ class MegaTradingEngineTest {
         val res = MegaTradingEngine.backtestStrategy(candles, "contrarian")
         assertNotNull(res)
     }
+
+    @Test
+    fun macroBondRankAndBenchmarks() {
+        val macro = MegaTradingEngine.scoreMacroEvents(
+            listOf(
+                MegaTradingEngine.MacroEventInput("NFP", "USD", true, 250.0, 180.0),
+                MegaTradingEngine.MacroEventInput("CPI", "EUR", false, 2.9, 2.2)
+            )
+        )
+        assertTrue(macro.bullCurrencies.contains("USD"))
+        assertTrue(macro.bearCurrencies.contains("EUR"))
+        assertEquals("SELL", macro.uniquePairs["EURUSD"])
+
+        val ranked = MegaTradingEngine.rankPolishBonds(10000.0, 36, 3.5, 5.25, true)
+        assertEquals(6, ranked.size)
+        assertTrue(ranked.first().netTotalPln >= ranked.last().netTotalPln)
+
+        val bms = MegaTradingEngine.compareBenchmarks(12.0)
+        assertTrue(bms.any { it.first.contains("S&P 500") })
+    }
 }

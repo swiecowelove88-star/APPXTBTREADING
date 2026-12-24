@@ -554,11 +554,34 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True, "version": "3.0", "megaSuite": True})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "3.1", "megaSuite": True})
+            return
+
+        if parsed.path == "/api/mega/holiday":
+            d_arg = params.get("date", [None])[0]
+            self._send_json(200, mega_engine.is_market_holiday(d_arg))
             return
 
         if parsed.path == "/api/mega/bond-issues":
-            self._send_json(200, {"items": mega_engine.load_local_bond_issues(50)})
+            q = params.get("q", [""])[0].strip().upper()
+            rows = mega_engine.load_local_bond_issues(250)
+            if q:
+                rows = [r for r in rows if q in r["seria"].upper() or q in r["rodzina"].upper() or q in r["isin"].upper()]
+            if params.get("format", ["json"])[0] == "csv":
+                import csv as _csv, io as _io
+                buf = _io.StringIO()
+                w = _csv.DictWriter(buf, fieldnames=["seria", "rodzina", "sprzedazOd", "okres1Pct", "marzaPct", "oplataZl", "isin"])
+                w.writeheader()
+                w.writerows(rows)
+                body = buf.getvalue().encode("utf-8-sig")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="obligacje-emisje.csv"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self._send_json(200, {"items": rows[:60], "total": len(rows)})
             return
 
         if parsed.path == "/api/apk-info":
@@ -745,10 +768,96 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         commission_rate_pct=float(payload.get("commissionPct", 0.0)),
                     ))
                 elif route == "macro-score":
-                    self._send_json(200, mega_engine.bulls_and_bears_score(
+                    scored = mega_engine.bulls_and_bears_score(
                         events=payload.get("events") or [],
                         pairs=payload.get("pairs"),
+                    )
+                    scored["uniquePairs"] = mega_engine.filter_unique_currency_pairs(scored["pairSignals"])
+                    self._send_json(200, scored)
+                elif route == "scanner":
+                    syms = payload.get("symbols") or CATALOG[:10]
+                    results = []
+                    for s in syms[:14]:
+                        yahoo = s.get("yahoo", "")
+                        stooq = s.get("stooq", "")
+                        try:
+                            h = fetch_yahoo_history(yahoo, "d", 80) if yahoo else fetch_stooq_history(stooq, "d", 80)
+                            ind = h["indicators"]
+                            stoch = mega_engine.compute_slow_stoch(h["candles"])
+                            wsr = mega_engine.weekly_support_resistance(h["candles"], 3)
+                            rsi_v = ind.get("rsi14")
+                            bb_u = ind.get("bbUpper")
+                            bb_l = ind.get("bbLower")
+                            last_c = ind.get("lastClose", 0)
+                            sig = "NEUTRAL"
+                            if rsi_v is not None and bb_l is not None and rsi_v <= 36 and last_c <= bb_l * 1.02:
+                                sig = "BUY"
+                            elif rsi_v is not None and bb_u is not None and rsi_v >= 66 and last_c >= bb_u * 0.98:
+                                sig = "SELL"
+                            results.append({
+                                "symbol": s.get("xtb") or s.get("symbol"),
+                                "price": last_c,
+                                "rsi14": rsi_v,
+                                "slowStochK": stoch.get("k"),
+                                "confluence": ind.get("confluenceScore"),
+                                "signal": sig,
+                                "weeklySupport": wsr["supports"][-1] if wsr["supports"] else None,
+                                "weeklyResistance": wsr["resistances"][-1] if wsr["resistances"] else None,
+                                "source": h["source"],
+                            })
+                        except Exception as exc:
+                            results.append({"symbol": s.get("xtb") or s.get("symbol"), "signal": "ERROR", "error": sanitize(str(exc))})
+                    self._send_json(200, {"items": results, "holiday": mega_engine.is_market_holiday()})
+                elif route == "bond-rank":
+                    self._send_json(200, {"items": mega_engine.rank_polish_bonds(
+                        amount_pln=float(payload.get("amount", 10000.0)),
+                        hold_months=int(payload.get("months", 36)),
+                        cpi_pct=float(payload.get("cpi", 3.5)),
+                        nbp_ref_pct=float(payload.get("nbp", 5.25)),
+                        account_type=str(payload.get("accountType", "regular")),
+                    )})
+                elif route == "bond-ics":
+                    self._send_json(200, {"ics": mega_engine.generate_bond_ics(payload.get("bonds") or [])})
+                elif route == "portfolio-review":
+                    self._send_json(200, mega_engine.fifo_portfolio_review(
+                        operations=payload.get("operations") or [],
+                        currency=str(payload.get("currency", "PLN")),
+                        broker_total_cash=payload.get("brokerTotalCash"),
+                        anonymize=str(payload.get("anonymize", "none")),
                     ))
+                elif route == "portfolio-performance-csv":
+                    self._send_json(200, mega_engine.export_portfolio_performance_csvs(
+                        operations=payload.get("operations") or [],
+                        securities_acc=str(payload.get("securitiesAccount", "XTB")),
+                        cash_acc=str(payload.get("cashAccount", "XTB (PLN)")),
+                        currency=str(payload.get("currency", "PLN")),
+                    ))
+                elif route == "benchmarks":
+                    self._send_json(200, {"items": mega_engine.compare_benchmarks(
+                        portfolio_return_pct=float(payload.get("portfolioReturnPct", 0.0)),
+                        years=float(payload.get("years", 1.0)),
+                        cpi_pct=float(payload.get("cpi", 3.5)),
+                        nbp_pct=float(payload.get("nbp", 5.25)),
+                    )})
+                elif route == "xapi-sim":
+                    cmd = str(payload.get("command", "getMarginLevel"))
+                    trace_id = f"tr-{int(time.time() * 1000) % 1000000}"
+                    mode = str(payload.get("mode", "DEMO")).upper()
+                    samples = {
+                        "getMarginLevel": {"balance": 10000.0, "equity": 10240.5, "margin": 1300.0, "margin_free": 8940.5, "margin_level": 787.73, "currency": "PLN"},
+                        "getTradingHours": {"GPW": "09:00-17:00 CET/CEST", "US": "09:30-16:00 ET", "GOLD": "24/5 (przerwa 23:00-00:00)"},
+                        "getTradesHistory": [{"order": 1001, "symbol": "GOLD", "cmd": "BUY", "volume": 0.1, "profit": 240.5, "comment": "[T/P]"}],
+                        "getAllSymbols": [c["xtb"] for c in CATALOG],
+                        "getCalendar": [{"country": "US", "title": "Non-Farm Payrolls", "impact": 3}, {"country": "PL", "title": "Decyzja RPP", "impact": 3}],
+                    }
+                    self._send_json(200, {
+                        "traceId": trace_id,
+                        "mode": mode,
+                        "command": cmd,
+                        "simulated": True,
+                        "notice": "Publiczne retailowe xAPI (ws.xtb.com) wyłączone przez XTB 14.03.2025 — odpowiedź symulowana.",
+                        "returnData": samples.get(cmd, {"status": "ok"}),
+                    })
                 elif route == "backtest":
                     yahoo = str(payload.get("yahoo", "")).strip()
                     stooq = str(payload.get("stooq", "")).strip().lower()

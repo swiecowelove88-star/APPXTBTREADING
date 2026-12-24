@@ -10,28 +10,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object XtbColors {
-    val Background = Color(0xFF070709)
-    val Surface = Color(0xFF111116)
-    val SurfaceElevated = Color(0xFF18181F)
-    val SurfacePressed = Color(0xFF21212B)
-    val Border = Color(0xFF262632)
-    val BorderStrong = Color(0xFF3A1A1F)
+    val Background = Color(0xFF08080A)
+    val Surface = Color(0xFF0F0F13)
+    val SurfaceElevated = Color(0xFF15151B)
+    val SurfacePressed = Color(0xFF1E1E26)
+    val Border = Color(0xFF202029)
+    val BorderStrong = Color(0xFF2D2D3A)
 
-    val Red = Color(0xFFE11D2E)
-    val RedBright = Color(0xFFFF384A)
-    val RedDarkContainer = Color(0xFF2B0E12)
-    val RedGlow = Color(0x40E11D2E)
+    val Red = Color(0xFFD91C2B)
+    val RedBright = Color(0xFFEF233C)
+    val RedDarkContainer = Color(0xFF220D10)
+    val RedGlow = Color(0x30D91C2B)
 
-    val TextPrimary = Color(0xFFF5F5F7)
-    val TextSecondary = Color(0xFFA6A6B2)
-    val TextMuted = Color(0xFF6F6F7C)
+    val TextPrimary = Color(0xFFF2F2F5)
+    val TextSecondary = Color(0xFF9B9BA8)
+    val TextMuted = Color(0xFF666673)
 
-    val Positive = Color(0xFF22C55E)
-    val PositiveBg = Color(0xFF0E2618)
-    val Neutral = Color(0xFFF59E0B)
-    val NeutralBg = Color(0xFF291D08)
-    val Negative = Color(0xFFFF4D5A)
-    val NegativeBg = Color(0xFF2C1014)
+    val Positive = Color(0xFF16A34A)
+    val PositiveBg = Color(0xFF0B1F14)
+    val Neutral = Color(0xFFD97706)
+    val NeutralBg = Color(0xFF221606)
+    val Negative = Color(0xFFEF233C)
+    val NegativeBg = Color(0xFF240C10)
 }
 
 private val XtbDarkScheme = darkColorScheme(
