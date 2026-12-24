@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>XTB Analizator — Wersja PC</title>
+<style>
+  :root {
+    --bg: #070709;
+    --surface: #111116;
+    --surface-2: #18181f;
+    --border: #262632;
+    --red: #e11d2e;
+    --red-bright: #ff384a;
+    --red-dark: #2b0e12;
+    --text: #f5f5f7;
+    --text-sec: #a6a6b2;
+    --text-muted: #71717f;
+    --green: #22c55e;
+    --green-bg: #0e2618;
+    --amber: #f59e0b;
+    --amber-bg: #291d08;
+    --neg-bg: #2c1014;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 88% -5%, rgba(225,29,46,.14), transparent 36%), var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    line-height: 1.45;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 20px 60px;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .brand h1 { font-size: 22px; letter-spacing: -.3px; }
+  .brand h1 span { color: var(--red-bright); }
+  .brand p { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .nav {
+    display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--border);
+    padding: 5px; border-radius: 12px;
+  }
+  .nav button {
+    background: transparent; border: none; padding: 8px 16px; border-radius: 9px;
+    cursor: pointer; color: var(--text-sec); font-weight: 600; font-size: 13px;
+    transition: background .22s ease, color .22s ease, transform .15s ease;
+  }
+  .nav button:hover { color: var(--text); }
+  .nav button.active { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(225,29,46,.35); }
+  .header-actions { display: flex; gap: 8px; }
+
+  .btn {
+    background: var(--red); border: 1px solid var(--red-bright); color: #fff;
+    padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px;
+    cursor: pointer; transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .btn:hover { background: var(--red-bright); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(225,29,46,.3); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn-outline {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  }
+  .btn-outline:hover { background: var(--surface-2); border-color: var(--red); box-shadow: none; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+  .disclaimer {
+    margin: 16px 0; padding: 10px 14px; border-radius: 12px;
+    background: var(--red-dark); border: 1px solid rgba(225,29,46,.4);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 12px; cursor: pointer; transition: border-color .2s;
+  }
+  .disclaimer:hover { border-color: var(--red-bright); }
+  .disclaimer strong { color: var(--red-bright); white-space: nowrap; }
+
+  .sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .session-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px 16px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .session-card.open { border-color: rgba(34,197,94,.38); }
+  .session-top { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); position: relative; flex-shrink: 0; }
+  .dot.open { background: var(--green); }
+  .dot.open::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--green);
+    animation: pulse 1.3s ease-out infinite;
+  }
+  @keyframes pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2.8); opacity: 0; } }
+  .session-status { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  .session-card.open .session-status { color: var(--green); }
+  .session-next { font-size: 12px; color: var(--text-sec); }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .input {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; font-size: 13px; outline: none; transition: border-color .2s;
+  }
+  .input:focus { border-color: var(--red); }
+  .toolbar .search { flex: 1; min-width: 220px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-sec);
+    padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .2s ease;
+  }
+  .chip.active { background: var(--red); border-color: var(--red-bright); color: #fff; }
+
+  .tab-panel { display: none; animation: fadeSlide .26s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .grid-cards { display: grid; gap: 12px; }
+  .inst-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; transition: border-color .22s ease, background .22s ease;
+  }
+  .inst-card.expanded {
+    border-color: rgba(225,29,46,.65);
+    background: linear-gradient(180deg, rgba(43,14,18,.42), var(--surface));
+  }
+  .inst-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;
+  }
+  .inst-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; flex-wrap: wrap; }
+  .inst-sub { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .inst-price { text-align: right; }
+  .inst-price .val { font-size: 16px; font-weight: 700; }
+  .inst-price .chg { font-size: 12px; font-weight: 700; }
+  .chg.up { color: var(--green); }
+  .chg.down { color: var(--red-bright); }
+  .star-btn {
+    background: transparent; border: none; font-size: 20px; cursor: pointer;
+    color: var(--text-muted); padding: 4px 6px; transition: transform .15s, color .15s;
+  }
+  .star-btn.on { color: var(--red-bright); transform: scale(1.1); }
+  .inst-summary { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+    border-radius: 99px; font-size: 11px; font-weight: 600; border: 1px solid transparent;
+  }
+  .pill-red { background: var(--red); color: #fff; }
+  .pill-red-soft { background: var(--red-dark); color: var(--red-bright); border-color: rgba(225,29,46,.38); }
+  .pill-green { background: var(--green-bg); color: var(--green); border-color: rgba(34,197,94,.35); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(245,158,11,.35); }
+  .pill-neg { background: var(--neg-bg); color: var(--red-bright); border-color: rgba(255,77,90,.35); }
+  .pill-muted { background: var(--surface-2); color: var(--text-sec); border-color: var(--border); }
+
+  .inst-detail {
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+    animation: fadeSlide .25s ease;
+  }
+  .metrics-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+  .gauge-wrap { width: 82px; height: 82px; position: relative; flex-shrink: 0; }
+  .gauge-label {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .gauge-label strong { font-size: 17px; }
+  .gauge-label span { font-size: 9px; color: var(--text-muted); }
+  .bar-track { height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; margin: 6px 0; }
+  .bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--red), var(--red-bright));
+    transition: width .65s cubic-bezier(.22,1,.36,1);
+  }
+  .just-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; font-size: 13px; color: var(--text-sec); margin-bottom: 12px;
+  }
+  .just-box h4 { font-size: 11px; color: var(--red-bright); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .3px; }
+  .just-box ul { margin: 8px 0 6px 18px; font-size: 12px; }
+  .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; text-align: center;
+  }
+  .stat-card strong { font-size: 22px; display: block; }
+  .stat-card span { font-size: 12px; color: var(--text-sec); }
+
+  .news-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .news-card h3 { font-size: 15px; }
+  .news-card p { font-size: 13px; color: var(--text-sec); }
+  .news-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+
+  .panel-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 14px;
+  }
+  .panel-card h2 { font-size: 16px; margin-bottom: 4px; }
+  .panel-card .sub { font-size: 12px; color: var(--text-sec); margin-bottom: 12px; }
+
+  .provider-list { display: grid; gap: 9px; margin-bottom: 18px; }
+  .provider-row {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    transition: border-color .22s, background .22s;
+  }
+  .provider-row.active {
+    border-color: var(--red); background: rgba(43,14,18,.48);
+    box-shadow: 0 0 0 1px rgba(225,29,46,.22);
+  }
+  .provider-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .form-grid { display: grid; gap: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--text-sec); margin-bottom: 4px; }
+  .field .input { width: 100%; }
+  .pw-wrap { position: relative; }
+  .pw-wrap .input { padding-right: 44px; }
+  .pw-toggle {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: none; color: var(--text-sec); cursor: pointer; padding: 4px 8px;
+    font-size: 12px;
+  }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid rgba(38,38,50,.6); font-size: 13px;
+  }
+  .switch-row:last-child { border-bottom: none; }
+  .switch-row small { display: block; color: var(--text-muted); font-size: 11px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.74); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; animation: fadeIn .18s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .modal-head h3 { font-size: 18px; }
+  .close-btn { background: transparent; border: none; color: var(--text-sec); font-size: 22px; cursor: pointer; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--surface-2);
+    border: 1px solid var(--red); color: var(--text); padding: 11px 16px;
+    border-radius: 11px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    display: none; z-index: 80; max-width: 380px;
+  }
+  .toast.show { display: block; animation: fadeSlide .2s ease; }
+  .warn-text { color: var(--red-bright); font-size: 11px; margin-top: 3px; }
+  .preview-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; font-size: 12px; color: var(--text-sec); white-space: pre-wrap;
+    max-height: 180px; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1><span>XTB</span> Analizator <small style="font-size:12px;color:var(--text-muted);font-weight:500;">PC</small></h1>
+      <p id="headerSub">Aktywne AI: Groq · Tryb lokalny</p>
+    </div>
+
+    <nav class="nav" role="tablist">
+      <button class="active" data-tab="market">Rynek</button>
+      <button data-tab="news">Media</button>
+      <button data-tab="alerts">Alerty</button>
+      <button data-tab="settings">Ustawienia</button>
+    </nav>
+
+    <div class="header-actions">
+      <button class="btn btn-outline btn-sm" id="btnTopEmail">Wyślij e-mail</button>
+      <button class="btn btn-sm" id="btnRefreshAll">Odśwież</button>
+    </div>
+  </header>
+
+  <div class="disclaimer" id="disclaimerBar">
+    <span>⚠ Wyłącznie analiza i szacunki modelu AI — nie stanowi porady inwestycyjnej ani nie składa zleceń.</span>
+    <strong>Więcej</strong>
+  </div>
+
+  <!-- RYNEK -->
+  <section class="tab-panel active" id="tab-market">
+    <div class="sessions">
+      <div class="session-card" id="sessGpw"></div>
+      <div class="session-card" id="sessUs"></div>
+    </div>
+
+    <div class="toolbar">
+      <input class="input search" id="searchInput" placeholder="Szukaj symbolu lub spółki (np. NVDA, CDR)..." />
+      <div class="chips" id="catChips"></div>
+    </div>
+
+    <div class="grid-cards" id="instrumentList"></div>
+  </section>
+
+  <!-- MEDIA -->
+  <section class="tab-panel" id="tab-news">
+    <div class="stats-3" id="newsStats"></div>
+    <div class="toolbar">
+      <div class="chips" id="sentChips"></div>
+      <button class="btn btn-outline btn-sm" id="btnEmailDigest">Wyślij przegląd e-mailem</button>
+    </div>
+    <div class="grid-cards" id="newsList"></div>
+  </section>
+
+  <!-- ALERTY -->
+  <section class="tab-panel" id="tab-alerts">
+    <div class="panel-card">
+      <h2>Powiadomienia desktopowe</h2>
+      <p class="sub">Alerty sesji GPW/USA, istotnej zmienności i ważnych wiadomości dla obserwowanych walorów.</p>
+      <div class="switch-row">
+        <div>Otwarcie i zamknięcie GPW<small>09:00 i 17:00 (czas warszawski, dni robocze)</small></div>
+        <input type="checkbox" id="alGpw" checked />
+      </div>
+      <div class="switch-row">
+        <div>Otwarcie i zamknięcie NYSE / NASDAQ<small>09:30 i 16:00 ET (automatyczna korekta DST)</small></div>
+        <input type="checkbox" id="alUs" checked />
+      </div>
+      <div class="switch-row">
+        <div>Ważne sygnały AI / zmienność<small>Próg dziennej zmiany: <b id="alThresholdLbl">3.0%</b></small></div>
+        <input type="range" id="alThreshold" min="1" max="10" step="0.5" value="3" />
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn" id="btnTestNotif">Wyślij testowe powiadomienie</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h2>Obserwowane instrumenty</h2>
+      <p class="sub">Kliknij symbol, aby włączyć lub wyłączyć alerty.</p>
+      <div class="chips" id="watchChips"></div>
+    </div>
+  </section>
+
+  <!-- USTAWIENIA -->
+  <section class="tab-panel" id="tab-settings">
+    <div class="panel-card">
+      <h2>Dostawcy AI</h2>
+      <p class="sub">Tylko jeden dostawca jest aktywny naraz. Klucze API są maskowane, nigdy nie trafiają do logów i domyślnie zostają wyłącznie w pamięci sesji (<code>sessionStorage</code>).</p>
+      <div class="provider-list" id="providerList"></div>
+    </div>
+
+    <div class="panel-card">
+      <h2>Źródła danych rynkowych</h2>
+      <p class="sub">XTB wyłączyło publiczne xAPI (14.03.2025). Aplikacja PC korzysta z Finnhub, Stooq CSV (przez lokalne proxy <code>server.py</code>) oraz Google News RSS.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Klucz Finnhub API (opcjonalny — notowania USA i newsy)</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="cfgFinnhub" placeholder="Wklej klucz Finnhub..." />
+            <button class="pw-toggle" type="button" data-toggle="cfgFinnhub">Pokaż</button>
+          </div>
+        </div>
+        <button class="btn" id="btnSaveData">Zapisz źródła danych i odśwież</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h2>Wysyłka raportów na e-mail</h2>
+      <p class="sub">Tryb Intent (<code>mailto:</code>) działa od razu. Tryb API / Webhook wysyła e-mail bezpośrednio (np. Resend API).</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Domyślny adres e-mail odbiorcy</label>
+          <input class="input" type="email" id="cfgEmailTo" placeholder="jan.kowalski@domena.pl" />
+        </div>
+        <div class="field">
+          <label>Tryb wysyłki</label>
+          <select class="input" id="cfgEmailMode">
+            <option value="intent">Aplikacja pocztowa (Intent / mailto:)</option>
+            <option value="webhook">Bezpośrednio przez API / Webhook (np. Resend)</option>
+          </select>
+        </div>
+        <div id="webhookFields" style="display:none;gap:10px;" class="form-grid">
+          <div class="field">
+            <label>Adres HTTPS API / Webhook</label>
+            <input class="input" id="cfgWebhookUrl" value="https://api.resend.com/emails" />
+          </div>
+          <div class="field">
+            <label>Nadawca (From)</label>
+            <input class="input" id="cfgEmailFrom" value="XTB Analizator <onboarding@resend.dev>" />
+          </div>
+          <div class="field">
+            <label>Klucz API e-mail (Bearer)</label>
+            <div class="pw-wrap">
+              <input class="input" type="password" id="cfgEmailKey" placeholder="re_..." />
+              <button class="pw-toggle" type="button" data-toggle="cfgEmailKey">Pokaż</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn" id="btnSaveEmail">Zapisz ustawienia e-mail</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL: KONFIGURACJA DOSTAWCY AI -->
+<div class="modal-backdrop" id="providerModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="pmTitle">Dostawca AI</h3>
+      <button class="close-btn" id="pmClose">&times;</button>
+    </div>
+    <div class="field">
+      <label id="pmKeyLabel">Klucz API</label>
+      <div class="pw-wrap">
+        <input class="input" type="password" id="pmKey" autocomplete="off" />
+        <button class="pw-toggle" type="button" data-toggle="pmKey">Pokaż</button>
+      </div>
+      <div class="warn-text" id="pmWarn"></div>
+    </div>
+    <div class="field">
+      <label>Adres endpointu API</label>
+      <input class="input" id="pmEndpoint" />
+    </div>
+    <div class="field" id="pmDeployWrap" style="display:none;">
+      <label>Nazwa wdrożenia (Deployment)</label>
+      <input class="input" id="pmDeploy" placeholder="np. gpt-4o-mini" />
+    </div>
+    <div class="field">
+      <label id="pmModelLabel">Nazwa modelu</label>
+      <input class="input" id="pmModel" />
+    </div>
+    <div class="switch-row">
+      <div>Ustaw jako aktywnego dostawcę<small>Tylko jeden dostawca może być aktywny naraz.</small></div>
+      <input type="checkbox" id="pmActive" />
+    </div>
+    <div id="pmTestMsg" style="font-size:12px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-outline" id="pmTest" style="flex:1;">Testuj</button>
+      <button class="btn" id="pmSave" style="flex:1.4;">Zapisz konfigurację</button>
+    </div>
+    <button class="btn btn-outline btn-sm" id="pmClearKey" style="color:var(--red-bright);">Usuń zapisany klucz API</button>
+  </div>
+</div>
+
+<!-- MODAL: E-MAIL -->
+<div class="modal-backdrop" id="emailModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Wyślij raport na e-mail</h3>
+      <button class="close-btn" id="emClose">&times;</button>
+    </div>
+    <div class="field">
+      <label>Adres e-mail odbiorcy</label>
+      <input class="input" type="email" id="emTo" placeholder="np. jan.kowalski@domena.pl" />
+    </div>
+    <div class="field">
+      <label>Temat</label>
+      <input class="input" id="emSubject" />
+    </div>
+    <div style="display:grid;gap:6px;font-size:13px;">
+      <label><input type="checkbox" id="emRecs" checked /> Rekomendacje AI i szacunki %</label>
+      <label><input type="checkbox" id="emRisk" checked /> Ocena ryzyka i uzasadnienie</label>
+      <label><input type="checkbox" id="emNews" checked /> Wiadomości i sentyment mediów</label>
+      <label><input type="checkbox" checked disabled /> Ostrzeżenie o ryzyku (wymagane)</label>
+    </div>
+    <button class="btn btn-outline btn-sm" id="emTogglePreview">Pokaż podgląd treści</button>
+    <div class="preview-box" id="emPreview" style="display:none;"></div>
+    <button class="btn" id="emSend">Wyślij raport</button>
+  </div>
+</div>
+
+<!-- MODAL: ZASTRZEŻENIE -->
+<div class="modal-backdrop" id="discModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>⚠ Ostrzeżenie o ryzyku inwestycyjnym</h3>
+      <button class="close-btn" id="discClose">&times;</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-sec);white-space:pre-line;">
+Wszystkie wskaźniki, procenty prawdopodobieństwa sukcesu, oceny ryzyka i opłacalności prezentowane w aplikacji XTB Analizator są szacunkami modelu analitycznego / AI. Nie stanowią gwarancji przyszłych wyników ani porady inwestycyjnej.
+
+Aplikacja działa wyłącznie w trybie analityczno-informacyjnym i nie składa zleceń w imieniu użytkownika. Handel instrumentami finansowymi wiąże się z wysokim ryzykiem utraty części lub całości kapitału.
+
+Uwaga techniczna: XTB zamknęło publiczne retailowe xAPI 14 marca 2025 r., dlatego aplikacja korzysta z legalnych źródeł zewnętrznych (Finnhub, Stooq, Google News RSS).
+    </p>
+    <button class="btn" id="discOk">Rozumiem</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// === DOKŁADNA LISTA 11 DOSTAWCÓW AI W WYMAGANEJ KOLEJNOŚCI ===
+const PROVIDERS = [
+  { id: "OPENAI", name: "OpenAI", proto: "openai", endpoint: "https://api.openai.com/v1", model: "gpt-4o-mini", reqKey: true, hint: "sk-..." },
+  { id: "DEEPSEEK", name: "DeepSeek", proto: "openai", endpoint: "https://api.deepseek.com", model: "deepseek-chat", reqKey: true, hint: "sk-..." },
+  { id: "GROQ", name: "Groq", proto: "openai", endpoint: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", reqKey: true, hint: "gsk_..." },
+  { id: "GOOGLE_GEMINI", name: "Google (Gemini)", proto: "openai", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash", reqKey: true, hint: "AIza..." },
+  { id: "OLLAMA", name: "Ollama", proto: "openai", endpoint: "http://127.0.0.1:11434/v1", model: "llama3.1:8b", reqKey: false, hint: "Opcjonalny" },
+  { id: "LM_STUDIO", name: "LM Studio", proto: "openai", endpoint: "http://127.0.0.1:1234/v1", model: "local-model", reqKey: false, hint: "Opcjonalny" },
+  { id: "ANTHROPIC", name: "Anthropic (Claude)", proto: "anthropic", endpoint: "https://api.anthropic.com/v1", model: "claude-3-5-sonnet-20241022", reqKey: true, hint: "sk-ant-..." },
+  { id: "AZURE_OPENAI", name: "Azure OpenAI", proto: "azure_openai", endpoint: "https://TWOJ-ZASOB.openai.azure.com", model: "2024-10-21", reqKey: true, deploy: true, hint: "Klucz Azure OpenAI" },
+  { id: "AZURE_AI", name: "Azure AI", proto: "azure_ai", endpoint: "https://TWOJ-ENDPOINT.services.ai.azure.com/models", model: "gpt-4o-mini", reqKey: true, hint: "Klucz Azure AI Foundry" },
+  { id: "NVIDIA", name: "NVIDIA (klucze nvapi-)", proto: "openai", endpoint: "https://integrate.api.nvidia.com/v1", model: "meta/llama-3.1-70b-instruct", reqKey: true, hint: "nvapi-...", prefix: "nvapi-" },
+  { id: "MISTRAL", name: "Mistral", proto: "openai", endpoint: "https://api.mistral.ai/v1", model: "mistral-small-latest", reqKey: true, hint: "Klucz API Mistral" }
+];
+
+const BASE_INSTRUMENTS = [
+  { symbol: "NVDA", xtb: "NVDA.US", name: "NVIDIA Corp.", cat: "USA", cur: "USD", stooq: "nvda.us", price: 138.40, chg: 2.59, src: "Dane poglądowe" },
+  { symbol: "AAPL", xtb: "AAPL.US", name: "Apple Inc.", cat: "USA", cur: "USD", stooq: "aapl.us", price: 248.15, chg: 0.71, src: "Dane poglądowe" },
+  { symbol: "MSFT", xtb: "MSFT.US", name: "Microsoft Corp.", cat: "USA", cur: "USD", stooq: "msft.us", price: 442.80, chg: 0.84, src: "Dane poglądowe" },
+  { symbol: "TSLA", xtb: "TSLA.US", name: "Tesla Inc.", cat: "USA", cur: "USD", stooq: "tsla.us", price: 398.20, chg: -3.23, src: "Dane poglądowe" },
+  { symbol: "CDR.PL", xtb: "CDR.PL", name: "CD PROJEKT S.A.", cat: "GPW", cur: "PLN", stooq: "cdr", price: 189.60, chg: 2.93, src: "Dane poglądowe" },
+  { symbol: "PKO.PL", xtb: "PKO.PL", name: "PKO Bank Polski", cat: "GPW", cur: "PLN", stooq: "pko", price: 64.18, chg: 0.75, src: "Dane poglądowe" },
+  { symbol: "PKN.PL", xtb: "PKN.PL", name: "ORLEN S.A.", cat: "GPW", cur: "PLN", stooq: "pkn", price: 51.45, chg: -1.63, src: "Dane poglądowe" },
+  { symbol: "CSPX.UK", xtb: "CSPX.UK", name: "iShares Core S&P 500 UCITS ETF", cat: "ETF / Surowce", cur: "USD", stooq: "cspx.uk", price: 612.30, chg: 0.48, src: "Dane poglądowe" },
+  { symbol: "GLD", xtb: "GOLD", name: "Złoto (SPDR Gold Trust ETF)", cat: "ETF / Surowce", cur: "USD", stooq: "gld.us", price: 247.90, chg: 0.96, src: "Dane poglądowe" }
+];
+
+const DEMO_NEWS = [
+  { title: "Silny popyt na układy AI utrzymuje wysoką dynamikę przychodów w sektorze półprzewodników", summary: "Nakłady kapitałowe centrów danych rosną, choć wysoka wycena zwiększa wrażliwość na korekty.", source: "Podsumowanie demo", url: "", symbols: ["NVDA", "MSFT"], sent: "Pozytywny", score: 0.42 },
+  { title: "CD PROJEKT zwiększa tempo prac nad kolejnymi projektami — rynek wycenia ryzyko harmonogramu", summary: "Inwestorzy śledzą raporty kwartalne i koszty produkcji przed aktualizacjami wydawniczymi.", source: "Podsumowanie demo", url: "", symbols: ["CDR.PL"], sent: "Neutralny", score: 0.08 },
+  { title: "Wyższa zmienność na akcjach Tesli po słabszych prognozach marż", summary: "Presja cenowa w segmencie EV podwyższa ryzyko krótkoterminowej korekty.", source: "Podsumowanie demo", url: "", symbols: ["TSLA"], sent: "Negatywny", score: -0.45 },
+  { title: "Złoto utrzymuje stabilny popyt w otoczeniu niepewności geopolitycznej", summary: "Fundusze ETF oparte o złoto pełnią rolę defensywnej dywersyfikacji portfela.", source: "Podsumowanie demo", url: "", symbols: ["GLD"], sent: "Pozytywny", score: 0.35 }
+];
+
+// Stan aplikacji (klucze API tylko w sessionStorage — nigdy nie są zapisywane trwale na dysku ani logowane)
+const state = {
+  hasProxy: false,
+  activeProvider: sessionStorage.getItem("xtb_active_ai") || "GROQ",
+  providerMeta: JSON.parse(sessionStorage.getItem("xtb_ai_meta") || "{}"),
+  providerKeys: JSON.parse(sessionStorage.getItem("xtb_ai_keys") || "{}"),
+  finnhubKey: sessionStorage.getItem("xtb_finnhub") || "",
+  email: JSON.parse(sessionStorage.getItem("xtb_email") || '{"to":"","mode":"intent","url":"https://api.resend.com/emails","from":"XTB Analizator <onboarding@resend.dev>"}'),
+  emailKey: sessionStorage.getItem("xtb_email_key") || "",
+  watched: new Set(JSON.parse(localStorage.getItem("xtb_watched") || '["NVDA","AAPL","CDR.PL","CSPX.UK"]')),
+  instruments: BASE_INSTRUMENTS.map(i => ({ ...i })),
+  analyses: {},
+  news: DEMO_NEWS.slice(),
+  category: "Wszystkie",
+  sentFilter: "Wszystkie",
+  search: "",
+  expanded: "NVDA",
+  editingProvider: null,
+  emailSymbols: null
+};
+
+const CATEGORIES = ["Wszystkie", "Obserwowane", "USA", "GPW", "ETF / Surowce"];
+const SENTS = ["Wszystkie", "Pozytywny", "Neutralny", "Negatywny"];
+
+const $ = id => document.getElementById(id);
+const maskKey = k => !k ? "" : k.length <= 6 ? "••••••••" : "••••••••••••" + k.slice(-4);
+const sanitize = s => String(s || "").replace(/Bearer\s+\S+/gi, "[UKRYTO]").replace(/(nvapi|sk|gsk|re)[-_][A-Za-z0-9\-_]{10,}/g, "[UKRYTO]").slice(0, 220);
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 3600);
+}
+
+function getProviderConfig(id) {
+  const def = PROVIDERS.find(p => p.id === id);
+  const meta = state.providerMeta[id] || {};
+  return {
+    ...def,
+    endpoint: meta.endpoint || def.endpoint,
+    model: meta.model || def.model,
+    deployment: meta.deployment || "",
+    key: state.providerKeys[id] || ""
+  };
+}
+
+function scoreSentiment(text) {
+  const l = (text || "").toLowerCase();
+  const pos = ["wzrost","zysk","rekord","lepsze","optymizm","kupuj","dywidenda","surge","beat","growth","profit","bullish","record","gain","strong"].filter(w => l.includes(w)).length;
+  const neg = ["spadek","strata","ryzyko","kryzys","kara","pozew","wyprzedaż","recesja","cła","drop","loss","bearish","miss","warning","selloff","weak"].filter(w => l.includes(w)).length;
+  const sc = (pos - neg) / (pos + neg + 2);
+  return { sent: sc >= 0.16 ? "Pozytywny" : sc <= -0.16 ? "Negatywny" : "Neutralny", score: sc };
+}
+
+function baselineAnalysis(inst) {
+  const rel = state.news.filter(n => n.symbols.includes(inst.symbol));
+  const avg = rel.length ? rel.reduce((a,b) => a + b.score, 0) / rel.length : (inst.chg > 1 ? 0.2 : inst.chg < -1 ? -0.2 : 0.05);
+  const sent = avg >= 0.16 ? "Pozytywny" : avg <= -0.16 ? "Negatywny" : "Neutralny";
+  const risk = (inst.symbol === "CSPX.UK" || inst.symbol === "GLD") ? "Niskie" : (Math.abs(inst.chg) >= 2.8 || inst.symbol === "TSLA") ? "Wysokie" : "Średnie";
+  const chance = Math.max(28, Math.min(76, Math.round(50 + avg * 18 + (risk === "Niskie" ? 8 : risk === "Wysokie" ? -7 : 2) + Math.max(-6, Math.min(6, inst.chg * 1.1)))));
+  const rr = Math.max(0.8, Math.min(3.1, (risk === "Niskie" ? 1.9 : risk === "Wysokie" ? 1.3 : 1.6) + avg * 0.5));
+  const prof = Math.max(22, Math.min(88, Math.round(chance * 0.65 + rr * 14)));
+  const stance = (chance >= 60 && risk !== "Wysokie") ? "Warto rozważyć" : (chance <= 43 || risk === "Wysokie") ? "Ostrożność" : "Obserwuj";
+  return {
+    stance, chance, rr: Number(rr.toFixed(2)), prof, risk, sent,
+    justification: `Wstępny szacunek heurystyczny na podstawie zmiany dziennej (${inst.chg >= 0 ? "+" : ""}${inst.chg.toFixed(2)}%) i sentymentu mediów: ${sent.toLowerCase()}. Kliknij „Analizuj AI”, aby uruchomić model ${getProviderConfig(state.activeProvider).name}.`,
+    risks: risk === "Wysokie"
+      ? ["Podwyższona zmienność krótkoterminowa", "Wrażliwość na nagłówki medialne", "Brak gwarancji scenariusza"]
+      : ["Ryzyko walutowe (USD/PLN) dla inwestora z Polski", "Zmienność makroekonomiczna i raporty wyników"],
+    provider: "Szacunek lokalny"
+  };
+}
+
+function sessionInfo(name, tz, openMin, closeMin) {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
+  const isWknd = parts.weekday === "Sat" || parts.weekday === "Sun";
+  const mins = Number(parts.hour) * 60 + Number(parts.minute);
+  const isOpen = !isWknd && mins >= openMin && mins < closeMin;
+  return {
+    name, isOpen,
+    status: isOpen ? "OTWARTE" : "ZAMKNIĘTE",
+    detail: isOpen ? `Sesja trwa (${tz})` : `Poza godzinami (${tz})`
+  };
+}
+
+function renderSessions() {
+  const gpw = sessionInfo("GPW", "Europe/Warsaw", 9*60, 17*60);
+  const us = sessionInfo("NYSE / NASDAQ", "America/New_York", 9*60+30, 16*60);
+  for (const [id, s] of [["sessGpw", gpw], ["sessUs", us]]) {
+    const el = $(id);
+    el.className = "session-card" + (s.isOpen ? " open" : "");
+    el.innerHTML = `<div class="session-top"><span class="dot ${s.isOpen ? "open" : ""}"></span>${s.name}</div>
+      <div class="session-status">${s.status}</div><div class="session-next">${s.detail}</div>`;
+  }
+}
+
+function riskPillClass(r) { return r === "Niskie" ? "pill-green" : r === "Wysokie" ? "pill-neg" : "pill-amber"; }
+function sentPillClass(s) { return s === "Pozytywny" ? "pill-green" : s === "Negatywny" ? "pill-neg" : "pill-amber"; }
+
+function gaugeSvg(pct) {
+  const r = 34, c = 2 * Math.PI * r, arc = c * 0.666, dash = arc * (Math.max(0, Math.min(100, pct)) / 100);
+  return `<svg width="82" height="82" viewBox="0 0 82 82" style="transform:rotate(150deg)">
+    <circle cx="41" cy="41" r="${r}" fill="none" stroke="#262632" stroke-width="7" stroke-linecap="round" stroke-dasharray="${arc} ${c}"/>
+    <circle cx="41" cy="41" r="${r}" fill="none" stroke="#ff384a" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash} ${c}" style="transition:stroke-dasharray .7s ease"/>
+  </svg>`;
+}
+
+function renderInstruments() {
+  const list = $("instrumentList");
+  const q = state.search.trim().toLowerCase();
+  const rows = state.instruments.filter(i => {
+    const cm = state.category === "Wszystkie" || (state.category === "Obserwowane" ? state.watched.has(i.symbol) : i.cat === state.category);
+    const qm = !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.xtb.toLowerCase().includes(q);
+    return cm && qm;
+  });
+
+  if (!rows.length) { list.innerHTML = `<div class="panel-card">Brak instrumentów pasujących do filtra.</div>`; return; }
+
+  list.innerHTML = rows.map(i => {
+    const a = state.analyses[i.symbol] || (state.analyses[i.symbol] = baselineAnalysis(i));
+    const exp = state.expanded === i.symbol;
+    const up = i.chg >= 0;
+    const stanceCls = a.stance === "Warto rozważyć" ? "pill-green" : a.stance === "Ostrożność" ? "pill-neg" : "pill-muted";
+    return `<div class="inst-card ${exp ? "expanded" : ""}">
+      <div class="inst-head" data-exp="${i.symbol}">
+        <div style="flex:1;min-width:160px;">
+          <div class="inst-title">${i.xtb} <span class="pill ${i.src === "Dane poglądowe" ? "pill-amber" : "pill-muted"}">${i.src}</span></div>
+          <div class="inst-sub">${i.name}</div>
+        </div>
+        <div class="inst-price">
+          <div class="val">${i.price.toFixed(2)} ${i.cur}</div>
+          <div class="chg ${up ? "up" : "down"}">${up ? "+" : ""}${i.chg.toFixed(2)}%</div>
+        </div>
+        <button class="star-btn ${state.watched.has(i.symbol) ? "on" : ""}" data-watch="${i.symbol}" title="Obserwuj">${state.watched.has(i.symbol) ? "★" : "☆"}</button>
+      </div>
+      <div class="inst-summary">
+        <span class="pill ${stanceCls}">${a.stance}</span>
+        <span class="pill ${riskPillClass(a.risk)}">Ryzyko: ${a.risk}</span>
+        <span class="pill ${sentPillClass(a.sent)}">${a.sent}</span>
+        <span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--red-bright);">Szansa ~${a.chance}%</span>
+      </div>
+      ${exp ? `<div class="inst-detail">
+        <div class="metrics-row">
+          <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance}%</strong><span>szac.</span></div></div>
+          <div style="flex:1;min-width:200px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;">
+              <span style="color:var(--text-sec);">Opłacalność (Zysk / Ryzyko)</span><strong>1 : ${a.rr.toFixed(2)}</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${a.prof}%"></div></div>
+            <div style="font-size:11px;color:var(--text-muted);">Indeks opłacalności: ${a.prof}/100 · model: ${a.provider}</div>
+          </div>
+        </div>
+        <div class="just-box">
+          <h4>Uzasadnienie (szacunek modelu — nie gwarancja)</h4>
+          <p>${a.justification}</p>
+          <ul>${a.risks.map(r => `<li>${r}</li>`).join("")}</ul>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-sm" data-ai="${i.symbol}">✦ Analizuj AI</button>
+          <button class="btn btn-outline btn-sm" data-email="${i.symbol}">✉ Wyślij e-mail</button>
+        </div>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll("[data-exp]").forEach(el => el.onclick = e => {
+    if (e.target.dataset.watch) return;
+    const sym = el.dataset.exp;
+    state.expanded = state.expanded === sym ? null : sym;
+    renderInstruments();
+  });
+  list.querySelectorAll("[data-watch]").forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    toggleWatch(el.dataset.watch);
+  });
+  list.querySelectorAll("[data-ai]").forEach(el => el.onclick = () => runAiAnalysis(el.dataset.ai, el));
+  list.querySelectorAll("[data-email]").forEach(el => el.onclick = () => openEmailModal([el.dataset.email]));
+}
+
+function renderNews() {
+  const pos = state.news.filter(n => n.sent === "Pozytywny").length;
+  const neu = state.news.filter(n => n.sent === "Neutralny").length;
+  const neg = state.news.filter(n => n.sent === "Negatywny").length;
+  $("newsStats").innerHTML = `
+    <div class="stat-card"><strong style="color:var(--green)">${pos}</strong><span>Pozytywne</span></div>
+    <div class="stat-card"><strong style="color:var(--amber)">${neu}</strong><span>Neutralne</span></div>
+    <div class="stat-card"><strong style="color:var(--red-bright)">${neg}</strong><span>Negatywne</span></div>`;
+  const rows = state.sentFilter === "Wszystkie" ? state.news : state.news.filter(n => n.sent === state.sentFilter);
+  $("newsList").innerHTML = rows.map(n => `<div class="news-card">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <span class="pill ${sentPillClass(n.sent)}">${n.sent}</span>
+      ${(n.symbols || []).map(s => `<span class="pill pill-muted">${s}</span>`).join("")}
+    </div>
+    <h3>${n.title}</h3>
+    <p>${n.summary}</p>
+    <div class="news-foot">
+      <span style="color:var(--red-bright)">${n.source}</span>
+      <div style="display:flex;gap:10px;">
+        ${n.url && n.url.startsWith("http") ? `<a href="${n.url}" target="_blank" rel="noopener" style="color:var(--text-sec);text-decoration:none;">Źródło ↗</a>` : ""}
+        <button class="btn btn-outline btn-sm" data-newsemail="${(n.symbols || []).join(",")}">✉ Wyślij</button>
+      </div>
+    </div>
+  </div>`).join("");
+  $("newsList").querySelectorAll("[data-newsemail]").forEach(b => b.onclick = () => {
+    const syms = b.dataset.newsemail ? b.dataset.newsemail.split(",") : null;
+    openEmailModal(syms);
+  });
+}
+
+function renderProviders() {
+  const active = getProviderConfig(state.activeProvider);
+  $("headerSub").textContent = `Aktywne AI: ${active.name} · ${state.hasProxy ? "Proxy lokalne aktywne" : "Tryb przeglądarkowy"}`;
+  $("providerList").innerHTML = PROVIDERS.map(p => {
+    const cfg = getProviderConfig(p.id);
+    const isActive = state.activeProvider === p.id;
+    const configured = p.reqKey ? Boolean(cfg.key) && (!p.deploy || Boolean(cfg.deployment)) : Boolean(cfg.endpoint);
+    const statusText = isActive ? "✓ Aktywny" : configured ? "Skonfigurowany" : "Nieskonfigurowany";
+    const statusCls = isActive ? "pill-red" : configured ? "pill-green" : "pill-muted";
+    return `<div class="provider-row ${isActive ? "active" : ""}">
+      <div>
+        <div style="font-weight:700;font-size:15px;">${p.name}</div>
+        <div class="provider-meta">
+          <span class="pill ${statusCls}">${statusText}</span>
+          ${cfg.key ? `<span style="font-size:11px;color:var(--text-muted);">${maskKey(cfg.key)}</span>` : ""}
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" data-cfg="${p.id}" style="${isActive ? "border-color:var(--red-bright);color:var(--red-bright);" : ""}">Ustaw</button>
+    </div>`;
+  }).join("");
+  $("providerList").querySelectorAll("[data-cfg]").forEach(b => b.onclick = () => openProviderModal(b.dataset.cfg));
+}
+
+function renderChips() {
+  $("catChips").innerHTML = CATEGORIES.map(c => `<button class="chip ${state.category === c ? "active" : ""}" data-c="${c}">${c}</button>`).join("");
+  $("catChips").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { state.category = b.dataset.c; renderChips(); renderInstruments(); });
+
+  $("sentChips").innerHTML = SENTS.map(s => `<button class="chip ${state.sentFilter === s ? "active" : ""}" data-s="${s}">${s}</button>`).join("");
+  $("sentChips").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { state.sentFilter = b.dataset.s; renderChips(); renderNews(); });
+
+  $("watchChips").innerHTML = state.instruments.map(i => `<button class="chip ${state.watched.has(i.symbol) ? "active" : ""}" data-w="${i.symbol}">${i.xtb}</button>`).join("");
+  $("watchChips").querySelectorAll("[data-w]").forEach(b => b.onclick = () => toggleWatch(b.dataset.w));
+}
+
+function toggleWatch(sym) {
+  if (state.watched.has(sym)) state.watched.delete(sym); else state.watched.add(sym);
+  localStorage.setItem("xtb_watched", JSON.stringify([...state.watched]));
+  renderChips(); renderInstruments();
+}
+
+// === WYWOŁANIE DOSTAWCÓW AI ===
+async function callAi(cfg, systemPrompt, userPrompt) {
+  let url = "", headers = { "Content-Type": "application/json" }, body = {};
+  const base = cfg.endpoint.replace(/\/+$/, "");
+
+  if (cfg.proto === "anthropic") {
+    url = base.endsWith("/messages") ? base : base + "/messages";
+    headers["x-api-key"] = cfg.key;
+    headers["anthropic-version"] = "2023-06-01";
+    body = { model: cfg.model, max_tokens: 650, system: systemPrompt, messages: [{ role: "user", content: userPrompt }] };
+  } else if (cfg.proto === "azure_openai") {
+    if (!cfg.deployment) throw new Error("Uzupełnij nazwę wdrożenia (Deployment) dla Azure OpenAI.");
+    url = `${base}/openai/deployments/${cfg.deployment}/chat/completions?api-version=${cfg.model}`;
+    headers["api-key"] = cfg.key;
+    body = { model: cfg.deployment, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+  } else if (cfg.proto === "azure_ai") {
+    url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+    headers["api-key"] = cfg.key;
+    body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+  } else {
+    url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+    if (cfg.key) headers["Authorization"] = "Bearer " + cfg.key;
+    body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+  }
+
+  let data;
+  if (state.hasProxy) {
+    const r = await fetch("/api/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, headers, body }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(sanitize(j.error || "Błąd proxy"));
+    data = JSON.parse(j.text);
+  } else {
+    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+    const txt = await r.text();
+    if (!r.ok) throw new Error(`HTTP ${r.status}: ${sanitize(txt)}`);
+    data = JSON.parse(txt);
+  }
+  return cfg.proto === "anthropic" ? data.content?.[0]?.text : data.choices?.[0]?.message?.content;
+}
+
+async function runAiAnalysis(symbol, btnEl) {
+  const inst = state.instruments.find(i => i.symbol === symbol);
+  const cfg = getProviderConfig(state.activeProvider);
+  if (cfg.reqKey && !cfg.key) { toast(`Najpierw uzupełnij klucz API dla ${cfg.name} w Ustawieniach.`); return; }
+  const oldTxt = btnEl.textContent;
+  btnEl.disabled = true; btnEl.textContent = "Analizuję...";
+  try {
+    const rel = state.news.filter(n => n.symbols.includes(symbol)).slice(0, 4);
+    const sys = `Jesteś ostrożnym analitykiem giełdowym (tylko szacunek, nie porada). Zwróć WYŁĄCZNIE poprawny JSON po polsku: {"stance":"Warto rozważyć"|"Obserwuj"|"Ostrożność","chance":15..82,"rr":0.4..4.0,"prof":10..95,"risk":"Niskie"|"Średnie"|"Wysokie","justification":"2-3 zdania","risks":["r1","r2"]}`;
+    const usr = `Instrument: ${inst.name} (${inst.xtb}), cena: ${inst.price} ${inst.cur}, zmiana: ${inst.chg}%, wiadomości:\n${rel.map(n => `- [${n.sent}] ${n.title}`).join("\n") || "Brak"}`;
+    const reply = await callAi(cfg, sys, usr);
+    const s = reply.indexOf("{"), e = reply.lastIndexOf("}");
+    const parsed = JSON.parse(s >= 0 && e > s ? reply.slice(s, e + 1) : reply);
+    state.analyses[symbol] = {
+      stance: parsed.stance || "Obserwuj",
+      chance: Math.max(15, Math.min(82, Number(parsed.chance) || 55)),
+      rr: Number(parsed.rr) || 1.4,
+      prof: Math.max(10, Math.min(95, Number(parsed.prof) || 58)),
+      risk: parsed.risk || "Średnie",
+      sent: rel[0]?.sent || "Neutralny",
+      justification: parsed.justification || "Szacunek modelu AI.",
+      risks: Array.isArray(parsed.risks) ? parsed.risks : ["Zmienność rynkowa", "Brak gwarancji"],
+      provider: `${cfg.name} (${cfg.model})`
+    };
+    toast(`Zaktualizowano analizę AI dla ${inst.xtb}.`);
+    renderInstruments();
+  } catch (err) {
+    toast("Błąd AI: " + sanitize(err.message));
+  } finally {
+    btnEl.disabled = false; btnEl.textContent = oldTxt;
+  }
+}
+
+// === ODŚWIEŻANIE DANYCH (STOOQ / FINNHUB / GOOGLE RSS) ===
+async function refreshMarket() {
+  for (const inst of state.instruments) {
+    try {
+      if (state.hasProxy && inst.stooq) {
+        const r = await fetch(`/api/stooq?s=${encodeURIComponent(inst.stooq)}`);
+        if (r.ok) {
+          const d = await r.json();
+          inst.price = d.price; inst.chg = d.changePercent; inst.src = "Stooq";
+          continue;
+        }
+      }
+      if (state.finnhubKey && !inst.symbol.endsWith(".PL") && !inst.symbol.endsWith(".UK")) {
+        const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(inst.symbol)}&token=${encodeURIComponent(state.finnhubKey)}`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.c > 0) { inst.price = Number(d.c.toFixed(2)); inst.chg = Number((d.dp || 0).toFixed(2)); inst.src = "Finnhub"; }
+        }
+      }
+    } catch (_) {}
+  }
+  renderInstruments();
+}
+
+async function refreshNews() {
+  if (!state.hasProxy) return;
+  try {
+    const r = await fetch("/api/rss?q=" + encodeURIComponent("giełda OR akcje OR GPW OR XTB OR NVIDIA OR Apple"));
+    if (r.ok) {
+      const d = await r.json();
+      if (Array.isArray(d.items) && d.items.length) {
+        state.news = d.items.map(it => {
+          const sc = scoreSentiment(it.title + " " + it.summary);
+          const up = (it.title + " " + it.summary).toUpperCase();
+          const syms = BASE_INSTRUMENTS.filter(i => up.includes(i.symbol.split(".")[0]) || up.includes(i.name.split(" ")[0].toUpperCase())).map(i => i.symbol);
+          return { ...it, symbols: syms, sent: sc.sent, score: sc.score };
+        });
+        renderNews();
+      }
+    }
+  } catch (_) {}
+}
+
+// === MODAL KONFIGURACJI DOSTAWCY ===
+function openProviderModal(id) {
+  state.editingProvider = id;
+  const cfg = getProviderConfig(id);
+  $("pmTitle").textContent = cfg.name;
+  $("pmKeyLabel").textContent = cfg.key ? `Nowy klucz API (zapisano: ${maskKey(cfg.key)})` : (cfg.reqKey ? "Klucz API" : "Klucz API (opcjonalny)");
+  $("pmKey").value = ""; $("pmKey").placeholder = cfg.hint || "";
+  $("pmEndpoint").value = cfg.endpoint;
+  $("pmModel").value = cfg.model;
+  $("pmDeployWrap").style.display = cfg.deploy ? "block" : "none";
+  $("pmDeploy").value = cfg.deployment;
+  $("pmModelLabel").textContent = cfg.deploy ? "Wersja API (api-version)" : "Nazwa modelu";
+  $("pmActive").checked = state.activeProvider === id;
+  $("pmClearKey").style.display = cfg.key ? "block" : "none";
+  $("pmTestMsg").textContent = "";
+  $("pmWarn").textContent = "";
+  $("providerModal").classList.add("open");
+}
+
+$("pmKey").oninput = () => {
+  const def = PROVIDERS.find(p => p.id === state.editingProvider);
+  const v = $("pmKey").value.trim();
+  $("pmWarn").textContent = (def?.prefix && v && !v.startsWith(def.prefix)) ? `Oczekiwany prefix klucza: ${def.prefix}` : "";
+};
+
+$("pmSave").onclick = () => {
+  const id = state.editingProvider;
+  const newKey = $("pmKey").value.trim();
+  if (newKey) state.providerKeys[id] = newKey;
+  state.providerMeta[id] = {
+    endpoint: $("pmEndpoint").value.trim(),
+    model: $("pmModel").value.trim(),
+    deployment: $("pmDeploy").value.trim()
+  };
+  if ($("pmActive").checked) state.activeProvider = id;
+  sessionStorage.setItem("xtb_ai_keys", JSON.stringify(state.providerKeys));
+  sessionStorage.setItem("xtb_ai_meta", JSON.stringify(state.providerMeta));
+  sessionStorage.setItem("xtb_active_ai", state.activeProvider);
+  $("providerModal").classList.remove("open");
+  renderProviders();
+  toast(`Zapisano konfigurację: ${PROVIDERS.find(p => p.id === id).name}`);
+};
+
+$("pmClearKey").onclick = () => {
+  delete state.providerKeys[state.editingProvider];
+  sessionStorage.setItem("xtb_ai_keys", JSON.stringify(state.providerKeys));
+  $("providerModal").classList.remove("open");
+  renderProviders();
+  toast("Usunięto klucz API.");
+};
+
+$("pmTest").onclick = async () => {
+  const cfg = getProviderConfig(state.editingProvider);
+  cfg.key = $("pmKey").value.trim() || cfg.key;
+  cfg.endpoint = $("pmEndpoint").value.trim();
+  cfg.model = $("pmModel").value.trim();
+  cfg.deployment = $("pmDeploy").value.trim();
+  $("pmTestMsg").style.color = "var(--text-sec)";
+  $("pmTestMsg").textContent = "Testowanie połączenia...";
+  try {
+    const res = await callAi(cfg, "Odpowiedz jednym słowem: OK", "Test");
+    $("pmTestMsg").style.color = "var(--green)";
+    $("pmTestMsg").textContent = `Połączenie działa: ${sanitize(res)}`;
+  } catch (err) {
+    $("pmTestMsg").style.color = "var(--red-bright)";
+    $("pmTestMsg").textContent = sanitize(err.message);
+  }
+};
+
+// === E-MAIL ===
+function buildReportText() {
+  const syms = state.emailSymbols;
+  const insts = syms?.length ? state.instruments.filter(i => syms.includes(i.symbol)) : state.instruments.filter(i => state.watched.has(i.symbol));
+  let out = `RAPORT XTB ANALIZATOR (${new Date().toLocaleString("pl-PL")})\n======================================\n\n`;
+  if ($("emRecs").checked || $("emRisk").checked) {
+    insts.forEach(i => {
+      const a = state.analyses[i.symbol] || baselineAnalysis(i);
+      out += `• ${i.name} (${i.xtb}): ${i.price.toFixed(2)} ${i.cur} (${i.chg >= 0 ? "+" : ""}${i.chg.toFixed(2)}%)\n`;
+      if ($("emRecs").checked) out += `  Ocena: ${a.stance} | Szansa (szacunek): ${a.chance}% | Zysk/Ryzyko: 1:${a.rr}\n`;
+      if ($("emRisk").checked) out += `  Ryzyko: ${a.risk} | Sentyment: ${a.sent}\n  Uzasadnienie: ${a.justification}\n`;
+      out += "\n";
+    });
+  }
+  if ($("emNews").checked) {
+    out += "WIADOMOŚCI I SENTYMENT:\n";
+    state.news.slice(0, 5).forEach(n => { out += `• [${n.sent}] ${n.title} (${n.source})\n`; });
+    out += "\n";
+  }
+  out += "--------------------------------------\nOSTRZEŻENIE: Wyniki są wyłącznie szacunkami modelu analitycznego / AI i nie stanowią porady inwestycyjnej ani gwarancji zysku.";
+  return out;
+}
+
+function openEmailModal(symbols) {
+  state.emailSymbols = symbols;
+  $("emTo").value = state.email.to || "";
+  $("emSubject").value = symbols?.length ? `Analiza AI: ${symbols.join(", ")}` : "Raport rynkowy XTB Analizator";
+  $("emPreview").textContent = buildReportText();
+  $("emailModal").classList.add("open");
+}
+
+$("emTogglePreview").onclick = () => {
+  const b = $("emPreview");
+  b.textContent = buildReportText();
+  b.style.display = b.style.display === "none" ? "block" : "none";
+};
+
+$("emSend").onclick = async () => {
+  const to = $("emTo").value.trim();
+  const subject = $("emSubject").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast("Podaj poprawny adres e-mail."); return; }
+  const body = buildReportText();
+  if (state.email.mode === "webhook") {
+    if (!state.emailKey) { toast("Uzupełnij klucz API e-mail w Ustawieniach lub wybierz tryb Intent."); return; }
+    try {
+      const payload = { from: state.email.from, to: [to], subject, text: body };
+      const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + state.emailKey };
+      if (state.hasProxy) {
+        const r = await fetch("/api/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: state.email.url, headers, body: payload }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "Błąd wysyłki");
+      } else {
+        const r = await fetch(state.email.url, { method: "POST", headers, body: JSON.stringify(payload) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      }
+      toast(`Raport wysłany na ${to}.`);
+      $("emailModal").classList.remove("open");
+    } catch (err) { toast("Błąd e-mail: " + sanitize(err.message)); }
+  } else {
+    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    toast("Otwarto domyślny program pocztowy.");
+    $("emailModal").classList.remove("open");
+  }
+};
+
+// === EVENTY UI ===
+document.querySelectorAll(".nav button").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  $("tab-" + btn.dataset.tab).classList.add("active");
+});
+
+document.querySelectorAll("[data-toggle]").forEach(btn => btn.onclick = () => {
+  const inp = $(btn.dataset.toggle);
+  inp.type = inp.type === "password" ? "text" : "password";
+  btn.textContent = inp.type === "password" ? "Pokaż" : "Ukryj";
+});
+
+$("searchInput").oninput = e => { state.search = e.target.value; renderInstruments(); };
+$("btnTopEmail").onclick = () => openEmailModal(null);
+$("btnEmailDigest").onclick = () => openEmailModal(null);
+$("btnRefreshAll").onclick = async () => { await refreshMarket(); await refreshNews(); renderSessions(); toast("Odświeżono dane."); };
+
+$("cfgEmailMode").onchange = () => { $("webhookFields").style.display = $("cfgEmailMode").value === "webhook" ? "grid" : "none"; };
+$("btnSaveData").onclick = async () => {
+  const k = $("cfgFinnhub").value.trim();
+  if (k) { state.finnhubKey = k; sessionStorage.setItem("xtb_finnhub", k); $("cfgFinnhub").value = ""; }
+  await refreshMarket(); toast("Zapisano źródła danych.");
+};
+$("btnSaveEmail").onclick = () => {
+  state.email = { to: $("cfgEmailTo").value.trim(), mode: $("cfgEmailMode").value, url: $("cfgWebhookUrl").value.trim(), from: $("cfgEmailFrom").value.trim() };
+  const ek = $("cfgEmailKey").value.trim();
+  if (ek) { state.emailKey = ek; sessionStorage.setItem("xtb_email_key", ek); $("cfgEmailKey").value = ""; }
+  sessionStorage.setItem("xtb_email", JSON.stringify(state.email));
+  toast("Zapisano ustawienia e-mail.");
+};
+
+$("alThreshold").oninput = e => { $("alThresholdLbl").textContent = Number(e.target.value).toFixed(1) + "%"; };
+$("btnTestNotif").onclick = async () => {
+  if ("Notification" in window) {
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm === "granted") { new Notification("XTB Analizator", { body: "Powiadomienia desktopowe działają poprawnie!" }); return; }
+  }
+  toast("Testowe powiadomienie (przeglądarka zablokowała natywne powiadomienia).");
+};
+
+$("disclaimerBar").onclick = () => $("discModal").classList.add("open");
+$("discClose").onclick = $("discOk").onclick = () => $("discModal").classList.remove("open");
+$("pmClose").onclick = () => $("providerModal").classList.remove("open");
+$("emClose").onclick = () => $("emailModal").classList.remove("open");
+
+// === START ===
+async function init() {
+  $("cfgEmailTo").value = state.email.to || "";
+  $("cfgEmailMode").value = state.email.mode || "intent";
+  $("webhookFields").style.display = state.email.mode === "webhook" ? "grid" : "none";
+  $("cfgWebhookUrl").value = state.email.url || "https://api.resend.com/emails";
+  $("cfgEmailFrom").value = state.email.from || "XTB Analizator <onboarding@resend.dev>";
+
+  try {
+    const r = await fetch("/api/health", { cache: "no-store" });
+    state.hasProxy = r.ok;
+  } catch (_) { state.hasProxy = false; }
+
+  renderSessions(); renderChips(); renderInstruments(); renderNews(); renderProviders();
+  setInterval(renderSessions, 30000);
+  if (state.hasProxy || state.finnhubKey) { await refreshMarket(); await refreshNews(); }
+}
+init();
+</script>
+</body>
+</html>

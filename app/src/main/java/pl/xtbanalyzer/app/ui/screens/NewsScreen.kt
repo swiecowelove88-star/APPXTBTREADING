@@ -1,0 +1,247 @@
+package pl.xtbanalyzer.app.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import pl.xtbanalyzer.app.domain.model.NewsArticle
+import pl.xtbanalyzer.app.domain.model.SentimentType
+import pl.xtbanalyzer.app.ui.MainUiState
+import pl.xtbanalyzer.app.ui.components.SentimentBadge
+import pl.xtbanalyzer.app.ui.components.ShimmerBox
+import pl.xtbanalyzer.app.ui.components.StatusPill
+import pl.xtbanalyzer.app.ui.theme.XtbColors
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@Composable
+fun NewsScreen(
+    uiState: MainUiState,
+    onRefresh: () -> Unit,
+    onSentimentFilterChanged: (SentimentType?) -> Unit,
+    onSendEmailDigest: (List<String>?) -> Unit
+) {
+    val context = LocalContext.current
+    val filtered = remember(uiState.news, uiState.selectedSentimentFilter) {
+        if (uiState.selectedSentimentFilter == null) uiState.news
+        else uiState.news.filter { it.sentiment == uiState.selectedSentimentFilter }
+    }
+
+    val posCount = uiState.news.count { it.sentiment == SentimentType.POSITIVE }
+    val neuCount = uiState.news.count { it.sentiment == SentimentType.NEUTRAL }
+    val negCount = uiState.news.count { it.sentiment == SentimentType.NEGATIVE }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(XtbColors.Background)
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    Text("Przegląd mediów", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "Wiadomości rynkowe i sentyment (Finnhub / Google RSS)",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Row {
+                    IconButton(onClick = { onSendEmailDigest(null) }) {
+                        Icon(Icons.Rounded.Email, contentDescription = "Wyślij przegląd e-mailem", tint = XtbColors.TextPrimary)
+                    }
+                    IconButton(onClick = onRefresh, enabled = !uiState.isRefreshingNews) {
+                        if (uiState.isRefreshingNews) {
+                            CircularProgressIndicator(
+                                color = XtbColors.RedBright,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Odśwież", tint = XtbColors.RedBright)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sentiment summary row
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                SentimentStatCard("Pozytywne", posCount, XtbColors.Positive, Modifier.weight(1f))
+                SentimentStatCard("Neutralne", neuCount, XtbColors.Neutral, Modifier.weight(1f))
+                SentimentStatCard("Negatywne", negCount, XtbColors.Negative, Modifier.weight(1f))
+            }
+        }
+
+        // Filter chips
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                FilterChip(
+                    selected = uiState.selectedSentimentFilter == null,
+                    onClick = { onSentimentFilterChanged(null) },
+                    label = { Text("Wszystkie") },
+                    colors = chipColors()
+                )
+                SentimentType.entries.forEach { st ->
+                    FilterChip(
+                        selected = uiState.selectedSentimentFilter == st,
+                        onClick = {
+                            onSentimentFilterChanged(if (uiState.selectedSentimentFilter == st) null else st)
+                        },
+                        label = { Text(st.label) },
+                        colors = chipColors()
+                    )
+                }
+            }
+        }
+
+        if (uiState.isRefreshingNews && filtered.isEmpty()) {
+            items(4) { ShimmerBox(height = 110.dp) }
+        } else {
+            items(filtered, key = { it.id }) { article ->
+                NewsCard(
+                    article = article,
+                    onOpenSource = {
+                        if (article.url.startsWith("http")) {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url)))
+                            }
+                        }
+                    },
+                    onEmailArticle = {
+                        onSendEmailDigest(article.relatedSymbols.takeIf { it.isNotEmpty() })
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SentimentStatCard(label: String, count: Int, accent: Color, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = XtbColors.Surface,
+        border = BorderStroke(1.dp, XtbColors.Border),
+        modifier = modifier
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp)
+        ) {
+            Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = accent)
+            Text(label, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun NewsCard(
+    article: NewsArticle,
+    onOpenSource: () -> Unit,
+    onEmailArticle: () -> Unit
+) {
+    val timeText = remember(article.publishedAtEpochMs) {
+        Instant.ofEpochMilli(article.publishedAtEpochMs)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = XtbColors.Surface,
+        border = BorderStroke(1.dp, XtbColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                SentimentBadge(article.sentiment)
+                article.relatedSymbols.take(2).forEach { sym ->
+                    StatusPill(sym, XtbColors.TextPrimary, XtbColors.SurfaceElevated, XtbColors.Border)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(timeText, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Text(article.title, style = MaterialTheme.typography.titleMedium)
+            Text(article.summary, style = MaterialTheme.typography.bodyMedium)
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(article.source, style = MaterialTheme.typography.bodySmall, color = XtbColors.RedBright)
+                Row {
+                    if (article.url.startsWith("http")) {
+                        TextButton(onClick = onOpenSource) {
+                            Icon(Icons.Rounded.OpenInNew, null, modifier = Modifier.size(16.dp), tint = XtbColors.TextSecondary)
+                            Text(" Źródło", color = XtbColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    TextButton(onClick = onEmailArticle) {
+                        Icon(Icons.Rounded.Email, null, modifier = Modifier.size(16.dp), tint = XtbColors.RedBright)
+                        Text(" Wyślij", color = XtbColors.RedBright, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = XtbColors.Red,
+    selectedLabelColor = Color.White,
+    containerColor = XtbColors.Surface,
+    labelColor = XtbColors.TextSecondary
+)

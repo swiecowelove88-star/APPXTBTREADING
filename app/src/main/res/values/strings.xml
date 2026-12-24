@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XTB Analizator</string>
+    <string name="channel_market_hours_name">Godziny sesji giełdowych</string>
+    <string name="channel_market_hours_desc">Powiadomienia o otwarciu i zamknięciu GPW oraz NYSE/NASDAQ</string>
+    <string name="channel_signals_name">Sygnały AI i ryzyko</string>
+    <string name="channel_signals_desc">Alerty o istotnych zmianach ceny i sygnałach dla obserwowanych instrumentów</string>
+    <string name="channel_news_name">Wiadomości rynkowe</string>
+    <string name="channel_news_desc">Istotne informacje medialne dotyczące obserwowanych instrumentów</string>
+</resources>

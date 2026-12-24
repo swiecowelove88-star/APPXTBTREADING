@@ -1,0 +1,79 @@
+name: Build Android APK & PC Package
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Zbuduj APK (Android)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz kod repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Skonfiguruj Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Zainstaluj wymaganą platformę SDK 35 i Build Tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Skonfiguruj Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-read-only: false
+
+      - name: Zbuduj plik APK (Debug)
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Skopiuj APK z czytelną nazwą
+        run: cp app/build/outputs/apk/debug/app-debug.apk XTB-Analizator.apk
+
+      - name: Udostępnij APK jako artefakt do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: XTB-Analizator-APK
+          path: XTB-Analizator.apk
+          retention-days: 30
+
+      - name: Utwórz Release na GitHub (dla tagów v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: XTB-Analizator.apk
+          generate_release_notes: true
+
+  package-pc-version:
+    name: Spakuj wersję PC (Windows)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz kod repozytorium
+        uses: actions/checkout@v4
+
+      - name: Utwórz paczkę XTB-Analizator-PC.zip
+        run: zip -r XTB-Analizator-PC.zip pc-app start-pc-app.bat README.md
+
+      - name: Udostępnij wersję PC jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: XTB-Analizator-PC
+          path: XTB-Analizator-PC.zip
+          retention-days: 30

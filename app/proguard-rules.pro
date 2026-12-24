@@ -1,0 +1,5 @@
+-keepattributes *Annotation*, Signature
+-keepclassmembers class kotlinx.serialization.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-keep class pl.xtbanalyzer.app.domain.model.** { *; }

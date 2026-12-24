@@ -1,0 +1,217 @@
+package pl.xtbanalyzer.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import pl.xtbanalyzer.app.ui.MainViewModel
+import pl.xtbanalyzer.app.ui.components.EmailComposerSheet
+import pl.xtbanalyzer.app.ui.components.FullDisclaimerDialog
+import pl.xtbanalyzer.app.ui.screens.AlertsScreen
+import pl.xtbanalyzer.app.ui.screens.MarketScreen
+import pl.xtbanalyzer.app.ui.screens.NewsScreen
+import pl.xtbanalyzer.app.ui.screens.SettingsScreen
+import pl.xtbanalyzer.app.ui.theme.XtbAnalyzerTheme
+import pl.xtbanalyzer.app.ui.theme.XtbColors
+
+enum class AppTab(val label: String, val icon: ImageVector) {
+    MARKET("Rynek", Icons.Rounded.ShowChart),
+    NEWS("Media", Icons.Rounded.Newspaper),
+    ALERTS("Alerty", Icons.Rounded.Notifications),
+    SETTINGS("Ustawienia", Icons.Rounded.Settings)
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            XtbAnalyzerTheme {
+                XtbAnalyzerRoot()
+            }
+        }
+    }
+}
+
+@Composable
+private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
+    var currentTab by remember { mutableStateOf(AppTab.MARKET) }
+    var showDisclaimer by remember { mutableStateOf(false) }
+    var emailSheetSymbols by remember { mutableStateOf<List<String>?>(null) }
+    var showEmailSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.userBannerMessage) {
+        val msg = uiState.userBannerMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            vm.dismissBanner()
+        }
+    }
+
+    Scaffold(
+        containerColor = XtbColors.Background,
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = XtbColors.SurfaceElevated,
+                    contentColor = XtbColors.TextPrimary,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        },
+        bottomBar = {
+            NavigationBar(
+                containerColor = XtbColors.Surface,
+                tonalElevation = 0.dp
+            ) {
+                AppTab.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { currentTab = tab },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White,
+                            selectedTextColor = XtbColors.RedBright,
+                            indicatorColor = XtbColors.Red,
+                            unselectedIconColor = XtbColors.TextMuted,
+                            unselectedTextColor = XtbColors.TextMuted
+                        )
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(XtbColors.Background)
+                .padding(innerPadding)
+        ) {
+            AnimatedContent(
+                targetState = currentTab,
+                transitionSpec = {
+                    val forward = targetState.ordinal >= initialState.ordinal
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { if (forward) it / 8 else -it / 8 })
+                        .togetherWith(
+                            fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { if (forward) -it / 10 else it / 10 }
+                        )
+                },
+                label = "tabTransition"
+            ) { tab ->
+                when (tab) {
+                    AppTab.MARKET -> MarketScreen(
+                        uiState = uiState,
+                        onRefresh = vm::refreshAll,
+                        onCategorySelected = vm::setCategory,
+                        onSearchChanged = vm::setSearchQuery,
+                        onToggleWatched = vm::toggleWatched,
+                        onAnalyzeAi = vm::analyzeWithActiveAi,
+                        onOpenEmailReport = { symbols ->
+                            emailSheetSymbols = symbols
+                            showEmailSheet = true
+                        },
+                        onOpenDisclaimer = { showDisclaimer = true }
+                    )
+
+                    AppTab.NEWS -> NewsScreen(
+                        uiState = uiState,
+                        onRefresh = vm::refreshNews,
+                        onSentimentFilterChanged = vm::setSentimentFilter,
+                        onSendEmailDigest = { symbols ->
+                            emailSheetSymbols = symbols
+                            showEmailSheet = true
+                        }
+                    )
+
+                    AppTab.ALERTS -> AlertsScreen(
+                        uiState = uiState,
+                        onUpdatePreferences = vm::updateAlertPreferences,
+                        onToggleWatched = vm::toggleWatched,
+                        onSendTestNotification = vm::sendTestNotification
+                    )
+
+                    AppTab.SETTINGS -> SettingsScreen(
+                        uiState = uiState,
+                        onSaveAiProvider = vm::saveAiProvider,
+                        onTestAiProvider = vm::testAiProvider,
+                        onClearProviderKey = vm::clearProviderKey,
+                        onClearTestMessage = vm::clearProviderTestMessage,
+                        onSaveMarketData = vm::saveMarketDataSettings,
+                        onSaveEmailSettings = vm::saveEmailSettings,
+                        onOpenDisclaimer = { showDisclaimer = true }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showEmailSheet) {
+        val defaultSubject = if (emailSheetSymbols.isNullOrEmpty()) {
+            "Raport rynkowy XTB Analizator"
+        } else {
+            "Analiza AI: ${emailSheetSymbols!!.joinToString(", ")}"
+        }
+        EmailComposerSheet(
+            initialRecipient = uiState.emailSettings.defaultRecipient,
+            initialSubject = defaultSubject,
+            emailSettings = uiState.emailSettings,
+            isSending = uiState.isSendingEmail,
+            previewProvider = { recs, risk, news ->
+                vm.buildEmailPreview(emailSheetSymbols, recs, risk, news)
+            },
+            onDismiss = { showEmailSheet = false },
+            onSend = { recipient, subject, recs, risk, news ->
+                vm.sendEmailReport(recipient, subject, emailSheetSymbols, recs, risk, news) {
+                    showEmailSheet = false
+                }
+            }
+        )
+    }
+
+    if (showDisclaimer) {
+        FullDisclaimerDialog(onDismiss = { showDisclaimer = false })
+    }
+}
