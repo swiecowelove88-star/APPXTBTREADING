@@ -1099,18 +1099,41 @@ TP3: 2660</textarea></div>
 
     <div class="panel-card">
       <h2>Wysyłka raportów na e-mail</h2>
+      <p class="sub">Aby wysyłać bezpośrednio z aplikacji na dowolny adres, wybierz <b>SMTP</b> (np. Gmail + 16-znakowe Hasło aplikacji) albo <b>API / Webhook</b> (np. Resend z własną zweryfikowaną domeną).</p>
       <div class="form-grid">
         <div class="field"><label>Domyślny adres e-mail odbiorcy</label><input class="input" type="email" id="cfgEmailTo" autocomplete="off" data-lpignore="true" placeholder="jan.kowalski@domena.pl" /></div>
         <div class="field">
           <label>Tryb wysyłki</label>
           <select class="input" id="cfgEmailMode">
-            <option value="intent">Aplikacja pocztowa (Intent / mailto:)</option>
+            <option value="smtp">SMTP — Gmail / Onet / WP / Interia / własny (zalecane)</option>
             <option value="webhook">Bezpośrednio przez API / Webhook (np. Resend)</option>
+            <option value="intent">Program pocztowy w Windows (mailto:) / Gmail Web</option>
           </select>
+        </div>
+        <div id="smtpFields" style="display:grid;gap:10px;" class="form-grid">
+          <div class="chips" id="smtpPresets">
+            <button type="button" class="chip" data-smtp="gmail">Gmail</button>
+            <button type="button" class="chip" data-smtp="onet">Onet</button>
+            <button type="button" class="chip" data-smtp="wp">WP</button>
+            <button type="button" class="chip" data-smtp="interia">Interia</button>
+            <button type="button" class="chip" data-smtp="outlook">Outlook</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;">
+            <div class="field"><label>Host SMTP</label><input class="input" id="cfgSmtpHost" autocomplete="off" value="smtp.gmail.com" placeholder="smtp.gmail.com" /></div>
+            <div class="field"><label>Port</label><input class="input" type="number" id="cfgSmtpPort" value="587" /></div>
+          </div>
+          <div class="field"><label>Login / Twój e-mail nadawcy SMTP</label><input class="input" type="email" id="cfgSmtpUser" autocomplete="off" data-lpignore="true" placeholder="twoj.mail@gmail.com" /></div>
+          <div class="field">
+            <label>Hasło aplikacji SMTP (maskowane, tylko w sesji)</label>
+            <div class="pw-wrap">
+              <input class="input" type="password" id="cfgSmtpPass" name="xtb_smtp_pass" autocomplete="new-password" data-lpignore="true" placeholder="np. 16-znakowe Hasło aplikacji Google" />
+              <button class="pw-toggle" type="button" data-toggle="cfgSmtpPass">Pokaż</button>
+            </div>
+          </div>
         </div>
         <div id="webhookFields" style="display:none;gap:10px;" class="form-grid">
           <div class="field"><label>Adres HTTPS API / Webhook</label><input class="input" id="cfgWebhookUrl" autocomplete="off" value="https://api.resend.com/emails" /></div>
-          <div class="field"><label>Nadawca (From)</label><input class="input" id="cfgEmailFrom" autocomplete="off" data-lpignore="true" value="XTB Analizator <onboarding@resend.dev>" /></div>
+          <div class="field"><label>Nadawca (From) — w Resend bez domeny tylko własny adres konta</label><input class="input" id="cfgEmailFrom" autocomplete="off" data-lpignore="true" value="XTB Analizator <onboarding@resend.dev>" /></div>
           <div class="field">
             <label>Klucz API e-mail (Bearer)</label>
             <div class="pw-wrap">
@@ -1119,7 +1142,11 @@ TP3: 2660</textarea></div>
             </div>
           </div>
         </div>
-        <button class="btn" id="btnSaveEmail">Zapisz ustawienia e-mail</button>
+        <div id="cfgEmailMsg" style="font-size:12px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="btnSaveEmail" style="flex:1;">Zapisz ustawienia e-mail</button>
+          <button class="btn btn-outline" id="btnTestEmail" type="button">Wyślij testowy e-mail</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1193,7 +1220,12 @@ TP3: 2660</textarea></div>
     </div>
     <button class="btn btn-outline btn-sm" id="emTogglePreview">Pokaż podgląd treści</button>
     <div class="preview-box" id="emPreview" style="display:none;"></div>
+    <div id="emStatus" style="font-size:12px;white-space:pre-wrap;display:none;padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);"></div>
     <button class="btn" id="emSend">Wyślij raport</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" type="button" id="emOpenGmail" style="flex:1;">Otwórz w Gmail Web</button>
+      <button class="btn btn-outline btn-sm" type="button" id="emCopyBody" style="flex:1;">Kopiuj treść raportu</button>
+    </div>
   </div>
 </div>
 
@@ -1483,8 +1515,9 @@ const state = {
   providerKeys: JSON.parse(sessionStorage.getItem("xtb_ai_keys") || "{}"),
   finnhubKey: sessionStorage.getItem("xtb_finnhub") || "",
   dataKeys: JSON.parse(sessionStorage.getItem("xtb_data_keys") || "{}"),
-  email: JSON.parse(sessionStorage.getItem("xtb_email") || '{"to":"","mode":"intent","url":"https://api.resend.com/emails","from":"XTB Analizator <onboarding@resend.dev>"}'),
+  email: JSON.parse(sessionStorage.getItem("xtb_email") || '{"to":"","mode":"smtp","smtpHost":"smtp.gmail.com","smtpPort":587,"smtpUser":"","url":"https://api.resend.com/emails","from":"XTB Analizator <onboarding@resend.dev>"}'),
   emailKey: sessionStorage.getItem("xtb_email_key") || "",
+  smtpPass: sessionStorage.getItem("xtb_smtp_pass") || "",
   watched: new Set(JSON.parse(localStorage.getItem("xtb_watched") || '["XTB.PL","NVDA","CDR.PL","GLD","BTC"]')),
   journal: JSON.parse(localStorage.getItem("xtb_journal") || "[]"),
   instruments: [...DEFAULT_CATALOG, ...customSaved].map(i => ({ ...i, src: "Dane poglądowe" })),
@@ -2398,8 +2431,17 @@ function switchTab(name) {
     const prev = sel.value;
     sel.innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}">${esc(i.xtb)} — ${esc(i.name)}</option>`).join("");
     if (prev) sel.value = prev;
-    if (!lastBtResult && state.hasProxy) { setTimeout(() => $("btnRunBt").click(), 80); }
-    else if (lastBtResult) { requestAnimationFrame(() => drawEquityCurve(lastBtResult)); }
+    if (!lastBtResult) {
+      setTimeout(async () => {
+        if (!state.hasProxy) {
+          try { const h = await fetch("/api/health", { cache: "no-store" }); state.hasProxy = h.ok; } catch (_) {}
+        }
+        if (state.hasProxy) $("btnRunBt").click();
+        else if ($("btStatus")) { $("btStatus").style.display = "flex"; $("btStatus").textContent = "Brak połączenia z lokalnym serwerem Python (URUCHOM-WSZYSTKO.bat)."; }
+      }, 90);
+    } else {
+      requestAnimationFrame(() => drawEquityCurve(lastBtResult));
+    }
   }
   if (name === "calc") { updateCalc(); renderJournal(); }
   if (name === "guide") { renderGuide(); }
@@ -2444,7 +2486,9 @@ function buildReportText() {
 function openEmailModal(symbols) {
   state.emailSymbols = symbols; $("emTo").value = state.email.to || "";
   $("emSubject").value = symbols?.length ? `Analiza AI: ${symbols.join(", ")}` : "Raport rynkowy XTB Analizator PRO";
-  $("emPreview").textContent = buildReportText(); $("emailModal").classList.add("open");
+  $("emPreview").textContent = buildReportText();
+  if ($("emStatus")) { $("emStatus").style.display = "none"; $("emStatus").textContent = ""; }
+  $("emailModal").classList.add("open");
 }
 
 // === PODPIĘCIE ZDARZEŃ ===
@@ -2628,7 +2672,23 @@ $("pmTest").onclick = async () => {
   catch (err) { $("pmTestMsg").style.color = "var(--red-bright)"; $("pmTestMsg").textContent = sanitize(err.message); }
 };
 
-$("cfgEmailMode").onchange = () => { $("webhookFields").style.display = $("cfgEmailMode").value === "webhook" ? "grid" : "none"; };
+function syncEmailModeFields() {
+  const m = $("cfgEmailMode").value;
+  if ($("smtpFields")) $("smtpFields").style.display = m === "smtp" ? "grid" : "none";
+  if ($("webhookFields")) $("webhookFields").style.display = m === "webhook" ? "grid" : "none";
+}
+$("cfgEmailMode").onchange = syncEmailModeFields;
+document.querySelectorAll("[data-smtp]").forEach(b => b.onclick = () => {
+  const presets = {
+    gmail: ["smtp.gmail.com", 587],
+    onet: ["smtp.poczta.onet.pl", 465],
+    wp: ["smtp.wp.pl", 465],
+    interia: ["poczta.interia.pl", 465],
+    outlook: ["smtp-mail.outlook.com", 587]
+  };
+  const p = presets[b.dataset.smtp];
+  if (p) { $("cfgSmtpHost").value = p[0]; $("cfgSmtpPort").value = p[1]; toast(`Ustawiono preset SMTP: ${p[0]}:${p[1]}`); }
+});
 $("btnSaveData").onclick = async () => {
   const k = $("cfgFinnhub").value.trim(); if (k) { state.finnhubKey = k; sessionStorage.setItem("xtb_finnhub", k); $("cfgFinnhub").value = ""; }
   const td = $("cfgTwelveData").value.trim(); if (td) { state.dataKeys.twelvedata = td; $("cfgTwelveData").value = ""; }
@@ -2637,27 +2697,98 @@ $("btnSaveData").onclick = async () => {
   sessionStorage.setItem("xtb_data_keys", JSON.stringify(state.dataKeys));
   await refreshMarket(); await searchNews(); toast("Zapisano klucze źródeł danych.");
 };
-$("btnSaveEmail").onclick = () => {
-  state.email = { to: $("cfgEmailTo").value.trim(), mode: $("cfgEmailMode").value, url: $("cfgWebhookUrl").value.trim(), from: $("cfgEmailFrom").value.trim() };
+function collectEmailCfgFromForm() {
+  state.email = {
+    to: $("cfgEmailTo").value.trim(),
+    mode: $("cfgEmailMode").value,
+    smtpHost: $("cfgSmtpHost")?.value.trim() || "smtp.gmail.com",
+    smtpPort: Number($("cfgSmtpPort")?.value) || 587,
+    smtpUser: $("cfgSmtpUser")?.value.trim() || "",
+    url: $("cfgWebhookUrl").value.trim(),
+    from: $("cfgEmailFrom").value.trim()
+  };
   const ek = $("cfgEmailKey").value.trim(); if (ek) { state.emailKey = ek; sessionStorage.setItem("xtb_email_key", ek); $("cfgEmailKey").value = ""; }
-  sessionStorage.setItem("xtb_email", JSON.stringify(state.email)); toast("Zapisano ustawienia e-mail.");
+  const sp = $("cfgSmtpPass")?.value.trim(); if (sp) { state.smtpPass = sp; sessionStorage.setItem("xtb_smtp_pass", sp); $("cfgSmtpPass").value = ""; }
+  sessionStorage.setItem("xtb_email", JSON.stringify(state.email));
+}
+async function dispatchEmail(to, subject, text, statusEl) {
+  const show = (msg, ok) => {
+    if (statusEl) {
+      statusEl.style.display = "block";
+      statusEl.style.color = ok ? "var(--green)" : "var(--red-bright)";
+      statusEl.style.borderColor = ok ? "rgba(22,163,74,.45)" : "var(--red)";
+      statusEl.textContent = msg;
+    }
+    toast(msg.slice(0, 140));
+  };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { show("Podaj poprawny adres e-mail odbiorcy.", false); return false; }
+  state.email.to = to; sessionStorage.setItem("xtb_email", JSON.stringify(state.email));
+
+  if (state.email.mode === "smtp") {
+    if (!state.hasProxy) { show("Wysyłka SMTP wymaga uruchomionego serwera lokalnego (URUCHOM-WSZYSTKO.bat).", false); return false; }
+    if (!state.email.smtpHost || !state.email.smtpUser || !state.smtpPass) {
+      show("Uzupełnij w Ustawienia → E-mail: Host SMTP, Login/E-mail nadawcy oraz Hasło aplikacji (dla Gmail 16-znakowe App Password).", false);
+      return false;
+    }
+    show(`Wysyłam przez ${state.email.smtpHost}...`, true);
+    try {
+      const r = await fetch("/api/send-email", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "smtp", host: state.email.smtpHost, port: state.email.smtpPort, user: state.email.smtpUser, password: state.smtpPass, from: state.email.smtpUser, to, subject, text, ssl: Number(state.email.smtpPort) === 465 })
+      });
+      const raw = await r.text(); let j = {}; try { j = JSON.parse(raw); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      show(`Wysłano raport na adres ${to}.`, true);
+      return true;
+    } catch (err) {
+      show("Błąd SMTP: " + sanitize(err.message), false);
+      return false;
+    }
+  } else if (state.email.mode === "webhook") {
+    if (!state.emailKey) { show("Uzupełnij klucz API e-mail (Bearer) w Ustawieniach.", false); return false; }
+    show("Wysyłam przez API / Webhook...", true);
+    try {
+      const r = await fetch("/api/send-email", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "webhook", url: state.email.url, apiKey: state.emailKey, from: state.email.from, to, subject, text })
+      });
+      const raw = await r.text(); let j = {}; try { j = JSON.parse(raw); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      show(`Raport wysłany przez API na ${to}.`, true);
+      return true;
+    } catch (err) {
+      show("Błąd wysyłki API: " + sanitize(err.message), false);
+      return false;
+    }
+  } else {
+    const shortBody = text.length > 1600 ? text.slice(0, 1600) + "\n\n[Skrócono dla mailto: — użyj „Otwórz w Gmail Web” lub „Kopiuj treść raportu”]" : text;
+    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortBody)}`;
+    show("Otwarto domyślny program pocztowy. Jeśli nic się nie otworzyło, kliknij „Otwórz w Gmail Web” albo skonfiguruj SMTP w Ustawieniach.", true);
+    return false;
+  }
+}
+$("btnSaveEmail").onclick = () => {
+  collectEmailCfgFromForm();
+  if ($("cfgEmailMsg")) { $("cfgEmailMsg").style.color = "var(--green)"; $("cfgEmailMsg").textContent = `Zapisano tryb: ${state.email.mode.toUpperCase()}.`; }
+  toast("Zapisano ustawienia e-mail.");
+};
+$("btnTestEmail").onclick = async () => {
+  collectEmailCfgFromForm();
+  const to = state.email.to || state.email.smtpUser;
+  await dispatchEmail(to, "Test XTB Terminal", "Testowa wiadomość z XTB Terminal.\nPołączenie e-mail działa poprawnie.", $("cfgEmailMsg"));
 };
 $("emTogglePreview").onclick = () => { const b = $("emPreview"); b.textContent = buildReportText(); b.style.display = b.style.display === "none" ? "block" : "none"; };
 $("emSend").onclick = async () => {
-  const to = $("emTo").value.trim(), subject = $("emSubject").value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast("Podaj poprawny adres e-mail."); return; }
-  const body = buildReportText();
-  if (state.email.mode === "webhook") {
-    if (!state.emailKey) { toast("Uzupełnij klucz API e-mail w Ustawieniach."); return; }
-    try {
-      const r = await fetch("/api/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: state.email.url, headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.emailKey }, body: { from: state.email.from, to: [to], subject, text: body } }) });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error || "Błąd wysyłki");
-      toast(`Raport wysłany na ${to}.`); $("emailModal").classList.remove("open");
-    } catch (err) { toast("Błąd e-mail: " + sanitize(err.message)); }
-  } else {
-    window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    toast("Otwarto program pocztowy."); $("emailModal").classList.remove("open");
-  }
+  const ok = await dispatchEmail($("emTo").value.trim(), $("emSubject").value.trim(), buildReportText(), $("emStatus"));
+  if (ok) setTimeout(() => $("emailModal").classList.remove("open"), 1400);
+};
+$("emOpenGmail").onclick = () => {
+  const to = $("emTo").value.trim(), subject = $("emSubject").value.trim(), body = buildReportText();
+  const shortBody = body.length > 1700 ? body.slice(0, 1700) + "\n[Skrócono — pełna treść pod przyciskiem Kopiuj]" : body;
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortBody)}`, "_blank", "noopener");
+};
+$("emCopyBody").onclick = () => {
+  navigator.clipboard?.writeText(buildReportText()).then(() => toast("Skopiowano pełny raport do schowka."));
 };
 
 $("alThreshold").oninput = e => { $("alThresholdLbl").textContent = Number(e.target.value).toFixed(1) + "%"; };
@@ -2667,9 +2798,26 @@ $("btnTestNotif").onclick = async () => {
 };
 
 // === MEGA SUITE (14 PROJEKTÓW GITHUB) ===
-async function megaPost(route, payload) {
-  const r = await fetch(`/api/mega/${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-  const j = await r.json();
+async function megaPost(route, payload, retry = true) {
+  let r;
+  try {
+    r = await fetch(`/api/mega/${route}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (err) {
+    if (retry) {
+      await new Promise(res => setTimeout(res, 450));
+      return megaPost(route, payload, false);
+    }
+    throw new Error("Brak połączenia z lokalnym serwerem Python (127.0.0.1:8787). Upewnij się, że okno URUCHOM-WSZYSTKO.bat jest otwarte.");
+  }
+  const raw = await r.text();
+  let j = {};
+  try { j = JSON.parse(raw); } catch (_) {
+    throw new Error(`Serwer zwrócił HTTP ${r.status} zamiast JSON. Uruchom ponownie URUCHOM-WSZYSTKO.bat.`);
+  }
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
 }
@@ -2848,9 +2996,10 @@ $("btnRunBt").onclick = async () => {
       $("btTrades").textContent = "Brak transakcji dla bieżących progów. Wybierz strategię „Contrarian”, „SMA 10/30” albo rozszerz progi RSI (np. 38 / 62).";
     }
   } catch (err) {
+    const msg = sanitize(err.message);
     $("btStatus").style.display = "flex";
-    $("btStatus").textContent = "Błąd backtestu: " + err.message;
-    $("btOut").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd</span><strong class="down">${esc(err.message)}</strong></div>`;
+    $("btStatus").textContent = "Błąd backtestu: " + msg;
+    $("btOut").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd</span><strong class="down">${esc(msg)}</strong></div>`;
   }
 };
 
@@ -3849,8 +3998,11 @@ window.addEventListener("resize", () => { if (state.taData) drawTaCharts(); if (
 async function init() {
   $("searchInput").value = "";
   state.search = "";
-  $("cfgEmailTo").value = state.email.to || ""; $("cfgEmailMode").value = state.email.mode || "intent";
-  $("webhookFields").style.display = state.email.mode === "webhook" ? "grid" : "none";
+  $("cfgEmailTo").value = state.email.to || ""; $("cfgEmailMode").value = state.email.mode || "smtp";
+  if ($("cfgSmtpHost")) $("cfgSmtpHost").value = state.email.smtpHost || "smtp.gmail.com";
+  if ($("cfgSmtpPort")) $("cfgSmtpPort").value = state.email.smtpPort || 587;
+  if ($("cfgSmtpUser")) $("cfgSmtpUser").value = state.email.smtpUser || "";
+  syncEmailModeFields();
   $("cfgWebhookUrl").value = state.email.url || "https://api.resend.com/emails";
   $("cfgEmailFrom").value = state.email.from || "XTB Analizator <onboarding@resend.dev>";
   try {

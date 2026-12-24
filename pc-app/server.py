@@ -10,11 +10,13 @@ Zaawansowany lokalny serwer analityczny dla wersji PC aplikacji XTB Analizator.
 """
 from __future__ import annotations
 import email.utils
+from email.message import EmailMessage
 import html
 import json
 import math
 import os
 import re
+import smtplib
 import socket
 import ssl
 import sys
@@ -301,6 +303,35 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
 
 PORTFOLIO_OPS_FILE = os.path.join(BASE_DIR, "data", "portfolio_ops.json")
 _NBP_CACHE: dict[str, float] = {}
+_QUOTE_CACHE: dict[str, tuple[float, dict]] = {}
+_HIST_CACHE: dict[str, tuple[float, dict]] = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def send_email_smtp(host: str, port: int, user: str, password: str, sender: str, to_addr: str, subject: str, body: str, use_ssl: bool = False) -> None:
+    if not host or not to_addr:
+        raise ValueError("Podaj host SMTP oraz adres odbiorcy.")
+    if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", to_addr):
+        raise ValueError("Nieprawidłowy adres e-mail odbiorcy.")
+    msg = EmailMessage()
+    msg["Subject"] = subject or "Raport XTB Terminal"
+    msg["From"] = sender or user
+    msg["To"] = to_addr
+    msg.set_content(body or "")
+    ctx = ssl.create_default_context()
+    if use_ssl or port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=18, context=ctx) as srv:
+            if user and password:
+                srv.login(user, password)
+            srv.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=18) as srv:
+            srv.ehlo()
+            srv.starttls(context=ctx)
+            srv.ehlo()
+            if user and password:
+                srv.login(user, password)
+            srv.send_message(msg)
 
 
 def fetch_nbp_rate(ccy: str, iso_date: str | None = None) -> float | None:
@@ -871,7 +902,7 @@ def fetch_stooq_quote(code: str) -> dict | None:
     if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
         return None
     url = f"https://stooq.pl/q/l/?s={urllib.parse.quote(code)}&f=sd2t2ohlcv&h&e=csv"
-    raw = fetch_url_bytes(url, timeout=10).decode("utf-8", "ignore")
+    raw = fetch_url_bytes(url, timeout=6).decode("utf-8", "ignore")
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     if len(lines) < 2:
         return None
@@ -1051,7 +1082,7 @@ def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dic
     if interval not in ("d", "w", "m"):
         interval = "d"
     url = f"https://stooq.pl/q/d/l/?s={urllib.parse.quote(code)}&i={interval}"
-    raw = fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore")
+    raw = fetch_url_bytes(url, timeout=6).decode("utf-8", "ignore")
     lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
     if len(lines) < 5 or "Date" not in lines[0]:
         raise ValueError("Brak historii świec dla podanego symbolu.")
@@ -1320,6 +1351,12 @@ def fetch_tiingo_history(symbol: str, interval: str, limit: int, api_key: str) -
 
 def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int, preferred: str = "auto", api_key: str = "") -> dict:
     pref = (preferred or "auto").lower().strip()
+    cache_key = f"{pref}:{code}:{yahoo}:{interval}:{limit}"
+    if not api_key:
+        with _CACHE_LOCK:
+            hit = _HIST_CACHE.get(cache_key)
+            if hit and (time.time() - hit[0]) < 90:
+                return hit[1]
     coin = _crypto_base(yahoo, code)
     fx = _forex_pair(yahoo, code)
     sym_plain = (yahoo or code or "").split(".")[0]
@@ -1359,7 +1396,11 @@ def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int,
         raise ValueError(f"Nieznane źródło świec: {src}")
 
     if pref != "auto":
-        return run_one(pref)
+        res = run_one(pref)
+        if not api_key:
+            with _CACHE_LOCK:
+                _HIST_CACHE[cache_key] = (time.time(), res)
+        return res
 
     order = []
     if coin:
@@ -1372,7 +1413,11 @@ def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int,
     errs = []
     for src in order:
         try:
-            return run_one(src)
+            res = run_one(src)
+            if not api_key:
+                with _CACHE_LOCK:
+                    _HIST_CACHE[cache_key] = (time.time(), res)
+            return res
         except Exception as exc:
             errs.append(f"{src}: {sanitize(str(exc))}")
     raise ValueError(" | ".join(errs))
@@ -1387,12 +1432,15 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
     def _send_json(self, code: int, payload: dict):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -1428,6 +1476,19 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 return
             self._send_json(200, {"items": rows[:60], "total": len(rows)})
             return
+
+        if parsed.path in ("/favicon.ico", "/favicon.svg"):
+            fav_path = os.path.join(BASE_DIR, "favicon.svg")
+            if os.path.isfile(fav_path):
+                with open(fav_path, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
 
         if parsed.path == "/api/apk-info":
             apk = find_apk_path()
@@ -1519,11 +1580,19 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/stooq":
             code = params.get("s", [""])[0].strip().lower()
             yahoo = params.get("y", [""])[0].strip()
+            qkey = f"{yahoo}:{code}"
+            with _CACHE_LOCK:
+                qhit = _QUOTE_CACHE.get(qkey)
+                if qhit and (time.time() - qhit[0]) < 45:
+                    self._send_json(200, qhit[1])
+                    return
             errs = []
             if yahoo:
                 try:
                     yq = fetch_yahoo_quote(yahoo)
                     if yq:
+                        with _CACHE_LOCK:
+                            _QUOTE_CACHE[qkey] = (time.time(), yq)
                         self._send_json(200, yq)
                         return
                 except Exception as exc:
@@ -1531,6 +1600,8 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             try:
                 quote = fetch_stooq_quote(code)
                 if quote:
+                    with _CACHE_LOCK:
+                        _QUOTE_CACHE[qkey] = (time.time(), quote)
                     self._send_json(200, quote)
                     return
                 errs.append(f"Brak notowania Stooq: {code}")
@@ -1671,11 +1742,76 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             self._send_json(403, {"error": "Proxy i moduły MEGA dostępne wyłącznie lokalnie z tego komputera."})
             return
 
+        if self.path.split("?", 1)[0] == "/api/send-email":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 256_000:
+                    self._send_json(413, {"error": "Zbyt duży raport e-mail."})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                mode = str(payload.get("mode", "smtp")).lower().strip()
+                to_addr = str(payload.get("to", "")).strip()
+                subject = str(payload.get("subject", "Raport XTB Terminal")).strip()
+                body_txt = str(payload.get("text", ""))
+                if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", to_addr):
+                    self._send_json(400, {"error": "Podaj poprawny adres e-mail odbiorcy."})
+                    return
+                if mode == "smtp":
+                    send_email_smtp(
+                        host=str(payload.get("host", "")).strip(),
+                        port=int(payload.get("port", 587)),
+                        user=str(payload.get("user", "")).strip(),
+                        password=str(payload.get("password", "")),
+                        sender=str(payload.get("from", "")).strip(),
+                        to_addr=to_addr,
+                        subject=subject,
+                        body=body_txt,
+                        use_ssl=bool(payload.get("ssl", False)),
+                    )
+                    self._send_json(200, {"ok": True, "mode": "smtp", "to": to_addr})
+                elif mode == "webhook":
+                    target_url = str(payload.get("url", "https://api.resend.com/emails")).strip()
+                    api_key = str(payload.get("apiKey", "")).strip()
+                    sender = str(payload.get("from", "XTB Terminal <onboarding@resend.dev>")).strip()
+                    if not api_key:
+                        self._send_json(400, {"error": "Uzupełnij klucz API e-mail (np. Resend re_...)."})
+                        return
+                    parsed_u = urllib.parse.urlparse(target_url)
+                    if parsed_u.scheme != "https":
+                        self._send_json(400, {"error": "Adres API/Webhook musi używać HTTPS."})
+                        return
+                    data_bytes = json.dumps({"from": sender, "to": [to_addr], "subject": subject, "text": body_txt}).encode("utf-8")
+                    req = urllib.request.Request(
+                        target_url,
+                        data=data_bytes,
+                        headers={
+                            "Content-Type": "application/json",
+                            "Authorization": f"Bearer {api_key}",
+                            "User-Agent": "XTBAnalizatorPC/3.1",
+                        },
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=20, context=ssl.create_default_context()) as resp:
+                        self._send_json(200, {"ok": True, "mode": "webhook", "status": resp.status, "to": to_addr})
+                else:
+                    self._send_json(400, {"error": f"Nieobsługiwany tryb wysyłki: {mode}"})
+            except smtplib.SMTPAuthenticationError:
+                self._send_json(401, {"error": "Błąd logowania SMTP. Dla Gmail użyj 16-znakowego Hasła aplikacji (App Password), nie zwykłego hasła do konta."})
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", "ignore")
+                hint = ""
+                if exc.code == 403 and "onboarding@resend.dev" in str(payload.get("from", "")):
+                    hint = " Resend w trybie testowym (onboarding@resend.dev) pozwala wysyłać WYŁĄCZNIE na własny adres konta Resend. Zweryfikuj domenę w Resend albo przełącz tryb na SMTP (np. Gmail)."
+                self._send_json(exc.code, {"error": f"HTTP {exc.code}: {sanitize(err_body)}{hint}"})
+            except Exception as exc:
+                self._send_json(400, {"error": sanitize(str(exc))})
+            return
+
         if self.path.startswith("/api/mega/"):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 payload = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
-                route = self.path.split("/api/mega/", 1)[1]
+                route = self.path.split("/api/mega/", 1)[1].split("?", 1)[0]
 
                 if route == "signal-parse":
                     res = mega_engine.parse_telegram_signal(
@@ -1738,7 +1874,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         yahoo = s.get("yahoo", "")
                         stooq = s.get("stooq", "")
                         try:
-                            h = fetch_yahoo_history(yahoo, "d", 80) if yahoo else fetch_stooq_history(stooq, "d", 80)
+                            h = fetch_candles_multi_source(stooq, yahoo, "d", 80, preferred="auto")
                             ind = h["indicators"]
                             stoch = mega_engine.compute_slow_stoch(h["candles"])
                             wsr = mega_engine.weekly_support_resistance(h["candles"], 3)

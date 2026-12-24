@@ -332,8 +332,10 @@ def backtest_strategy(
                 sig = -1
 
         if pos == 1 and (exit_reason is not None or sig == -1):
-            pnl_pct = ((exit_px - entry_price) / entry_price) * 100.0 - 2.0 * (fee_pct + slippage_pct)
-            equity *= (1.0 + (exit_px - entry_price) / entry_price) * (1.0 - eff_cost)
+            base_ep = entry_price if entry_price > 0 else exit_px
+            ret_ratio = (exit_px - base_ep) / base_ep if base_ep > 0 else 0.0
+            pnl_pct = ret_ratio * 100.0 - 2.0 * (fee_pct + slippage_pct)
+            equity *= (1.0 + ret_ratio) * (1.0 - eff_cost)
             trades.append({"date": candles[i]["date"], "action": exit_reason or "SELL", "price": round(exit_px, 4), "pnlPct": round(pnl_pct, 2), "index": i - 20})
             pos = 0
         elif sig == 1 and pos == 0:
