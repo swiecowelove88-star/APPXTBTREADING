@@ -265,17 +265,10 @@ fun MarketScreen(
             }
         }
 
-        // Pasek skrótów: Heatmapa, auto-odświeżanie, trafność AI, dodawanie tickera (jak na PC).
+        // Duży przycisk heatmapy jest łatwy do trafienia na telefonie; pozostałe skróty mogą się przewijać.
         item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-            ) {
-                FilterChip(
-                    selected = showHeatmap,
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
                     onClick = {
                         val next = !showHeatmap
                         showHeatmap = next
@@ -285,37 +278,46 @@ fun MarketScreen(
                             if (pick != null) expandedSymbol = pick
                         }
                     },
-                    label = { Text(if (showHeatmap) "Lista" else "Heatmapa", fontWeight = FontWeight.SemiBold) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = XtbColors.Red,
-                        selectedLabelColor = Color.White,
-                        containerColor = XtbColors.Surface,
-                        labelColor = XtbColors.TextSecondary
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (showHeatmap) XtbColors.RedDarkContainer else XtbColors.Surface,
+                        contentColor = if (showHeatmap) XtbColors.TextPrimary else XtbColors.RedBright
+                    ),
+                    border = BorderStroke(1.dp, if (showHeatmap) XtbColors.RedBright else XtbColors.BorderStrong),
+                    shape = RoundedCornerShape(11.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (showHeatmap) "Heatmapa włączona · pokaż listę" else "Otwórz heatmapę rynku", fontWeight = FontWeight.Bold)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                ) {
+                    FilterChip(
+                        selected = autoRefresh,
+                        onClick = { autoRefresh = !autoRefresh },
+                        label = { Text(if (autoRefresh) "Auto 60s: ON" else "Auto 60s", fontWeight = FontWeight.SemiBold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = XtbColors.RedDarkContainer,
+                            selectedLabelColor = XtbColors.TextPrimary,
+                            containerColor = XtbColors.Surface,
+                            labelColor = XtbColors.TextSecondary
+                        )
                     )
-                )
-                FilterChip(
-                    selected = autoRefresh,
-                    onClick = { autoRefresh = !autoRefresh },
-                    label = { Text(if (autoRefresh) "Auto 60s: ON" else "Auto 60s", fontWeight = FontWeight.SemiBold) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = XtbColors.RedDarkContainer,
-                        selectedLabelColor = XtbColors.TextPrimary,
-                        containerColor = XtbColors.Surface,
-                        labelColor = XtbColors.TextSecondary
-                    )
-                )
-                OutlinedButton(
-                    onClick = { showAiAccuracy = true },
-                    border = BorderStroke(1.dp, XtbColors.Border),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) { Text("Trafność AI", fontSize = 12.sp, color = XtbColors.TextPrimary) }
-                OutlinedButton(
-                    onClick = { showAddTicker = true },
-                    border = BorderStroke(1.dp, XtbColors.BorderStrong),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) { Text("+ Dodaj ticker", fontSize = 12.sp, color = XtbColors.RedBright) }
+                    OutlinedButton(
+                        onClick = { showAiAccuracy = true },
+                        border = BorderStroke(1.dp, XtbColors.Border),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) { Text("Trafność AI", fontSize = 12.sp, color = XtbColors.TextPrimary) }
+                    OutlinedButton(
+                        onClick = { showAddTicker = true },
+                        border = BorderStroke(1.dp, XtbColors.BorderStrong),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) { Text("+ Dodaj ticker", fontSize = 12.sp, color = XtbColors.RedBright) }
+                }
             }
         }
 
