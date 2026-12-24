@@ -782,5 +782,230 @@ object MegaTradingEngine {
         return pBuf.toString() to aBuf.toString()
     }
 
+    // ---- 11. Full Parity: mBank, Revolut, Auto-CSV, Annual, Bond Schedule, Macro Dict, Family Groups ----
+    val countryCurrencies: Map<String, String> = mapOf(
+        "EU" to "EUR", "NZ" to "NZD", "AU" to "AUD", "GB" to "GBP", "US" to "USD",
+        "FR" to "EUR", "JP" to "JPY", "CN" to "CNY", "DE" to "EUR", "CA" to "CAD",
+        "PL" to "PLN", "CH" to "CHF", "ES" to "EUR", "RO" to "RON", "IT" to "EUR"
+    )
+
+    val macroDirections: Map<String, String> = mapOf(
+        "Non-Farm Employment Change" to "Better Up",
+        "NFP USA" to "Better Up",
+        "Private Payrolls" to "Better Up",
+        "ADP National Employment Report" to "Better Up",
+        "Unemployment Rate" to "Better Down",
+        "Weekly Jobless Claims" to "Better Down",
+        "Jobless Claims Change" to "Better Down",
+        "CPI Y/Y" to "Better Up",
+        "CPI M/M" to "Better Up",
+        "Core CPI Y/Y" to "Better Up",
+        "Core CPI M/M" to "Better Up",
+        "Consumer Price Index Y/Y" to "Better Up",
+        "Harmonised Index of Consumer Prices Y/Y" to "Better Up",
+        "PCE Core Y/Y" to "Better Up",
+        "GDP Y/Y" to "Better Up",
+        "GDP (Annualized)" to "Better Up",
+        "Retail Sales M/M" to "Better Up",
+        "Interest Rate Decision" to "Better Up",
+        "Fed Interest Rate Decision" to "Better Up",
+        "Reference Rate" to "Better Up",
+        "Deposit Facility Rate" to "Better Up",
+        "Official Bank Rate" to "Better Up",
+        "Manufacturing PMI" to "Better Up",
+        "Services PMI" to "Better Up",
+        "ISM Manufacturing Index" to "Better Up",
+        "ISM Non-Manufacturing Index" to "Better Up",
+        "Ifo Business Climate" to "Better Up",
+        "ZEW Economic Sentiment" to "Better Up",
+        "Crude Oil Stocks - Weekly Change" to "Better Down",
+        "EIA Natural Gas Storage" to "Better Down"
+    )
+
+    fun resolveMacroEvent(title: String, country: String, currency: String, betterUp: Boolean?, actual: Double, forecast: Double): MacroEventInput {
+        val ccy = currency.ifBlank { countryCurrencies[country.uppercase()].orEmpty() }.uppercase()
+        val isUp = betterUp ?: (macroDirections[title] != "Better Down")
+        return MacroEventInput(title, ccy, isUp, actual, forecast)
+    }
+
+    private fun plNumber(raw: String): Double {
+        val s = raw.replace("\u00A0", "").replace(" ", "").trim()
+        if (s.isBlank()) return 0.0
+        val norm = if (',' in s && '.' in s) {
+            if (s.lastIndexOf(',') > s.lastIndexOf('.')) s.replace(".", "").replace(',', '.') else s.replace(",", "")
+        } else s.replace(',', '.')
+        return norm.toDoubleOrNull() ?: 0.0
+    }
+
+    data class BrokerParseResult(val broker: String, val operations: List<XtbOperation>, val warnings: List<String> = emptyList())
+
+    fun parseMbankCsv(csvText: String): BrokerParseResult {
+        val lines = csvText.removePrefix("\uFEFF").lines()
+        val hdrIdx = lines.indexOfFirst { it.startsWith("Czas transakcji;") }
+        if (hdrIdx < 0) return BrokerParseResult("mbank", emptyList(), listOf("Brak nagłówka Czas transakcji;..."))
+        val ops = mutableListOf<XtbOperation>()
+        val warns = mutableListOf<String>()
+        lines.drop(hdrIdx + 1).forEach { ln ->
+            if (ln.isBlank()) return@forEach
+            val c = ln.split(";")
+            if (c.size < 11) return@forEach
+            val m = Regex("""^(\d{2})\.(\d{2})\.(\d{4})""").find(c[0].trim())
+            if (m == null) { warns.add("Nieczytelna data: ${c[0]}"); return@forEach }
+            val dateIso = "${m.groupValues[3]}-${m.groupValues[2]}-${m.groupValues[1]}"
+            val papier = c[1].trim()
+            val isBuy = c[3].trim().uppercase() == "K"
+            val qty = plNumber(c[4])
+            val price = plNumber(c[5])
+            val fee = plNumber(c[7])
+            val value = plNumber(c[9])
+            val cur = c[10].trim().ifBlank { c[6].trim().ifBlank { "PLN" } }
+            val side = if (isBuy) "BUY" else "SELL"
+            ops.add(
+                XtbOperation(
+                    date = dateIso,
+                    type = if (isBuy) "Stock purchase" else "Stock sell",
+                    ticker = papier,
+                    comment = "OPEN $side $qty @ $price",
+                    amount = (if (isBuy) -(value + fee) else (value - fee)).r2(),
+                    currency = cur,
+                    price = price,
+                    fee = fee.r2()
+                )
+            )
+        }
+        return BrokerParseResult("mbank", ops, warns)
+    }
+
+    fun parseRevolutCsv(csvText: String, defaultCurrency: String = "PLN"): BrokerParseResult {
+        val lines = csvText.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
+        if (lines.size < 2) return BrokerParseResult("revolut", emptyList(), listOf("Plik pusty."))
+        fun splitLine(ln: String): List<String> {
+            val out = mutableListOf<String>()
+            val sb = StringBuilder()
+            var q = false
+            var i = 0
+            while (i < ln.length) {
+                val ch = ln[i]
+                if (ch == '"') {
+                    if (q && i + 1 < ln.length && ln[i + 1] == '"') { sb.append('"'); i++ } else q = !q
+                } else if (ch == ',' && !q) { out.add(sb.toString().trim()); sb.clear() }
+                else sb.append(ch)
+                i++
+            }
+            out.add(sb.toString().trim())
+            return out
+        }
+        fun parseMoney(s: String): Pair<Double, String> {
+            val cur = Regex("""\b([A-Z]{3})\b""").find(s)?.groupValues?.get(1)
+                ?: when { "zł" in s -> "PLN"; "€" in s -> "EUR"; "$" in s -> "USD"; else -> defaultCurrency }
+            return plNumber(Regex("""[^\d.,-]""").replace(s, "")) to cur
+        }
+        val headers = splitLine(lines.first()).map { it.lowercase() }
+        val ops = mutableListOf<XtbOperation>()
+        val warns = mutableListOf<String>()
+        if ("symbol" in headers && "type" in headers && "quantity" in headers) {
+            fun ix(name: String) = headers.indexOf(name)
+            lines.drop(1).forEach { ln ->
+                val c = splitLine(ln)
+                val t = c.getOrElse(ix("type")) { "" }.lowercase()
+                if (t != "buy" && t != "sell") { warns.add("Pominięto: $t"); return@forEach }
+                val sym = c.getOrElse(ix("symbol")) { "" }
+                val qty = abs(plNumber(c.getOrElse(ix("quantity")) { "0" }))
+                val (valAmt, cur) = parseMoney(c.getOrElse(ix("value")) { "0" })
+                val (feeAmt, _) = parseMoney(c.getOrElse(ix("fees")) { "0" })
+                val rawDate = c.getOrElse(ix("date")) { "" }
+                val dIso = Regex("""(\d{4}-\d{2}-\d{2})""").find(rawDate)?.groupValues?.get(1) ?: rawDate.take(10)
+                val price = if (qty > 0.0) (abs(valAmt) / qty).r2() else 0.0
+                val isBuy = t == "buy"
+                val cash = (if (isBuy) -(abs(valAmt) + abs(feeAmt)) else (abs(valAmt) - abs(feeAmt))).r2()
+                val side = if (isBuy) "BUY" else "SELL"
+                ops.add(XtbOperation(dIso, if (isBuy) "Stock purchase" else "Stock sell", sym, "OPEN $side $qty @ $price", cash, cur, price, abs(feeAmt).r2()))
+                ops.add(XtbOperation(dIso, if (isBuy) "Deposit" else "Withdrawal", "", "Auto przepływ Revolut", (-cash).r2(), cur))
+            }
+        } else if ("started date" in headers && "currency" in headers) {
+            fun ix(name: String) = headers.indexOf(name)
+            lines.drop(1).forEach { ln ->
+                val c = splitLine(ln)
+                if (c.getOrElse(ix("state")) { "" }.uppercase() != "COMPLETED") return@forEach
+                if (c.getOrElse(ix("type")) { "" }.uppercase() != "EXCHANGE") return@forEach
+                val sym = c.getOrElse(ix("currency")) { "" }
+                val amt = plNumber(c.getOrElse(ix("amount")) { "0" })
+                val fiat = abs(plNumber(c.getOrElse(ix("fiat amount")) { "0" }))
+                val fee = abs(plNumber(c.getOrElse(ix("fee")) { "0" }))
+                val cur = c.getOrElse(ix("base currency")) { defaultCurrency }.ifBlank { defaultCurrency }
+                val dIso = c.getOrElse(ix("completed date")) { c.getOrElse(ix("started date")) { "" } }.take(10)
+                val qty = abs(amt)
+                val price = if (qty > 0.0) (fiat / qty).r2() else 0.0
+                val isBuy = amt >= 0.0
+                val cash = (if (isBuy) -(fiat + fee) else (fiat - fee)).r2()
+                val side = if (isBuy) "BUY" else "SELL"
+                ops.add(XtbOperation(dIso, if (isBuy) "Stock purchase" else "Stock sell", sym, "OPEN $side $qty @ $price", cash, cur, price, fee.r2()))
+                ops.add(XtbOperation(dIso, if (isBuy) "Deposit" else "Withdrawal", "", "Auto przepływ Revolut", (-cash).r2(), cur))
+            }
+        }
+        return BrokerParseResult("revolut", ops, warns)
+    }
+
+    fun parseBrokerCsvAuto(csvText: String, defaultCurrency: String = "PLN"): BrokerParseResult {
+        val head = csvText.removePrefix("\uFEFF").take(600).lowercase()
+        return when {
+            "czas transakcji;" in head || "#nr rachunku mbm" in head -> parseMbankCsv(csvText)
+            ("symbol,type,quantity" in head) || ("started date" in head && "fiat amount" in head) -> parseRevolutCsv(csvText, defaultCurrency)
+            else -> BrokerParseResult("xtb", parseXtbCsv(csvText, defaultCurrency))
+        }
+    }
+
+    data class AnnualRow(val year: String, val deposits: Double, val withdrawals: Double, val dividends: Double, val interest: Double, val taxes: Double, val fees: Double, val netIncome: Double)
+
+    fun annualReturnsBreakdown(operations: List<XtbOperation>): List<AnnualRow> {
+        val map = sortedMapOf<String, DoubleArray>()
+        operations.forEach { op ->
+            val y = op.date.take(4)
+            if (!Regex("""^\d{4}$""").matches(y)) return@forEach
+            val acc = map.getOrPut(y) { DoubleArray(6) } // dep, wd, div, int, tax, fee
+            when (classifyXtbOperation(op.type, op.comment)) {
+                "DEPOSIT" -> acc[0] += op.amount
+                "WITHDRAWAL" -> acc[1] += abs(op.amount)
+                "DIVIDEND" -> acc[2] += op.amount
+                "INTEREST" -> acc[3] += op.amount
+                "TAX" -> acc[4] += abs(op.amount)
+                "FEE" -> acc[5] += abs(op.amount)
+            }
+        }
+        return map.map { (y, a) ->
+            val net = a[2] + a[3] - a[4] - a[5]
+            AnnualRow(y, a[0].r2(), a[1].r2(), a[2].r2(), a[3].r2(), a[4].r2(), a[5].r2(), net.r2())
+        }
+    }
+
+    fun bondSchedule(
+        type: String, units: Int, rate1Pct: Double, marginPct: Double,
+        cpiPct: Double, nbpRefPct: Double, isTaxFree: Boolean
+    ): List<Pair<Int, BondEvalResult>> {
+        val bt = type.uppercase()
+        val term = when (bt) {
+            "EDO" -> 120; "COI" -> 48; "TOS" -> 36; "DOR" -> 24; "ROR" -> 12; "OTS" -> 3; else -> 120
+        }
+        val pts = if (term < 12) listOf(term) else (12..term step 12).toList()
+        return pts.map { m -> m to evaluatePolishBond(bt, units, rate1Pct, marginPct, cpiPct, nbpRefPct, m, isTaxFree) }
+    }
+
+    data class OrderPositionInput(val id: Int, val symbol: String, val side: String, val openPrice: Double, val closePrice: Double, val sl: Double, val volume: Double, val comment: String)
+    data class FamilyGroupResult(val familyKey: String, val symbol: String, val side: String, val count: Int, val totalVolume: Double, val nextStage: String, val suggestedSl: Double)
+
+    fun groupOrderFamilies(positions: List<OrderPositionInput>): List<FamilyGroupResult> {
+        val grouped = linkedMapOf<String, MutableList<OrderPositionInput>>()
+        positions.forEach { p ->
+            val k = p.comment.replace(Regex("""[_/\s-]*(TP\d+|PART\d+|#\d+)\s*$""", RegexOption.IGNORE_CASE), "").trim()
+                .ifBlank { "${p.symbol.uppercase()}_${p.side.uppercase()}_${p.openPrice}" }
+            grouped.getOrPut(k) { mutableListOf() }.add(p)
+        }
+        return grouped.map { (k, items) ->
+            val s = items.first()
+            val slRes = calculateFamilyTrailingStop(s.side, s.openPrice, s.closePrice, s.sl)
+            FamilyGroupResult(k, s.symbol, s.side, items.size, items.sumOf { it.volume }.r2(), slRes.stage, slRes.newStopLoss)
+        }
+    }
+
     private fun Double.r2(): Double = (this * 100.0).roundToLong() / 100.0
 }

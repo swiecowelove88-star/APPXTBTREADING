@@ -149,4 +149,48 @@ class MegaTradingEngineTest {
 
         assertTrue(!MegaTradingEngine.isMarketHoliday(LocalDate.of(2026, 12, 25)).first)
     }
+
+    @Test
+    fun mbankRevolutAnnualScheduleMacroDictAndFamilyGroups() {
+        val mbank = MegaTradingEngine.parseBrokerCsvAuto(
+            "#Nr rachunku mBM\n123456\nCzas transakcji;Papier;Giełda;K/S;Liczba;Kurs;Waluta kursu;Prowizja;Waluta prowizji;Wartość;Waluta wartości\n" +
+                "15.01.2026 10:15;CDR;GPW;K;10;180,00;PLN;5,00;PLN;1800,00;PLN\n"
+        )
+        assertEquals("mbank", mbank.broker)
+        assertEquals(1, mbank.operations.size)
+
+        val rev = MegaTradingEngine.parseBrokerCsvAuto(
+            "Symbol,Type,Quantity,Price,Value,Fees,Date\n" +
+                "BTC,Buy,0.01,300000.00 PLN,3000.00 PLN,10.00 PLN,\"2026-01-10 12:00:00\"\n"
+        )
+        assertEquals("revolut", rev.broker)
+        assertEquals(2, rev.operations.size)
+
+        val annual = MegaTradingEngine.annualReturnsBreakdown(
+            listOf(
+                MegaTradingEngine.XtbOperation("2026-01-05", "Deposit", "", "", 5000.0, "PLN"),
+                MegaTradingEngine.XtbOperation("2026-02-01", "DIVIDENT", "AAPL.US", "", 100.0, "PLN"),
+                MegaTradingEngine.XtbOperation("2026-02-01", "Withholding tax", "AAPL.US", "", -19.0, "PLN")
+            )
+        )
+        assertEquals(81.0, annual.first().netIncome, 0.01)
+
+        val sched = MegaTradingEngine.bondSchedule("EDO", 10, 6.6, 2.0, 3.5, 5.25, true)
+        assertEquals(10, sched.size)
+        assertTrue(sched.last().second.netTotalPln > sched.first().second.netTotalPln)
+
+        val ev = MegaTradingEngine.resolveMacroEvent("Unemployment Rate", "US", "", null, 4.0, 4.2)
+        assertEquals("USD", ev.currency)
+        assertEquals(false, ev.betterUp)
+        assertEquals("RON", MegaTradingEngine.countryCurrencies["RO"])
+
+        val fams = MegaTradingEngine.groupOrderFamilies(
+            listOf(
+                MegaTradingEngine.OrderPositionInput(1, "GOLD", "BUY", 2630.0, 2640.0, 2615.0, 0.01, "KING_2630_TP1"),
+                MegaTradingEngine.OrderPositionInput(2, "GOLD", "BUY", 2630.0, 2640.0, 2615.0, 0.01, "KING_2630_TP2")
+            )
+        )
+        assertEquals(1, fams.size)
+        assertEquals(2, fams.first().count)
+    }
 }

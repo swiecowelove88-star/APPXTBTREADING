@@ -203,6 +203,102 @@ def detect_symbols(text: str) -> list[str]:
     return hits[:4]
 
 
+RISK_CATEGORIES = {
+    "Prawne / regulacyjne": ("pozew", "kara", "uokik", "knf", "sec", "sąd", "dochodzenie", "lawsuit", "fine", "antitrust", "investigation", "fraud", "sued", "regulatory"),
+    "Wyniki / finanse": ("strata", "dług", "obniża", "ostrzega", "bankructw", "loss", "debt", "downgrade", "miss", "guidance cut", "bankrupt", "default", "layoff", "zwolnieni"),
+    "Makro / geopolityka": ("wojna", "cła", "inflacj", "stopy", "recesj", "sankcj", "tariff", "sanction", "war", "inflation", "rate hike", "recession", "geopolit"),
+    "Zmienność / rynek": ("wyprzedaż", "krach", "załamanie", "bańk", "crash", "plunge", "selloff", "volatility", "slump", "bubble", "drop", "spadek"),
+}
+CATALYST_WORDS = ("zysk", "rekord", "dywidend", "wzrost", "przejęci", "kontrakt", "kupuj", "upgrade", "beat", "buyback", "record", "partnership", "growth", "profit", "surge", "rally")
+
+
+def fetch_yahoo_news_search(query: str, limit: int = 12) -> list[dict]:
+    url = f"https://query1.finance.yahoo.com/v1/finance/search?q={urllib.parse.quote(query)}&quotesCount=0&newsCount={max(1, min(15, limit))}"
+    raw = fetch_url_bytes(url, timeout=10).decode("utf-8", "ignore")
+    data = json.loads(raw)
+    out = []
+    for n in (data.get("news") or []):
+        title = clean_html(n.get("title") or "")
+        if not title:
+            continue
+        pub_s = int(n.get("providerPublishTime") or 0)
+        pub_name = clean_html(n.get("publisher") or "Yahoo Finance News")
+        sent, score = score_sentiment(title)
+        out.append({
+            "title": title,
+            "summary": f"Źródło: {pub_name} (Yahoo News Search). Kliknij „Źródło”, aby otworzyć pełny artykuł.",
+            "source": pub_name,
+            "feed": "Yahoo News JSON",
+            "url": (n.get("link") or "").strip(),
+            "publishedAtMs": pub_s * 1000 if pub_s > 0 else int(time.time() * 1000),
+            "symbols": detect_symbols(title),
+            "sent": sent,
+            "score": score,
+        })
+    return out
+
+
+def assess_company_risk(query: str, articles: list[dict], sources_used: list[str]) -> dict:
+    if not articles:
+        return {
+            "query": query, "score": 50, "level": "Brak danych", "avgSentiment": 0.0,
+            "positive": 0, "neutral": 0, "negative": 0, "sourcesCount": len(sources_used),
+            "categories": [], "catalystsCount": 0,
+            "summary": "Brak wystarczającej liczby artykułów do oceny ryzyka. Wpisz pełną nazwę firmy lub ticker.",
+        }
+    pos = sum(1 for a in articles if a.get("sent") == "Pozytywny")
+    neg = sum(1 for a in articles if a.get("sent") == "Negatywny")
+    neu = len(articles) - pos - neg
+    avg_s = sum(float(a.get("score") or 0.0) for a in articles) / len(articles)
+
+    cat_hits = []
+    total_risk_hits = 0
+    for cat_name, keywords in RISK_CATEGORIES.items():
+        hits = 0
+        examples = []
+        for a in articles:
+            txt = f"{a.get('title', '')} {a.get('summary', '')}".lower()
+            if any(kw in txt for kw in keywords):
+                hits += 1
+                if len(examples) < 2:
+                    examples.append(a.get("title", "")[:90])
+        if hits > 0:
+            total_risk_hits += hits
+            cat_hits.append({"name": cat_name, "hits": hits, "examples": examples})
+    cat_hits.sort(key=lambda x: x["hits"], reverse=True)
+
+    catalysts = sum(
+        1 for a in articles
+        if any(kw in f"{a.get('title', '')} {a.get('summary', '')}".lower() for kw in CATALYST_WORDS)
+    )
+
+    neg_ratio = neg / len(articles)
+    pos_ratio = pos / len(articles)
+    risk_score = 45 + (neg_ratio - pos_ratio) * 35 + min(26, total_risk_hits * 3.5) - min(14, catalysts * 1.5)
+    risk_score = max(10, min(95, int(round(risk_score))))
+    level = "Wysokie" if risk_score >= 72 else ("Podwyższone" if risk_score >= 58 else ("Średnie" if risk_score >= 38 else "Niskie"))
+    top_cat = f" Główny wątek ryzyka: {cat_hits[0]['name']} ({cat_hits[0]['hits']} wzmianek)." if cat_hits else " Brak wyraźnych słów kluczowych ryzyka w nagłówkach."
+    summary = (
+        f"Przeanalizowano {len(articles)} artykułów z {len(sources_used)} źródeł "
+        f"({pos} poz., {neu} neutr., {neg} neg., średni sentyment {avg_s:+.2f})."
+        f"{top_cat} Katalizatory pozytywne: {catalysts} wzmianek. "
+        f"Ocena jest szacunkiem na podstawie nagłówków, nie poradą inwestycyjną."
+    )
+    return {
+        "query": query,
+        "score": risk_score,
+        "level": level,
+        "avgSentiment": round(avg_s, 2),
+        "positive": pos,
+        "neutral": neu,
+        "negative": neg,
+        "sourcesCount": len(sources_used),
+        "categories": cat_hits,
+        "catalystsCount": catalysts,
+        "summary": summary,
+    }
+
+
 def fetch_url_bytes(url: str, timeout: int = 12) -> bytes:
     req = urllib.request.Request(
         url,
@@ -639,9 +735,311 @@ def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dic
             })
         except Exception:
             continue
-    candles = candles[-max(30, min(260, limit)):]
+    candles = candles[-max(30, min(480, limit)):]
     indicators = compute_indicators(candles)
-    return {"code": code, "interval": interval, "candles": candles, "indicators": indicators, "source": "Stooq"}
+    return {
+        "code": code, "interval": interval, "rangeUsed": interval, "barInterval": interval,
+        "firstDate": candles[0]["date"], "lastDate": candles[-1]["date"],
+        "candles": candles, "indicators": indicators, "source": "Stooq",
+    }
+
+
+CANDLE_SOURCES = [
+    {"id": "auto", "name": "Auto (najlepsze źródło)", "requiresKey": False, "markets": "Wszystkie"},
+    {"id": "yahoo", "name": "Yahoo Finance", "requiresKey": False, "markets": "Akcje, ETF, Indeksy, Forex, Surowce, Krypto"},
+    {"id": "stooq", "name": "Stooq CSV", "requiresKey": False, "markets": "GPW, USA, Indeksy, Forex"},
+    {"id": "binance", "name": "Binance Klines", "requiresKey": False, "markets": "Krypto (BTC, ETH, SOL...)"},
+    {"id": "kraken", "name": "Kraken OHLC", "requiresKey": False, "markets": "Krypto (BTC, ETH, SOL...)"},
+    {"id": "coinbase", "name": "Coinbase Candles", "requiresKey": False, "markets": "Krypto (BTC, ETH, SOL...)"},
+    {"id": "coingecko", "name": "CoinGecko OHLC", "requiresKey": False, "markets": "Krypto (BTC, ETH, SOL...)"},
+    {"id": "frankfurter", "name": "Frankfurter (ECB)", "requiresKey": False, "markets": "Forex (EUR/PLN, USD/PLN, EUR/USD...)"},
+    {"id": "twelvedata", "name": "Twelve Data (klucz)", "requiresKey": True, "markets": "USA, ETF, Forex, Krypto"},
+    {"id": "alphavantage", "name": "Alpha Vantage (klucz)", "requiresKey": True, "markets": "USA, ETF"},
+    {"id": "tiingo", "name": "Tiingo (klucz)", "requiresKey": True, "markets": "USA EOD (30+ lat historii)"},
+]
+
+
+def _crypto_base(yahoo_sym: str, stooq_code: str) -> str | None:
+    ys = (yahoo_sym or "").upper()
+    if ys.endswith("-USD"):
+        return ys.replace("-USD", "")
+    if ys in ("BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "BNB"):
+        return ys
+    sc = (stooq_code or "").lower()
+    if sc.endswith(".v"):
+        return sc[:-2].upper()
+    return None
+
+
+def _forex_pair(yahoo_sym: str, stooq_code: str) -> tuple[str, str] | None:
+    ys = (yahoo_sym or "").upper()
+    if ys.endswith("=X") and len(ys) == 8:
+        return ys[:3], ys[3:6]
+    sc = (stooq_code or "").upper()
+    if len(sc) == 6 and sc.isalpha() and sc in ("EURPLN", "USDPLN", "GBPPLN", "CHFPLN", "EURUSD", "GBPUSD", "USDJPY", "EURGBP"):
+        return sc[:3], sc[3:6]
+    return None
+
+
+def _finalize_candles(source: str, code: str, interval: str, bar_int: str, candles: list[dict], limit: int) -> dict:
+    if len(candles) < 5:
+        raise ValueError(f"{source}: za mało świec dla {code}.")
+    candles = candles[-max(20, min(480, limit)):]
+    return {
+        "code": code, "interval": interval, "rangeUsed": interval, "barInterval": bar_int,
+        "firstDate": candles[0]["date"], "lastDate": candles[-1]["date"],
+        "regularMarketPrice": candles[-1]["close"],
+        "candles": candles, "indicators": compute_indicators(candles), "source": source,
+    }
+
+
+RANGE_DAYS = {
+    "1d": 1, "5d": 5, "1mo": 30, "3mo": 90, "6mo": 180, "d": 180,
+    "1y": 365, "2y": 730, "w": 730, "5y": 1825, "m": 1825, "max": 3650,
+}
+
+
+def fetch_binance_history(base_coin: str, interval: str = "6mo", limit: int = 180) -> dict:
+    pair = f"{base_coin.upper()}USDT"
+    key = interval.lower()
+    b_int, is_intra, bar_sec = {
+        "1d": ("5m", True, 300), "5d": ("15m", True, 900), "1mo": ("1h", True, 3600),
+        "3mo": ("1d", False, 86400), "6mo": ("1d", False, 86400), "d": ("1d", False, 86400),
+        "1y": ("1d", False, 86400), "2y": ("1w", False, 604800), "w": ("1w", False, 604800),
+        "5y": ("1M", False, 2592000), "m": ("1M", False, 2592000), "max": ("1M", False, 2592000),
+    }.get(key, ("1d", False, 86400))
+    span_days = RANGE_DAYS.get(key, 180)
+    expected_bars = max(10, int((span_days * 86400) / bar_sec) + 1)
+    lim = min(480, min(limit, expected_bars))
+    start_ms = int((time.time() - span_days * 86400) * 1000)
+    url = f"https://api.binance.com/api/v3/klines?symbol={urllib.parse.quote(pair)}&interval={b_int}&startTime={start_ms}&limit={lim}"
+    rows = json.loads(fetch_url_bytes(url, timeout=12).decode("utf-8", "ignore"))
+    fmt = "%Y-%m-%d %H:%M" if is_intra else "%Y-%m-%d"
+    candles = [
+        {
+            "date": time.strftime(fmt, time.localtime(int(r[0]) / 1000.0)),
+            "open": round(float(r[1]), 4), "high": round(float(r[2]), 4),
+            "low": round(float(r[3]), 4), "close": round(float(r[4]), 4),
+            "volume": int(float(r[5])),
+        }
+        for r in rows if isinstance(r, list) and len(r) >= 6
+    ]
+    return _finalize_candles("Binance", pair, interval, b_int, candles, lim)
+
+
+def fetch_kraken_history(base_coin: str, interval: str = "6mo", limit: int = 180) -> dict:
+    coin = "XBT" if base_coin.upper() == "BTC" else base_coin.upper()
+    pair = f"{coin}USD"
+    key = interval.lower()
+    k_int, is_intra = {
+        "1d": (5, True), "5d": (15, True), "1mo": (60, True),
+        "3mo": (1440, False), "6mo": (1440, False), "d": (1440, False),
+        "1y": (1440, False), "2y": (10080, False), "w": (10080, False),
+        "5y": (21600, False), "m": (21600, False), "max": (21600, False),
+    }.get(key, (1440, False))
+    span_days = RANGE_DAYS.get(key, 180)
+    since_ts = int(time.time() - span_days * 86400)
+    url = f"https://api.kraken.com/0/public/OHLC?pair={urllib.parse.quote(pair)}&interval={k_int}&since={since_ts}"
+    data = json.loads(fetch_url_bytes(url, timeout=12).decode("utf-8", "ignore"))
+    res = data.get("result") or {}
+    rkey = next((k for k in res.keys() if k != "last"), None)
+    if not rkey:
+        raise ValueError(f"Kraken: brak pary {pair}.")
+    fmt = "%Y-%m-%d %H:%M" if is_intra else "%Y-%m-%d"
+    candles = [
+        {
+            "date": time.strftime(fmt, time.localtime(int(r[0]))),
+            "open": round(float(r[1]), 4), "high": round(float(r[2]), 4),
+            "low": round(float(r[3]), 4), "close": round(float(r[4]), 4),
+            "volume": int(float(r[6])),
+        }
+        for r in res[rkey] if isinstance(r, list) and len(r) >= 7
+    ]
+    return _finalize_candles("Kraken", pair, interval, f"{k_int}m", candles, min(limit, 480))
+
+
+def fetch_coinbase_history(base_coin: str, interval: str = "6mo", limit: int = 180) -> dict:
+    product = f"{base_coin.upper()}-USD"
+    key = interval.lower()
+    gran, max_buckets, is_intra = {
+        "1d": (300, 288, True), "5d": (900, 280, True), "1mo": (3600, 280, True),
+        "3mo": (86400, 90, False), "6mo": (86400, 180, False), "d": (86400, 180, False),
+        "1y": (86400, 290, False), "2y": (86400, 290, False), "w": (86400, 290, False),
+        "5y": (86400, 290, False), "m": (86400, 290, False), "max": (86400, 290, False),
+    }.get(key, (86400, 180, False))
+    end_ts = int(time.time())
+    start_ts = end_ts - (gran * max_buckets)
+    # Public Coinbase Exchange candles (max 300 buckets -> brak błędu HTTP 400!)
+    s_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(start_ts))
+    e_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end_ts))
+    url = f"https://api.exchange.coinbase.com/products/{urllib.parse.quote(product)}/candles?granularity={gran}&start={urllib.parse.quote(s_iso)}&end={urllib.parse.quote(e_iso)}"
+    raw_rows = json.loads(fetch_url_bytes(url, timeout=12).decode("utf-8", "ignore"))
+    if not isinstance(raw_rows, list) or not raw_rows:
+        raise ValueError(f"Coinbase: brak świec dla {product}.")
+    # format: [time, low, high, open, close, volume]
+    raw_rows.sort(key=lambda r: int(r[0]))
+    fmt = "%Y-%m-%d %H:%M" if is_intra else "%Y-%m-%d"
+    candles = [
+        {
+            "date": time.strftime(fmt, time.localtime(int(r[0]))),
+            "open": round(float(r[3]), 4), "high": round(float(r[2]), 4),
+            "low": round(float(r[1]), 4), "close": round(float(r[4]), 4),
+            "volume": int(float(r[5])),
+        }
+        for r in raw_rows if isinstance(r, list) and len(r) >= 6
+    ]
+    return _finalize_candles("Coinbase", product, interval, f"{gran}s", candles, min(limit, max_buckets))
+
+
+def fetch_coingecko_history(base_coin: str, interval: str = "6mo", limit: int = 180) -> dict:
+    id_map = {"BTC": "bitcoin", "ETH": "ethereum", "SOL": "solana", "XRP": "ripple", "ADA": "cardano", "DOGE": "dogecoin", "BNB": "binancecoin"}
+    cid = id_map.get(base_coin.upper(), base_coin.lower())
+    days = {"1d": "1", "5d": "7", "1mo": "30", "3mo": "90", "6mo": "180", "d": "180", "1y": "365", "2y": "365", "w": "365", "5y": "max", "m": "max", "max": "max"}.get(interval.lower(), "180")
+    url = f"https://api.coingecko.com/api/v3/coins/{urllib.parse.quote(cid)}/ohlc?vs_currency=usd&days={days}"
+    rows = json.loads(fetch_url_bytes(url, timeout=12).decode("utf-8", "ignore"))
+    is_intra = days in ("1", "7", "30")
+    fmt = "%Y-%m-%d %H:%M" if is_intra else "%Y-%m-%d"
+    candles = [
+        {
+            "date": time.strftime(fmt, time.localtime(int(r[0]) / 1000.0)),
+            "open": round(float(r[1]), 4), "high": round(float(r[2]), 4),
+            "low": round(float(r[3]), 4), "close": round(float(r[4]), 4), "volume": 0,
+        }
+        for r in rows if isinstance(r, list) and len(r) >= 5
+    ]
+    return _finalize_candles("CoinGecko", cid, interval, f"{days}d", candles, limit)
+
+
+def fetch_frankfurter_history(base_ccy: str, quote_ccy: str, interval: str = "6mo", limit: int = 180) -> dict:
+    days = {"1d": 14, "5d": 14, "1mo": 35, "3mo": 95, "6mo": 185, "d": 185, "1y": 370, "2y": 730, "w": 730, "5y": 1825, "m": 1825, "max": 3650}.get(interval.lower(), 185)
+    end_d = time.strftime("%Y-%m-%d", time.gmtime())
+    start_d = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
+    url = f"https://api.frankfurter.dev/v1/{start_d}..{end_d}?base={base_ccy}&symbols={quote_ccy}"
+    data = json.loads(fetch_url_bytes(url, timeout=12).decode("utf-8", "ignore"))
+    rates = data.get("rates") or {}
+    candles = []
+    prev_val = None
+    for d in sorted(rates.keys()):
+        v = rates[d].get(quote_ccy)
+        if v is None:
+            continue
+        fv = float(v)
+        o = prev_val if prev_val is not None else fv
+        candles.append({"date": d, "open": round(o, 4), "high": round(max(o, fv), 4), "low": round(min(o, fv), 4), "close": round(fv, 4), "volume": 0})
+        prev_val = fv
+    return _finalize_candles("Frankfurter (ECB)", f"{base_ccy}{quote_ccy}", interval, "1d-ref", candles, limit)
+
+
+def fetch_twelvedata_history(symbol: str, interval: str, limit: int, api_key: str) -> dict:
+    if not api_key:
+        raise ValueError("Brak klucza Twelve Data API (dodaj w Ustawieniach).")
+    td_int = {"1d": "5min", "5d": "15min", "1mo": "1h", "2y": "1week", "w": "1week", "5y": "1month", "m": "1month", "max": "1month"}.get(interval.lower(), "1day")
+    out_sz = min(400, max(50, limit))
+    url = f"https://api.twelvedata.com/time_series?symbol={urllib.parse.quote(symbol)}&interval={td_int}&outputsize={out_sz}&apikey={urllib.parse.quote(api_key)}"
+    data = json.loads(fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore"))
+    if data.get("status") == "error":
+        raise ValueError(f"Twelve Data: {data.get('message', 'błąd API')}")
+    vals = list(reversed(data.get("values") or []))
+    candles = [
+        {"date": v["datetime"], "open": float(v["open"]), "high": float(v["high"]), "low": float(v["low"]), "close": float(v["close"]), "volume": int(float(v.get("volume") or 0))}
+        for v in vals
+    ]
+    return _finalize_candles("Twelve Data", symbol, interval, td_int, candles, limit)
+
+
+def fetch_alphavantage_history(symbol: str, interval: str, limit: int, api_key: str) -> dict:
+    if not api_key:
+        raise ValueError("Brak klucza Alpha Vantage API (dodaj w Ustawieniach).")
+    fn = "TIME_SERIES_WEEKLY" if interval.lower() in ("2y", "w") else ("TIME_SERIES_MONTHLY" if interval.lower() in ("5y", "m", "max") else "TIME_SERIES_DAILY")
+    url = f"https://www.alphavantage.co/query?function={fn}&symbol={urllib.parse.quote(symbol)}&apikey={urllib.parse.quote(api_key)}"
+    data = json.loads(fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore"))
+    if "Note" in data or "Error Message" in data or "Information" in data:
+        raise ValueError(f"Alpha Vantage: {data.get('Error Message') or data.get('Note') or data.get('Information')}")
+    ts_key = next((k for k in data.keys() if "Time Series" in k), None)
+    if not ts_key:
+        raise ValueError("Alpha Vantage: brak serii czasowej w odpowiedzi.")
+    series = data[ts_key]
+    candles = [
+        {"date": d, "open": float(v["1. open"]), "high": float(v["2. high"]), "low": float(v["3. low"]), "close": float(v["4. close"]), "volume": int(float(v.get("5. volume", 0)))}
+        for d, v in sorted(series.items())
+    ]
+    return _finalize_candles("Alpha Vantage", symbol, interval, fn, candles, limit)
+
+
+def fetch_tiingo_history(symbol: str, interval: str, limit: int, api_key: str) -> dict:
+    if not api_key:
+        raise ValueError("Brak klucza Tiingo API (dodaj w Ustawieniach).")
+    days = {"1d": 30, "5d": 30, "1mo": 35, "3mo": 95, "6mo": 185, "d": 185, "1y": 370, "2y": 730, "w": 730, "5y": 1825, "m": 1825, "max": 7300}.get(interval.lower(), 370)
+    start_d = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
+    url = f"https://api.tiingo.com/tiingo/daily/{urllib.parse.quote(symbol)}/prices?startDate={start_d}&resampleFreq=daily"
+    req = urllib.request.Request(url, headers={"Authorization": f"Token {api_key}", "Content-Type": "application/json", "User-Agent": "XTBAnalizatorPC/3.1"})
+    with urllib.request.urlopen(req, timeout=14) as resp:
+        rows = json.loads(resp.read().decode("utf-8", "ignore"))
+    candles = [
+        {"date": str(r["date"])[:10], "open": round(float(r["open"]), 4), "high": round(float(r["high"]), 4), "low": round(float(r["low"]), 4), "close": round(float(r["close"]), 4), "volume": int(float(r.get("volume") or 0))}
+        for r in rows if isinstance(r, dict)
+    ]
+    return _finalize_candles("Tiingo", symbol, interval, "1d-EOD", candles, limit)
+
+
+def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int, preferred: str = "auto", api_key: str = "") -> dict:
+    pref = (preferred or "auto").lower().strip()
+    coin = _crypto_base(yahoo, code)
+    fx = _forex_pair(yahoo, code)
+    sym_plain = (yahoo or code or "").split(".")[0]
+
+    def run_one(src: str) -> dict:
+        if src == "yahoo":
+            return fetch_yahoo_history(yahoo, interval, limit)
+        if src == "stooq":
+            return fetch_stooq_history(code, interval, limit)
+        if src == "binance":
+            if not coin:
+                raise ValueError("Binance obsługuje wyłącznie pary krypto (BTC, ETH, SOL...).")
+            return fetch_binance_history(coin, interval, limit)
+        if src == "kraken":
+            if not coin:
+                raise ValueError("Kraken obsługuje wyłącznie pary krypto.")
+            return fetch_kraken_history(coin, interval, limit)
+        if src == "coinbase":
+            if not coin:
+                raise ValueError("Coinbase obsługuje wyłącznie pary krypto.")
+            return fetch_coinbase_history(coin, interval, limit)
+        if src == "coingecko":
+            if not coin:
+                raise ValueError("CoinGecko obsługuje wyłącznie pary krypto.")
+            return fetch_coingecko_history(coin, interval, limit)
+        if src == "frankfurter":
+            if not fx:
+                raise ValueError("Frankfurter (ECB) obsługuje wyłącznie pary walutowe Forex.")
+            return fetch_frankfurter_history(fx[0], fx[1], interval, limit)
+        if src == "twelvedata":
+            td_sym = f"{fx[0]}/{fx[1]}" if fx else (f"{coin}/USD" if coin else (yahoo or code))
+            return fetch_twelvedata_history(td_sym, interval, limit, api_key)
+        if src == "alphavantage":
+            return fetch_alphavantage_history(sym_plain, interval, limit, api_key)
+        if src == "tiingo":
+            return fetch_tiingo_history(sym_plain, interval, limit, api_key)
+        raise ValueError(f"Nieznane źródło świec: {src}")
+
+    if pref != "auto":
+        return run_one(pref)
+
+    order = []
+    if coin:
+        order = ["binance", "kraken", "coinbase", "yahoo", "coingecko", "stooq"]
+    elif fx:
+        order = ["yahoo", "frankfurter", "stooq"]
+    else:
+        order = ["yahoo", "stooq"]
+
+    errs = []
+    for src in order:
+        try:
+            return run_one(src)
+        except Exception as exc:
+            errs.append(f"{src}: {sanitize(str(exc))}")
+    raise ValueError(" | ".join(errs))
 
 
 class XtbPcHandler(SimpleHTTPRequestHandler):
@@ -729,6 +1127,10 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                     self.wfile.write(chunk)
             return
 
+        if parsed.path == "/api/candle-sources":
+            self._send_json(200, {"items": CANDLE_SOURCES})
+            return
+
         if parsed.path == "/api/catalog":
             self._send_json(200, {"items": CATALOG})
             return
@@ -804,24 +1206,18 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/stooq/history":
             code = params.get("s", [""])[0].strip().lower()
             yahoo = params.get("y", [""])[0].strip()
-            interval = params.get("i", ["d"])[0].strip().lower()
+            interval = params.get("i", ["6mo"])[0].strip().lower()
+            source = params.get("source", ["auto"])[0].strip().lower()
+            api_key = (self.headers.get("X-Provider-Key") or "").strip()
             try:
-                limit = int(params.get("limit", ["120"])[0])
+                limit = int(params.get("limit", ["180"])[0])
             except Exception:
-                limit = 120
-            errs = []
-            if yahoo:
-                try:
-                    self._send_json(200, fetch_yahoo_history(yahoo, interval, limit))
-                    return
-                except Exception as exc:
-                    errs.append(f"Yahoo: {sanitize(str(exc))}")
+                limit = 180
             try:
-                self._send_json(200, fetch_stooq_history(code, interval, limit))
-                return
+                res = fetch_candles_multi_source(code, yahoo, interval, limit, preferred=source, api_key=api_key)
+                self._send_json(200, res)
             except Exception as exc:
-                errs.append(f"Stooq: {sanitize(str(exc))}")
-            self._send_json(502, {"error": " | ".join(errs)})
+                self._send_json(502, {"error": sanitize(str(exc))})
             return
 
         if parsed.path == "/api/rss":
@@ -835,26 +1231,57 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             if lang in ("pl", "both"):
                 try:
                     url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=pl&gl=PL&ceid=PL:pl"
-                    items.extend(parse_rss_feed(fetch_url_bytes(url), "Google News PL", 14))
-                    sources_used.append("Google News PL")
+                    got = parse_rss_feed(fetch_url_bytes(url, timeout=10), "Google News PL", 12)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("Google News PL")
                 except Exception as exc:
                     errors.append(f"Google News PL: {sanitize(str(exc))}")
+                try:
+                    burl = f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}&format=rss&mkt=pl-PL"
+                    got = parse_rss_feed(fetch_url_bytes(burl, timeout=10), "Bing News PL", 10)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("Bing News PL")
+                except Exception as exc:
+                    errors.append(f"Bing News PL: {sanitize(str(exc))}")
 
             if lang in ("en", "both"):
                 try:
-                    url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query + ' stock market')}&hl=en-US&gl=US&ceid=US:en"
-                    items.extend(parse_rss_feed(fetch_url_bytes(url), "Google News EN", 10))
-                    sources_used.append("Google News EN")
+                    url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query + ' stock OR earnings')}&hl=en-US&gl=US&ceid=US:en"
+                    got = parse_rss_feed(fetch_url_bytes(url, timeout=10), "Google News EN", 10)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("Google News EN")
                 except Exception as exc:
                     errors.append(f"Google News EN: {sanitize(str(exc))}")
+                try:
+                    burl = f"https://www.bing.com/news/search?q={urllib.parse.quote(query + ' stock market')}&format=rss&mkt=en-US"
+                    got = parse_rss_feed(fetch_url_bytes(burl, timeout=10), "Bing News EN", 10)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("Bing News EN")
+                except Exception as exc:
+                    errors.append(f"Bing News EN: {sanitize(str(exc))}")
+
+            # Yahoo News Search JSON — działa po dowolnej nazwie firmy
+            try:
+                y_news = fetch_yahoo_news_search(query.split(" OR ")[0][:60], 10)
+                items.extend(y_news)
+                if y_news:
+                    sources_used.append("Yahoo News Search")
+            except Exception as exc:
+                errors.append(f"Yahoo News Search: {sanitize(str(exc))}")
 
             if yahoo_sym and re.match(r"^[A-Za-z0-9._=-]{1,16}$", yahoo_sym):
                 try:
                     yurl = f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={urllib.parse.quote(yahoo_sym)}&region=US&lang=en-US"
-                    items.extend(parse_rss_feed(fetch_url_bytes(yurl), "Yahoo Finance", 10))
-                    sources_used.append("Yahoo Finance")
+                    got = parse_rss_feed(fetch_url_bytes(yurl, timeout=10), "Yahoo Finance RSS", 10)
+                    items.extend(got)
+                    if got:
+                        sources_used.append("Yahoo Finance RSS")
                 except Exception as exc:
-                    errors.append(f"Yahoo Finance: {sanitize(str(exc))}")
+                    errors.append(f"Yahoo Finance RSS: {sanitize(str(exc))}")
 
             # Deduplikacja i sortowanie od najnowszych
             seen = set()
@@ -866,11 +1293,14 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 seen.add(key)
                 deduped.append(it)
 
+            top_items = deduped[:45]
+            risk_report = assess_company_risk(query, top_items, sources_used)
             self._send_json(200, {
-                "items": deduped[:40],
+                "items": top_items,
                 "sources": sources_used,
                 "errors": errors,
                 "query": query,
+                "riskReport": risk_report,
             })
             return
 
@@ -1059,15 +1489,10 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 elif route == "backtest":
                     yahoo = str(payload.get("yahoo", "")).strip()
                     stooq = str(payload.get("stooq", "")).strip().lower()
-                    interval = str(payload.get("interval", "d")).strip().lower()
-                    hist = None
-                    if yahoo:
-                        try:
-                            hist = fetch_yahoo_history(yahoo, interval, 220)
-                        except Exception:
-                            hist = None
-                    if hist is None:
-                        hist = fetch_stooq_history(stooq or "nvda.us", interval, 220)
+                    interval = str(payload.get("interval", "6mo")).strip().lower()
+                    pref_src = str(payload.get("source", "auto")).strip().lower()
+                    api_key = (self.headers.get("X-Provider-Key") or "").strip()
+                    hist = fetch_candles_multi_source(stooq, yahoo, interval, 260, preferred=pref_src, api_key=api_key)
                     bt = mega_engine.backtest_strategy(
                         candles=hist["candles"],
                         strategy=str(payload.get("strategy", "rsi_bb")),

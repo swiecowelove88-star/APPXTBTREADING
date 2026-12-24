@@ -404,8 +404,21 @@
     <div class="panel-card">
       <div class="toolbar" style="justify-content:space-between;gap:8px;">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select class="input" id="taSymbolSelect" style="min-width:220px;"></select>
-          <input class="input" id="taQuickSearch" placeholder="Dowolna spółka online (np. Ferrari, LPP, ETH)..." style="width:230px;" />
+          <select class="input" id="taSymbolSelect" style="min-width:210px;"></select>
+          <select class="input" id="taSourceSelect" style="min-width:165px;" title="Źródło świec">
+            <option value="auto">Źródło: Auto</option>
+            <option value="yahoo">Yahoo Finance</option>
+            <option value="stooq">Stooq CSV</option>
+            <option value="binance">Binance (krypto)</option>
+            <option value="kraken">Kraken (krypto)</option>
+            <option value="coinbase">Coinbase (krypto)</option>
+            <option value="coingecko">CoinGecko (krypto)</option>
+            <option value="frankfurter">Frankfurter / ECB (FX)</option>
+            <option value="twelvedata">Twelve Data (klucz)</option>
+            <option value="alphavantage">Alpha Vantage (klucz)</option>
+            <option value="tiingo">Tiingo (klucz)</option>
+          </select>
+          <input class="input" id="taQuickSearch" placeholder="Dowolna spółka online (np. Ferrari, LPP, ETH)..." style="width:210px;" />
           <button class="btn btn-outline btn-sm" id="btnTaQuickSearch">Szukaj</button>
         </div>
         <div style="display:flex;gap:8px;">
@@ -553,6 +566,7 @@ TP3: 2660</textarea></div>
 ]</textarea></div>
       <div class="toolbar" style="margin-top:10px;">
         <button class="btn" id="btnMacroScore">Oceń waluty i pary</button>
+        <button class="btn btn-outline" id="btnMacroDict">Słownik makro (kierunki i waluty)</button>
         <button class="btn btn-outline" id="btnMacroFeed">Pobierz nagłówki makro (RSS)</button>
       </div>
       <div class="preview-box" id="macroOut" style="margin-top:10px;"></div>
@@ -734,7 +748,7 @@ TP3: 2660</textarea></div>
   <section class="tab-panel" id="tab-news">
     <div class="panel-card">
       <h2>Wyszukiwarka informacji rynkowych (Multi-Source)</h2>
-      <p class="sub">Przeszukuje jednocześnie <b>Google News PL</b>, <b>Google News EN</b>, <b>Yahoo Finance RSS</b> oraz <b>Finnhub</b> (jeśli podano klucz).</p>
+      <p class="sub">Przeszukuje równolegle <b>Google News PL/EN</b>, <b>Bing News PL/EN</b>, <b>Yahoo News Search</b>, <b>Yahoo Finance RSS</b> i <b>Finnhub</b> (opcjonalnie) oraz automatycznie ocenia ryzyko firmy na podstawie nagłówków.</p>
       <div class="toolbar">
         <input class="input search" id="newsQueryInput" placeholder="Wpisz spółkę lub temat, np. XTB wyniki, NVIDIA AI, stopy procentowe Fed, złoto..." />
         <select class="input" id="newsLangSelect" style="width:118px;">
@@ -749,6 +763,7 @@ TP3: 2660</textarea></div>
     </div>
 
     <div class="diag-bar" id="newsDiag">Status źródeł: gotowy do wyszukiwania.</div>
+    <div class="panel-card" id="newsRiskCard" style="display:none;"></div>
     <div class="ai-brief" id="newsAiBrief"></div>
     <div class="stats-3" id="newsStats"></div>
 
@@ -804,6 +819,27 @@ TP3: 2660</textarea></div>
           <div class="pw-wrap">
             <input class="input" type="password" id="cfgFinnhub" placeholder="Wklej klucz Finnhub..." />
             <button class="pw-toggle" type="button" data-toggle="cfgFinnhub">Pokaż</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Klucz Twelve Data API (opcjonalny — świece USA/ETF/FX/Krypto, 800/dzień)</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="cfgTwelveData" placeholder="Wklej klucz Twelve Data..." />
+            <button class="pw-toggle" type="button" data-toggle="cfgTwelveData">Pokaż</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Klucz Alpha Vantage API (opcjonalny — świece USA/ETF, 25/dzień)</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="cfgAlphaVantage" placeholder="Wklej klucz Alpha Vantage..." />
+            <button class="pw-toggle" type="button" data-toggle="cfgAlphaVantage">Pokaż</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Klucz Tiingo API (opcjonalny — 30+ lat historii USA EOD, 1000/dzień)</label>
+          <div class="pw-wrap">
+            <input class="input" type="password" id="cfgTiingo" placeholder="Wklej klucz Tiingo..." />
+            <button class="pw-toggle" type="button" data-toggle="cfgTiingo">Pokaż</button>
           </div>
         </div>
         <button class="btn" id="btnSaveData">Zapisz źródła danych i odśwież</button>
@@ -1005,6 +1041,7 @@ const state = {
   providerMeta: JSON.parse(sessionStorage.getItem("xtb_ai_meta") || "{}"),
   providerKeys: JSON.parse(sessionStorage.getItem("xtb_ai_keys") || "{}"),
   finnhubKey: sessionStorage.getItem("xtb_finnhub") || "",
+  dataKeys: JSON.parse(sessionStorage.getItem("xtb_data_keys") || "{}"),
   email: JSON.parse(sessionStorage.getItem("xtb_email") || '{"to":"","mode":"intent","url":"https://api.resend.com/emails","from":"XTB Analizator <onboarding@resend.dev>"}'),
   emailKey: sessionStorage.getItem("xtb_email_key") || "",
   watched: new Set(JSON.parse(localStorage.getItem("xtb_watched") || '["XTB.PL","NVDA","CDR.PL","GLD","BTC"]')),
@@ -1182,11 +1219,15 @@ async function loadTaHistory() {
     $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Tryb offline</span><strong>Uruchom przez start-pc-app.bat z Pythonem 3.</strong></div>`;
     return;
   }
-  setChartStatus(`<span>Pobieram świece <b>${esc(inst.xtb)}</b> (Yahoo Finance / Stooq)...</span>`);
+  const src = $("taSourceSelect")?.value || "auto";
+  $("taSourceBanner").innerHTML = `<span>Ładowanie danych: <b>${esc(inst.xtb)}</b> (źródło: ${esc(src)}, zakres: ${esc(state.taInterval)})...</span>`;
+  setChartStatus(`<span>Pobieram świece <b>${esc(inst.xtb)}</b> (źródło: ${esc(src)})...</span>`);
   $("taKpis").innerHTML = `<div class="kpi"><span>Ładowanie...</span><strong>Pobieram świece ${esc(inst.xtb)}</strong></div>`;
   try {
-    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&limit=480`;
-    const r = await fetch(url, { cache: "no-store" });
+    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&source=${encodeURIComponent(src)}&limit=480`;
+    const headers = {};
+    if (state.dataKeys[src]) headers["X-Provider-Key"] = state.dataKeys[src];
+    const r = await fetch(url, { cache: "no-store", headers });
     const rawText = await r.text();
     let d;
     try { d = JSON.parse(rawText); } catch (_) {
@@ -1201,6 +1242,9 @@ async function loadTaHistory() {
     $("taSourceBanner").innerHTML = `<span><b>Rynek rzeczywisty:</b> ${esc(d.source || "Online")}${esc(exch)} · ${rngLabel} · ${esc(d.firstDate || d.candles[0]?.date || "")} — ${esc(d.lastDate || d.candles[d.candles.length - 1]?.date || "")} (${d.candles.length} świec)${esc(realPrice)}</span>`;
     requestAnimationFrame(() => { drawTaCharts(); renderTaPanel(); });
   } catch (err) {
+    state.taData = null;
+    $("taSourceBanner").innerHTML = `<span style="color:var(--red-bright);">Brak danych dla ${esc(inst.xtb)} ze źródła <b>${esc(src)}</b> — wybierz inne źródło lub Auto.</span>`;
+    ["candleCanvas","rsiCanvas","macdCanvas"].forEach(id => { const c = $(id); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); });
     setChartStatus(`<b style="color:var(--red-bright);">Nie udało się pobrać wykresu</b><span>${esc(err.message)}</span><button class="btn btn-sm" onclick="loadTaHistory()">Spróbuj ponownie</button>`);
     $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd danych</span><strong class="down">${esc(err.message)}</strong></div>`;
   }
@@ -1373,7 +1417,7 @@ async function searchNews(yahooSymbol = "") {
   const query = $("newsQueryInput").value.trim() || "giełda OR akcje OR GPW OR XTB OR Wall Street";
   const lang = $("newsLangSelect").value;
   $("newsDiag").innerHTML = `⏳ Przeszukiwanie źródeł dla: <b>${esc(query)}</b>...`;
-  let collected = [], sources = [], errors = [];
+  let collected = [], sources = [], errors = [], riskReport = null;
 
   if (state.hasProxy) {
     try {
@@ -1382,9 +1426,10 @@ async function searchNews(yahooSymbol = "") {
       if (Array.isArray(d.items)) collected.push(...d.items);
       if (Array.isArray(d.sources)) sources.push(...d.sources);
       if (Array.isArray(d.errors)) errors.push(...d.errors);
+      if (d.riskReport) riskReport = d.riskReport;
     } catch (err) { errors.push("Proxy RSS: " + sanitize(err.message)); }
   } else {
-    errors.push("Brak lokalnego proxy — uruchom przez start-pc-app.bat z Pythonem 3, aby wyszukiwać Google News PL/EN i Yahoo Finance RSS.");
+    errors.push("Brak lokalnego proxy — uruchom przez URUCHOM-WSZYSTKO.bat z Pythonem 3.");
   }
 
   if (state.finnhubKey) {
@@ -1403,8 +1448,31 @@ async function searchNews(yahooSymbol = "") {
   if (collected.length) {
     state.news = collected.sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0));
   }
+  const rc = $("newsRiskCard");
+  if (riskReport && rc) {
+    rc.style.display = "block";
+    const lvlCls = riskReport.level === "Wysokie" ? "pill-neg" : riskReport.level === "Podwyższone" ? "pill-amber" : riskReport.level === "Niskie" ? "pill-green" : "pill-muted";
+    const catsHtml = (riskReport.categories || []).map(c =>
+      `<div class="signal-item"><b>${esc(c.name)}</b>: ${c.hits} wzmianek${c.examples?.length ? ` · <span style="color:var(--text-muted)">${esc(c.examples[0])}</span>` : ""}</div>`
+    ).join("");
+    rc.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;">Ocena ryzyka na podstawie mediów: ${esc(riskReport.query)}</h2>
+          <span style="font-size:11px;color:var(--text-muted);">Wskaźnik oparty na ${riskReport.sourcesCount} źródłach · Katalizatory pozytywne: ${riskReport.catalystsCount}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="pill ${lvlCls}">Ryzyko: ${esc(riskReport.level)} (${riskReport.score}/100)</span>
+        </div>
+      </div>
+      <div class="bar-track" style="margin-bottom:8px;"><div class="bar-fill" style="width:${riskReport.score}%"></div></div>
+      <p style="font-size:12px;color:var(--text-sec);margin-bottom:8px;">${esc(riskReport.summary)}</p>
+      ${catsHtml ? `<div class="signal-list">${catsHtml}</div>` : ""}`;
+  } else if (rc) {
+    rc.style.display = "none";
+  }
   const srcText = sources.length ? `Źródła: <b>${sources.join(", ")}</b> · Znaleziono: <b>${collected.length}</b>` : "Brak aktywnych źródeł online.";
-  const errText = errors.length ? `<span style="color:var(--red-bright);">⚠ ${esc(errors.join(" | "))}</span>` : `<span style="color:var(--green);">✓ Wyszukiwanie OK</span>`;
+  const errText = errors.length ? `<span style="color:var(--red-bright);">${esc(errors.join(" | "))}</span>` : `<span style="color:var(--green);">Wyszukiwanie OK</span>`;
   $("newsDiag").innerHTML = `<span>${srcText}</span>${errText}`;
   renderNews();
 }
@@ -1704,6 +1772,7 @@ $("btnNewsAiBrief").onclick = async () => {
 };
 
 $("taSymbolSelect").onchange = e => { state.taSymbol = e.target.value; loadTaHistory(); };
+$("taSourceSelect").onchange = () => loadTaHistory();
 $("btnTaQuickSearch").onclick = async () => {
   const q = $("taQuickSearch").value.trim();
   if (q.length < 2) { toast("Wpisz min. 2 znaki."); return; }
@@ -1860,7 +1929,14 @@ $("pmTest").onclick = async () => {
 };
 
 $("cfgEmailMode").onchange = () => { $("webhookFields").style.display = $("cfgEmailMode").value === "webhook" ? "grid" : "none"; };
-$("btnSaveData").onclick = async () => { const k = $("cfgFinnhub").value.trim(); if (k) { state.finnhubKey = k; sessionStorage.setItem("xtb_finnhub", k); $("cfgFinnhub").value = ""; } await refreshMarket(); await searchNews(); toast("Zapisano źródła danych."); };
+$("btnSaveData").onclick = async () => {
+  const k = $("cfgFinnhub").value.trim(); if (k) { state.finnhubKey = k; sessionStorage.setItem("xtb_finnhub", k); $("cfgFinnhub").value = ""; }
+  const td = $("cfgTwelveData").value.trim(); if (td) { state.dataKeys.twelvedata = td; $("cfgTwelveData").value = ""; }
+  const av = $("cfgAlphaVantage").value.trim(); if (av) { state.dataKeys.alphavantage = av; $("cfgAlphaVantage").value = ""; }
+  const tg = $("cfgTiingo").value.trim(); if (tg) { state.dataKeys.tiingo = tg; $("cfgTiingo").value = ""; }
+  sessionStorage.setItem("xtb_data_keys", JSON.stringify(state.dataKeys));
+  await refreshMarket(); await searchNews(); toast("Zapisano klucze źródeł danych.");
+};
 $("btnSaveEmail").onclick = () => {
   state.email = { to: $("cfgEmailTo").value.trim(), mode: $("cfgEmailMode").value, url: $("cfgWebhookUrl").value.trim(), from: $("cfgEmailFrom").value.trim() };
   const ek = $("cfgEmailKey").value.trim(); if (ek) { state.emailKey = ek; sessionStorage.setItem("xtb_email_key", ek); $("cfgEmailKey").value = ""; }
@@ -2103,6 +2179,15 @@ $("btnMacroScore").onclick = async () => {
   } catch (err) { $("macroOut").textContent = "Błąd: " + err.message; }
 };
 
+$("btnMacroDict").onclick = async () => {
+  const box = $("macroFeedOut"); box.style.display = "block"; box.textContent = "Pobieram słownik makro...";
+  try {
+    const r = await fetch("/api/mega/macro-dict"); const j = await r.json();
+    const cc = Object.entries(j.countryCurrencies || {}).map(([k,v]) => `${k}→${v}`).join(", ");
+    const dirs = Object.entries(j.directions || {}).map(([k,v]) => `• ${k}: ${v}`).join("\n");
+    box.textContent = `WALUTY KRAJÓW:\n${cc}\n\nKIERUNKI WSKAŹNIKÓW (${Object.keys(j.directions || {}).length}):\n${dirs}`;
+  } catch (err) { box.textContent = "Błąd słownika makro: " + err.message; }
+};
 $("btnMacroFeed").onclick = async () => {
   const box = $("macroFeedOut"); box.style.display = "block"; box.textContent = "Pobieram nagłówki makro z Google News RSS...";
   try {

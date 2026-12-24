@@ -39,6 +39,7 @@ data class MainUiState(
     val news: List<NewsArticle> = emptyList(),
     val newsSearchQuery: String = "",
     val newsSourcesStatus: String = "Gotowy do wyszukiwania",
+    val newsRiskReport: pl.xtbanalyzer.app.data.remote.NewsRiskReport? = null,
     val selectedCategory: MarketCategory = MarketCategory.ALL,
     val selectedSentimentFilter: SentimentType? = null,
     val searchQuery: String = "",
@@ -210,7 +211,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     news = result.articles,
                     isRefreshingNews = false,
-                    newsSourcesStatus = statusText
+                    newsSourcesStatus = statusText,
+                    newsRiskReport = result.riskReport
                 )
             }
         }

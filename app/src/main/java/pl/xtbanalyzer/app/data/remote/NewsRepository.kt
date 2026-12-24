@@ -32,10 +32,28 @@ private data class FinnhubNewsDto(
     val related: String = ""
 )
 
+data class NewsRiskCategory(
+    val name: String,
+    val hits: Int,
+    val example: String
+)
+
+data class NewsRiskReport(
+    val query: String,
+    val score: Int,
+    val level: String,
+    val avgSentiment: Double,
+    val sourcesCount: Int,
+    val catalystsCount: Int,
+    val categories: List<NewsRiskCategory>,
+    val summary: String
+)
+
 data class NewsSearchResult(
     val articles: List<NewsArticle>,
     val sourcesUsed: List<String>,
-    val errors: List<String>
+    val errors: List<String>,
+    val riskReport: NewsRiskReport? = null
 )
 
 /**
@@ -102,17 +120,35 @@ class NewsRepository(
                 if (plItems.isNotEmpty()) sourcesUsed.add("Google News PL")
             }.onFailure { errors.add("Google News PL: ${SecretSanitizer.sanitize(it.message)}") }
 
+            runCatching {
+                val bingPl = fetchBingNewsRss(plQuery, isPolish = true)
+                collected.addAll(bingPl)
+                if (bingPl.isNotEmpty()) sourcesUsed.add("Bing News PL")
+            }.onFailure { errors.add("Bing News PL: ${SecretSanitizer.sanitize(it.message)}") }
+
             val enQuery = if (cleanQuery.isBlank()) {
                 val watchQ = watchedSymbols.take(3).joinToString(" OR ") { it.substringBefore(".") }
                 if (watchQ.isNotBlank()) "$watchQ stock market" else "stock market NVIDIA Apple"
             } else {
-                "$cleanQuery stock market"
+                "$cleanQuery stock OR earnings"
             }
             runCatching {
                 val enItems = fetchGoogleNewsRss(enQuery, isPolish = false)
                 collected.addAll(enItems)
                 if (enItems.isNotEmpty()) sourcesUsed.add("Google News EN")
             }.onFailure { errors.add("Google News EN: ${SecretSanitizer.sanitize(it.message)}") }
+
+            runCatching {
+                val bingEn = fetchBingNewsRss(enQuery, isPolish = false)
+                collected.addAll(bingEn)
+                if (bingEn.isNotEmpty()) sourcesUsed.add("Bing News EN")
+            }.onFailure { errors.add("Bing News EN: ${SecretSanitizer.sanitize(it.message)}") }
+
+            runCatching {
+                val ySearch = fetchYahooNewsSearch(cleanQuery.ifBlank { "stock market" }.substringBefore(" OR "))
+                collected.addAll(ySearch)
+                if (ySearch.isNotEmpty()) sourcesUsed.add("Yahoo News Search")
+            }.onFailure { errors.add("Yahoo News Search: ${SecretSanitizer.sanitize(it.message)}") }
 
             val yahooSym = if (cleanQuery.isNotBlank() && cleanQuery.matches(Regex("^[A-Za-z]{1,6}$"))) {
                 cleanQuery.uppercase(Locale.ROOT)
@@ -123,22 +159,108 @@ class NewsRepository(
                 runCatching {
                     val yItems = fetchYahooFinanceRss(yahooSym)
                     collected.addAll(yItems)
-                    if (yItems.isNotEmpty()) sourcesUsed.add("Yahoo Finance")
-                }.onFailure { errors.add("Yahoo Finance: ${SecretSanitizer.sanitize(it.message)}") }
+                    if (yItems.isNotEmpty()) sourcesUsed.add("Yahoo Finance RSS")
+                }.onFailure { errors.add("Yahoo Finance RSS: ${SecretSanitizer.sanitize(it.message)}") }
             }
         }
 
         val deduped = collected
             .distinctBy { it.title.lowercase(Locale.ROOT).replace(Regex("\\W+"), "").take(52) }
             .sortedByDescending { it.publishedAtEpochMs }
-            .take(40)
+            .take(45)
 
         val finalArticles = if (deduped.isEmpty()) demoNewsFallback() else deduped
+        val uniqSources = sourcesUsed.distinct()
+        val riskReport = assessCompanyRisk(cleanQuery.ifBlank { "Rynek" }, finalArticles, uniqSources)
         NewsSearchResult(
             articles = finalArticles,
-            sourcesUsed = sourcesUsed.distinct(),
-            errors = errors
+            sourcesUsed = uniqSources,
+            errors = errors,
+            riskReport = riskReport
         )
+    }
+
+    private fun fetchBingNewsRss(query: String, isPolish: Boolean): List<NewsArticle> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val mkt = if (isPolish) "pl-PL" else "en-US"
+        val url = "https://www.bing.com/news/search?q=$encoded&format=rss&mkt=$mkt"
+        val req = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 XTBAnalizator/3.1").get().build()
+        httpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+            return parseRss(resp.body?.string().orEmpty(), if (isPolish) "Bing News PL" else "Bing News EN").take(10)
+        }
+    }
+
+    private fun fetchYahooNewsSearch(query: String): List<NewsArticle> {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val url = "https://query1.finance.yahoo.com/v1/finance/search?q=$encoded&quotesCount=0&newsCount=10"
+        val req = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0 XTBAnalizator/3.1").get().build()
+        httpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+            val obj = json.parseToJsonElement(resp.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject ?: return emptyList()
+            val arr = obj["news"] as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+            return arr.mapNotNull { el ->
+                val o = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val title = cleanHtmlText((o["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty())
+                if (title.isBlank()) return@mapNotNull null
+                val pub = cleanHtmlText((o["publisher"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()).ifBlank { "Yahoo News" }
+                val link = (o["link"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                val ts = (o["providerPublishTime"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L
+                val (sent, score) = analyzeSentiment(title)
+                NewsArticle(
+                    id = "yn_${title.hashCode()}",
+                    title = title,
+                    summary = "Źródło: $pub (Yahoo News Search).",
+                    source = pub,
+                    url = link,
+                    publishedAtEpochMs = if (ts > 0L) ts * 1000L else System.currentTimeMillis(),
+                    relatedSymbols = detectSymbols(title),
+                    sentiment = sent,
+                    sentimentScore = score
+                )
+            }
+        }
+    }
+
+    private fun assessCompanyRisk(query: String, articles: List<NewsArticle>, sources: List<String>): NewsRiskReport {
+        val riskMap = linkedMapOf(
+            "Prawne / regulacyjne" to listOf("pozew", "kara", "uokik", "knf", "sec", "lawsuit", "fine", "antitrust", "investigation", "fraud"),
+            "Wyniki / finanse" to listOf("strata", "dług", "obniża", "bankructw", "loss", "debt", "downgrade", "miss", "default", "layoff"),
+            "Makro / geopolityka" to listOf("wojna", "cła", "inflacj", "stopy", "recesj", "tariff", "sanction", "war", "inflation", "recession"),
+            "Zmienność / rynek" to listOf("wyprzedaż", "krach", "załamanie", "crash", "plunge", "selloff", "volatility", "slump", "drop", "spadek")
+        )
+        val catalystsWords = listOf("zysk", "rekord", "dywidend", "wzrost", "przejęci", "upgrade", "beat", "buyback", "record", "growth", "profit", "surge")
+        val pos = articles.count { it.sentiment == SentimentType.POSITIVE }
+        val neg = articles.count { it.sentiment == SentimentType.NEGATIVE }
+        val neu = articles.size - pos - neg
+        val avgS = if (articles.isNotEmpty()) articles.map { it.sentimentScore }.average() else 0.0
+        var totalHits = 0
+        val cats = riskMap.mapNotNull { (name, kws) ->
+            val matched = articles.filter { a ->
+                val txt = "${a.title} ${a.summary}".lowercase(Locale.ROOT)
+                kws.any { it in txt }
+            }
+            if (matched.isEmpty()) null else {
+                totalHits += matched.size
+                NewsRiskCategory(name, matched.size, matched.first().title.take(80))
+            }
+        }.sortedByDescending { it.hits }
+        val catalysts = articles.count { a ->
+            val txt = "${a.title} ${a.summary}".lowercase(Locale.ROOT)
+            catalystsWords.any { it in txt }
+        }
+        val n = articles.size.coerceAtLeast(1).toDouble()
+        val rawScore = 45.0 + ((neg - pos) / n) * 35.0 + minOf(26.0, totalHits * 3.5) - minOf(14.0, catalysts * 1.5)
+        val score = rawScore.toInt().coerceIn(10, 95)
+        val level = when {
+            score >= 72 -> "Wysokie"
+            score >= 58 -> "Podwyższone"
+            score >= 38 -> "Średnie"
+            else -> "Niskie"
+        }
+        val topCat = cats.firstOrNull()?.let { " Główny wątek: ${it.name} (${it.hits} wzm.)." } ?: ""
+        val summary = "Przeanalizowano ${articles.size} art. z ${sources.size} źródeł ($pos poz., $neu neutr., $neg neg., sent. ${String.format(Locale.US, "%+.2f", avgS)}).$topCat Katalizatory: $catalysts. Szacunek heurystyczny — nie porada inwestycyjna."
+        return NewsRiskReport(query, score, level, avgS, sources.size, catalysts, cats, summary)
     }
 
     private fun fetchFinnhubMarketNews(apiKey: String): List<NewsArticle> {

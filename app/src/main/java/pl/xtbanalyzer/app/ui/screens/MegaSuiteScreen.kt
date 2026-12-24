@@ -235,18 +235,29 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
     val scope = rememberCoroutineScope()
     var selectedIdx by remember { mutableStateOf(0) }
     var selectedRange by remember { mutableStateOf("6mo") }
+    var selectedSource by remember { mutableStateOf("auto") }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
-    var status by remember { mutableStateOf("Wybierz instrument oraz zakres i pobierz świece.") }
+    var status by remember { mutableStateOf("Wybierz instrument, źródło oraz zakres i pobierz świece.") }
     var loading by remember { mutableStateOf(false) }
     val ranges = listOf("1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M", "6mo" to "6M", "1y" to "1R", "5y" to "5L", "max" to "MAX")
+    val sources = listOf("auto" to "Auto", "yahoo" to "Yahoo", "stooq" to "Stooq", "binance" to "Binance", "kraken" to "Kraken", "coinbase" to "Coinbase", "coingecko" to "CoinGecko", "frankfurter" to "ECB FX")
 
-    ModuleCard("Wykres świecowy i wskaźniki", "Dane rzeczywiste z Yahoo Finance (fallback: Stooq CSV).") {
+    ModuleCard("Wykres świecowy i wskaźniki", "Wiele źródeł: Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB.") {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             SUITE_TICKERS.forEachIndexed { idx, (label, _, _) ->
                 FilterChip(
                     selected = selectedIdx == idx,
                     onClick = { selectedIdx = idx },
                     label = { Text(label) }
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            sources.forEach { (id, lbl) ->
+                FilterChip(
+                    selected = selectedSource == id,
+                    onClick = { selectedSource = id },
+                    label = { Text(lbl) }
                 )
             }
         }
@@ -263,9 +274,9 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
             onClick = {
                 val (label, ySym, sSym) = SUITE_TICKERS[selectedIdx]
                 loading = true
-                status = "Pobieram świece $label ($selectedRange)..."
+                status = "Pobieram świece $label ($selectedSource / $selectedRange)..."
                 scope.launch {
-                    val (list, src) = repo.fetchCandleHistory(ySym, sSym, selectedRange, if (selectedRange == "max") 400 else 180)
+                    val (list, src) = repo.fetchCandleHistory(ySym, sSym, selectedRange, if (selectedRange == "max") 400 else 180, preferredSource = selectedSource)
                     candles = list
                     loading = false
                     status = if (list.isEmpty()) {
@@ -386,10 +397,12 @@ private fun MacroModuleCard() {
                     val arr = JSONArray(jsonInput)
                     val events = (0 until arr.length()).map { i ->
                         val o = arr.getJSONObject(i)
-                        MegaTradingEngine.MacroEventInput(
+                        val dirOpt = if (o.has("betterUp")) o.optBoolean("betterUp") else null
+                        MegaTradingEngine.resolveMacroEvent(
                             title = o.optString("title", "Wydarzenie"),
-                            currency = o.optString("currency", "USD"),
-                            betterUp = o.optBoolean("betterUp", true),
+                            country = o.optString("country", ""),
+                            currency = o.optString("currency", ""),
+                            betterUp = dirOpt,
                             actual = o.optDouble("actual", 0.0),
                             forecast = o.optDouble("forecast", 0.0)
                         )
@@ -404,6 +417,14 @@ private fun MacroModuleCard() {
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) { Text("Przelicz siłę walut", fontWeight = FontWeight.SemiBold) }
+        OutlinedButton(
+            onClick = {
+                val cc = MegaTradingEngine.countryCurrencies.entries.joinToString(", ") { "${it.key}->${it.value}" }
+                val dirs = MegaTradingEngine.macroDirections.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }
+                out = "WALUTY KRAJÓW:\n$cc\n\nKIERUNKI (${MegaTradingEngine.macroDirections.size}):\n$dirs"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Słownik makro (kierunki i waluty)") }
         if (out != null) Text(out!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
@@ -519,6 +540,21 @@ private fun SignalsModuleCard() {
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) { Text("Parsuj i oblicz Trailing SL", fontWeight = FontWeight.SemiBold) }
+        OutlinedButton(
+            onClick = {
+                val p = MegaTradingEngine.parseTelegramSignal(signalText)
+                parsedInfo = if (p == null) "Nie rozpoznano sygnału do grupowania." else {
+                    val pos = p.takeProfits.mapIndexed { idx, tp ->
+                        MegaTradingEngine.OrderPositionInput(1001 + idx, p.symbol, p.side, p.entry, tp, p.stopLoss, 0.01, "KING_${p.entry}_TP${idx + 1}")
+                    }
+                    val fams = MegaTradingEngine.groupOrderFamilies(pos)
+                    fams.joinToString("\n") { f ->
+                        "Rodzina ${f.familyKey} (${f.count} zlec., vol ${f.totalVolume}) -> ${f.nextStage}, SL=${f.suggestedSl}"
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Grupuj rodziny zleceń (TP1/TP2/TP3)") }
         if (parsedInfo != null) Text(parsedInfo!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
@@ -719,6 +755,18 @@ private fun BondsModuleCard() {
             ) { Text("Zapisz") }
             OutlinedButton(
                 onClick = {
+                    val sched = MegaTradingEngine.bondSchedule(
+                        bondType, units.toIntOrNull() ?: 100, rate1.toDoubleOrNull() ?: 6.6,
+                        margin.toDoubleOrNull() ?: 2.0, cpi.toDoubleOrNull() ?: 3.5, 5.25, ike
+                    )
+                    result = "Harmonogram $bondType:\n" + sched.joinToString("\n") { (m, r) ->
+                        "Rok ${m / 12} ($m m.): ${r.netTotalPln} PLN (+${r.netProfitPln} | ${r.annualizedNetPct}% p.a.)"
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Lata") }
+            OutlinedButton(
+                onClick = {
                     val list = if (saved.isNotEmpty()) {
                         saved.mapNotNull { row ->
                             val p = row.split("|")
@@ -866,38 +914,48 @@ private fun XtbCalcModuleCard(isRealMode: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
-                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
-                    val rev = MegaTradingEngine.fifoPortfolioReview(ops, brokerTotalCash = if (csvInput.isBlank()) 3640.4 else null, anonymize = anonMode)
-                    result = "FIFO ($anonMode, ${ops.size} op.):\nP/L zrealizowany: ${rev.totalRealizedPl ?: "ukryty"}\nGotówka: ${rev.endingCash ?: "ukryta"} | Rekoncyliacja: ${rev.reconciliationOk ?: "-"}\nTax drag: ${rev.taxDragPct}%\n" +
+                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                    val rev = MegaTradingEngine.fifoPortfolioReview(parsed.operations, brokerTotalCash = if (csvInput.isBlank()) 3640.4 else null, anonymize = anonMode)
+                    result = "Broker: ${parsed.broker.uppercase()} | FIFO ($anonMode, ${parsed.operations.size} op.):\nP/L zrealizowany: ${rev.totalRealizedPl ?: "ukryty"}\nGotówka: ${rev.endingCash ?: "ukryta"} | Rekoncyliacja: ${rev.reconciliationOk ?: "-"}\nTax drag: ${rev.taxDragPct}%\n" +
                         rev.holdingsSummary.joinToString("\n")
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("Raport FIFO") }
+            ) { Text("FIFO (auto CSV)") }
             OutlinedButton(
                 onClick = {
-                    val mode = if (isRealMode) "REAL" else "DEMO"
-                    result = "xAPI symulator [$mode] getMarginLevel:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\n(odpowiedź lokalna — retailowe xAPI zamknięte)"
+                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                    val ann = MegaTradingEngine.annualReturnsBreakdown(parsed.operations)
+                    result = "Wyniki roczne (${parsed.broker.uppercase()}):\n" + ann.joinToString("\n") { y ->
+                        "${y.year}: wpł ${y.deposits} | wypł ${y.withdrawals} | dyw ${y.dividends} | pod ${y.taxes} | netto ${y.netIncome}"
+                    }
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("xAPI Sim") }
+            ) { Text("Wyniki roczne") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
-                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
-                    shareText(ctx, "Wealthfolio CSV", MegaTradingEngine.exportWealthfolioCsv(ops, "PLN"))
+                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                    shareText(ctx, "Wealthfolio CSV", MegaTradingEngine.exportWealthfolioCsv(parsed.operations, "PLN"))
                 },
                 modifier = Modifier.weight(1f)
             ) { Text("Wealthfolio CSV") }
             OutlinedButton(
                 onClick = {
-                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
-                    val (p, a) = MegaTradingEngine.exportPortfolioPerformanceCsvs(ops, "PLN")
+                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                    val (p, a) = MegaTradingEngine.exportPortfolioPerformanceCsvs(parsed.operations, "PLN")
                     shareText(ctx, "Portfolio Performance CSV", "=== PORTFOLIO ===\n$p\n=== ACCOUNT ===\n$a")
                 },
                 modifier = Modifier.weight(1f)
             ) { Text("PP CSV (2)") }
         }
+        OutlinedButton(
+            onClick = {
+                val mode = if (isRealMode) "REAL" else "DEMO"
+                result = "xAPI symulator [$mode] getMarginLevel:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\n(odpowiedź lokalna — retailowe xAPI zamknięte)"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Symulator xAPI (DEMO/REAL)") }
         if (result != null) Text(result!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }

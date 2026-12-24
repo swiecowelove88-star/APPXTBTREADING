@@ -181,6 +181,43 @@ fun NewsScreen(
             }
         }
 
+        val riskReport = uiState.newsRiskReport
+        if (riskReport != null) {
+            item {
+                val (fg, bg) = when (riskReport.level) {
+                    "Wysokie" -> XtbColors.Negative to XtbColors.NegativeBg
+                    "Podwyższone" -> XtbColors.Neutral to XtbColors.SurfaceElevated
+                    "Niskie" -> XtbColors.Positive to XtbColors.PositiveBg
+                    else -> XtbColors.TextSecondary to XtbColors.SurfaceElevated
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = XtbColors.Surface,
+                    border = BorderStroke(1.dp, XtbColors.Border),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ryzyko wg mediów: ${riskReport.query}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            StatusPill("Ryzyko: ${riskReport.level} (${riskReport.score}/100)", fg, bg)
+                        }
+                        Text(riskReport.summary, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+                        riskReport.categories.forEach { cat ->
+                            Text(
+                                "- ${cat.name}: ${cat.hits} wzm. (${cat.example})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = XtbColors.TextPrimary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Filter chips
         item {
             Row(
