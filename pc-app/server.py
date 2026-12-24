@@ -117,15 +117,25 @@ CATALOG = [
     {"symbol": "SAP.DE", "xtb": "SAP.DE", "name": "SAP SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sap.de", "yahoo": "SAP.DE"},
     {"symbol": "MC.PA", "xtb": "MC.FR", "name": "LVMH Moët Hennessy", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "mc.fr", "yahoo": "MC.PA"},
     {"symbol": "BMW.DE", "xtb": "BMW.DE", "name": "BMW AG", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "bmw.de", "yahoo": "BMW.DE"},
-    # ETF / Surowce
-    {"symbol": "CSPX.UK", "xtb": "CSPX.UK", "name": "iShares Core S&P 500 UCITS ETF", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cspx.uk", "yahoo": "CSPX.L"},
-    {"symbol": "EUNL.DE", "xtb": "EUNL.DE", "name": "iShares Core MSCI World UCITS ETF", "cat": "ETF / Surowce", "cur": "EUR", "stooq": "eunl.de", "yahoo": "EUNL.DE"},
-    {"symbol": "VWCE.DE", "xtb": "VWCE.DE", "name": "Vanguard FTSE All-World UCITS ETF", "cat": "ETF / Surowce", "cur": "EUR", "stooq": "vwce.de", "yahoo": "VWCE.DE"},
-    {"symbol": "GLD", "xtb": "GOLD", "name": "Złoto (Futures / XAUUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xauusd", "yahoo": "GC=F"},
-    {"symbol": "SLV", "xtb": "SILVER", "name": "Srebro (Futures / XAGUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xagusd", "yahoo": "SI=F"},
-    {"symbol": "OIL", "xtb": "OIL.WTI", "name": "Ropa WTI (Crude Oil)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cl.f", "yahoo": "CL=F"},
-    {"symbol": "NATGAS", "xtb": "NATGAS", "name": "Gaz ziemny (Henry Hub)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "ng.f", "yahoo": "NG=F"},
-    {"symbol": "COPPER", "xtb": "COPPER", "name": "Miedź (Futures)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "hg.f", "yahoo": "HG=F"},
+    # ETF
+    {"symbol": "CSPX.UK", "xtb": "CSPX.UK", "name": "iShares Core S&P 500 UCITS ETF", "cat": "ETF", "cur": "USD", "stooq": "cspx.uk", "yahoo": "CSPX.L"},
+    {"symbol": "VUAA.DE", "xtb": "VUAA.DE", "name": "Vanguard S&P 500 UCITS ETF (Acc)", "cat": "ETF", "cur": "EUR", "stooq": "vuaa.de", "yahoo": "VUAA.DE"},
+    {"symbol": "SXR8.DE", "xtb": "SXR8.DE", "name": "iShares Core S&P 500 UCITS ETF (EUR)", "cat": "ETF", "cur": "EUR", "stooq": "sxr8.de", "yahoo": "SXR8.DE"},
+    {"symbol": "EUNL.DE", "xtb": "EUNL.DE", "name": "iShares Core MSCI World UCITS ETF", "cat": "ETF", "cur": "EUR", "stooq": "eunl.de", "yahoo": "EUNL.DE"},
+    {"symbol": "VWCE.DE", "xtb": "VWCE.DE", "name": "Vanguard FTSE All-World UCITS ETF", "cat": "ETF", "cur": "EUR", "stooq": "vwce.de", "yahoo": "VWCE.DE"},
+    {"symbol": "SXRV.DE", "xtb": "SXRV.DE", "name": "iShares Nasdaq 100 UCITS ETF", "cat": "ETF", "cur": "EUR", "stooq": "sxrv.de", "yahoo": "SXRV.DE"},
+    {"symbol": "IS3N.DE", "xtb": "IS3N.DE", "name": "iShares Core MSCI EM IMI UCITS ETF", "cat": "ETF", "cur": "EUR", "stooq": "is3n.de", "yahoo": "IS3N.DE"},
+    {"symbol": "EXSA.DE", "xtb": "EXSA.DE", "name": "iShares STOXX Europe 600 UCITS ETF", "cat": "ETF", "cur": "EUR", "stooq": "exsa.de", "yahoo": "EXSA.DE"},
+    {"symbol": "4GLD.DE", "xtb": "4GLD.DE", "name": "Xetra-Gold ETC (Złoto fizyczne)", "cat": "ETF", "cur": "EUR", "stooq": "4gld.de", "yahoo": "4GLD.DE"},
+    {"symbol": "ETFBW20TR.PL", "xtb": "ETFBW20TR.PL", "name": "Beta ETF WIG20TR (GPW)", "cat": "ETF", "cur": "PLN", "stooq": "etfbw20tr", "yahoo": "ETFBW20TR.WA"},
+    {"symbol": "ETFBM40TR.PL", "xtb": "ETFBM40TR.PL", "name": "Beta ETF mWIG40TR (GPW)", "cat": "ETF", "cur": "PLN", "stooq": "etfbm40tr", "yahoo": "ETFBM40TR.WA"},
+    {"symbol": "ETFBSPXPL.PL", "xtb": "ETFBSPXPL.PL", "name": "Beta ETF S&P 500 PLN-Hedged (GPW)", "cat": "ETF", "cur": "PLN", "stooq": "etfbspxpl", "yahoo": "ETFBSPXPL.WA"},
+    # Surowce
+    {"symbol": "GLD", "xtb": "GOLD", "name": "Złoto (Futures / XAUUSD)", "cat": "Surowce", "cur": "USD", "stooq": "xauusd", "yahoo": "GC=F"},
+    {"symbol": "SLV", "xtb": "SILVER", "name": "Srebro (Futures / XAGUSD)", "cat": "Surowce", "cur": "USD", "stooq": "xagusd", "yahoo": "SI=F"},
+    {"symbol": "OIL", "xtb": "OIL.WTI", "name": "Ropa WTI (Crude Oil)", "cat": "Surowce", "cur": "USD", "stooq": "cl.f", "yahoo": "CL=F"},
+    {"symbol": "NATGAS", "xtb": "NATGAS", "name": "Gaz ziemny (Henry Hub)", "cat": "Surowce", "cur": "USD", "stooq": "ng.f", "yahoo": "NG=F"},
+    {"symbol": "COPPER", "xtb": "COPPER", "name": "Miedź (Futures)", "cat": "Surowce", "cur": "USD", "stooq": "hg.f", "yahoo": "HG=F"},
     # Forex / Krypto
     {"symbol": "EURPLN", "xtb": "EURPLN", "name": "EUR / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "eurpln", "yahoo": "EURPLN=X"},
     {"symbol": "USDPLN", "xtb": "USDPLN", "name": "USD / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "usdpln", "yahoo": "USDPLN=X"},
@@ -179,10 +189,14 @@ def parse_rfc_date(date_str: str) -> int:
         return int(time.time() * 1000)
 
 
+POS_WORD_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in POS_WORDS) + r")\b")
+NEG_WORD_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in NEG_WORDS) + r")\b")
+
+
 def score_sentiment(text: str) -> tuple[str, float]:
     lower = (text or "").lower()
-    pos = sum(1 for w in POS_WORDS if w in lower)
-    neg = sum(1 for w in NEG_WORDS if w in lower)
+    pos = len(set(POS_WORD_RE.findall(lower)))
+    neg = len(set(NEG_WORD_RE.findall(lower)))
     raw = (pos - neg) / (pos + neg + 2.0)
     raw = max(-1.0, min(1.0, raw))
     if raw >= 0.16:
@@ -260,7 +274,7 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
         examples = []
         for a in articles:
             txt = f"{a.get('title', '')} {a.get('summary', '')}".lower()
-            if any(kw in txt for kw in keywords):
+            if any(re.search(rf"\b{re.escape(kw)}\b" if len(kw) <= 4 else rf"\b{re.escape(kw)}", txt) for kw in keywords):
                 hits += 1
                 if len(examples) < 2:
                     examples.append(a.get("title", "")[:90])
@@ -271,7 +285,7 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
 
     catalysts = sum(
         1 for a in articles
-        if any(kw in f"{a.get('title', '')} {a.get('summary', '')}".lower() for kw in CATALYST_WORDS)
+        if any(re.search(rf"\b{re.escape(kw)}\b" if len(kw) <= 4 else rf"\b{re.escape(kw)}", f"{a.get('title', '')} {a.get('summary', '')}".lower()) for kw in CATALYST_WORDS)
     )
 
     neg_ratio = neg / len(articles)
@@ -938,6 +952,7 @@ YAHOO_RANGE_MAP = {
     "d": ("6mo", "1d", False, 180),
     "1y": ("1y", "1d", False, 260),
     "2y": ("2y", "1wk", False, 150),
+    "2yd": ("2y", "1d", False, 500),
     "w": ("2y", "1wk", False, 150),
     "5y": ("5y", "1mo", False, 120),
     "m": ("5y", "1mo", False, 120),
@@ -981,7 +996,7 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180) -
         })
     if len(candles) < 5:
         raise ValueError("Za mało świec z Yahoo Finance.")
-    eff_limit = max(20, min(500, max(limit, default_lim) if interval.lower() in ("max", "1y", "1mo", "5d") else limit))
+    eff_limit = max(20, min(520, max(limit, default_lim) if interval.lower() in ("max", "1y", "2yd", "1mo", "5d") else limit))
     candles = candles[-eff_limit:]
     indicators = compute_indicators(candles)
     return {
@@ -1048,7 +1063,7 @@ def fetch_yahoo_search(query: str, limit: int = 10) -> list[dict]:
             continue
         name = str(q.get("shortname") or q.get("longname") or sym)
         exch = str(q.get("exchDisp") or q.get("exchange") or "")
-        cat = "GPW" if sym.endswith(".WA") else ("Forex / Krypto" if q.get("quoteType") in ("CURRENCY", "CRYPTOCURRENCY") else ("ETF / Surowce" if q.get("quoteType") in ("ETF", "FUTURE") else "USA"))
+        cat = "GPW" if sym.endswith(".WA") else ("Forex / Krypto" if q.get("quoteType") in ("CURRENCY", "CRYPTOCURRENCY") else ("ETF" if q.get("quoteType") == "ETF" else ("Surowce" if q.get("quoteType") == "FUTURE" else "USA")))
         cur = "PLN" if sym.endswith(".WA") else ("EUR" if sym.endswith((".DE", ".PA", ".AS")) else "USD")
         stooq = sym.replace(".WA", "").lower() if sym.endswith(".WA") else (f"{sym.lower()}.us" if "." not in sym and q.get("quoteType") == "EQUITY" else sym.lower())
         out.append({
@@ -1628,6 +1643,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             return
 
         if parsed.path == "/api/mega/saved-ops":
+            if self.client_address[0] not in ("127.0.0.1", "::1"):
+                self._send_json(403, {"error": "Zapisane operacje dostępne wyłącznie lokalnie z tego komputera."})
+                return
             ops = load_saved_ops()
             self._send_json(200, {"operations": ops, "count": len(ops)})
             return

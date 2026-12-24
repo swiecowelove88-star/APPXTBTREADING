@@ -47,58 +47,148 @@ class MarketDataRepository(
 ) {
     fun baseCatalog(watchedSymbols: Set<String>): List<MarketInstrument> = listOf(
         MarketInstrument(
+            symbol = "XTB.PL", xtbSymbol = "XTB.PL", name = "XTB S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "xtb", yahooSymbol = "XTB.WA",
+            lastPrice = 69.80, previousClose = 68.80, changePercent = 1.45,
+            isWatched = "XTB.PL" in watchedSymbols
+        ),
+        MarketInstrument(
             symbol = "NVDA", xtbSymbol = "NVDA.US", name = "NVIDIA Corp.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nvda.us",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nvda.us", yahooSymbol = "NVDA",
             lastPrice = 138.40, previousClose = 134.90, changePercent = 2.59,
             isWatched = "NVDA" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "AAPL", xtbSymbol = "AAPL.US", name = "Apple Inc.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "aapl.us",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "aapl.us", yahooSymbol = "AAPL",
             lastPrice = 248.15, previousClose = 246.40, changePercent = 0.71,
             isWatched = "AAPL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "MSFT", xtbSymbol = "MSFT.US", name = "Microsoft Corp.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "msft.us",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "msft.us", yahooSymbol = "MSFT",
             lastPrice = 442.80, previousClose = 439.10, changePercent = 0.84,
             isWatched = "MSFT" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "TSLA", xtbSymbol = "TSLA.US", name = "Tesla Inc.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsla.us",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsla.us", yahooSymbol = "TSLA",
             lastPrice = 398.20, previousClose = 411.50, changePercent = -3.23,
             isWatched = "TSLA" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "CDR.PL", xtbSymbol = "CDR.PL", name = "CD PROJEKT S.A.",
-            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "cdr",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "cdr", yahooSymbol = "CDR.WA",
             lastPrice = 189.60, previousClose = 184.20, changePercent = 2.93,
             isWatched = "CDR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKO.PL", xtbSymbol = "PKO.PL", name = "PKO Bank Polski",
-            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pko",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pko", yahooSymbol = "PKO.WA",
             lastPrice = 64.18, previousClose = 63.70, changePercent = 0.75,
             isWatched = "PKO.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKN.PL", xtbSymbol = "PKN.PL", name = "ORLEN S.A.",
-            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pkn",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pkn", yahooSymbol = "PKN.WA",
             lastPrice = 51.45, previousClose = 52.30, changePercent = -1.63,
             isWatched = "PKN.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "CSPX.UK", xtbSymbol = "CSPX.UK", name = "iShares Core S&P 500 UCITS ETF",
-            categoryName = MarketCategory.ETF_COMMODITIES.name, currency = "USD", stooqCode = "cspx.uk",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "cspx.uk", yahooSymbol = "CSPX.L",
             lastPrice = 612.30, previousClose = 609.40, changePercent = 0.48,
             isWatched = "CSPX.UK" in watchedSymbols
         ),
         MarketInstrument(
-            symbol = "GLD", xtbSymbol = "GOLD", name = "Złoto (SPDR Gold Trust ETF)",
-            categoryName = MarketCategory.ETF_COMMODITIES.name, currency = "USD", stooqCode = "gld.us",
-            lastPrice = 247.90, previousClose = 245.55, changePercent = 0.96,
+            symbol = "VUAA.DE", xtbSymbol = "VUAA.DE", name = "Vanguard S&P 500 UCITS ETF (Acc)",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vuaa.de", yahooSymbol = "VUAA.DE",
+            lastPrice = 108.40, previousClose = 107.84, changePercent = 0.52,
+            isWatched = "VUAA.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SXR8.DE", xtbSymbol = "SXR8.DE", name = "iShares Core S&P 500 UCITS ETF (EUR)",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxr8.de", yahooSymbol = "SXR8.DE",
+            lastPrice = 604.20, previousClose = 601.25, changePercent = 0.49,
+            isWatched = "SXR8.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EUNL.DE", xtbSymbol = "EUNL.DE", name = "iShares Core MSCI World UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "eunl.de", yahooSymbol = "EUNL.DE",
+            lastPrice = 106.80, previousClose = 106.40, changePercent = 0.38,
+            isWatched = "EUNL.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VWCE.DE", xtbSymbol = "VWCE.DE", name = "Vanguard FTSE All-World UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vwce.de", yahooSymbol = "VWCE.DE",
+            lastPrice = 134.90, previousClose = 134.35, changePercent = 0.41,
+            isWatched = "VWCE.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SXRV.DE", xtbSymbol = "SXRV.DE", name = "iShares Nasdaq 100 UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxrv.de", yahooSymbol = "SXRV.DE",
+            lastPrice = 1182.00, previousClose = 1171.90, changePercent = 0.86,
+            isWatched = "SXRV.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "IS3N.DE", xtbSymbol = "IS3N.DE", name = "iShares Core MSCI EM IMI UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "is3n.de", yahooSymbol = "IS3N.DE",
+            lastPrice = 34.15, previousClose = 34.05, changePercent = 0.29,
+            isWatched = "IS3N.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EXSA.DE", xtbSymbol = "EXSA.DE", name = "iShares STOXX Europe 600 UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "exsa.de", yahooSymbol = "EXSA.DE",
+            lastPrice = 52.80, previousClose = 52.68, changePercent = 0.22,
+            isWatched = "EXSA.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "4GLD.DE", xtbSymbol = "4GLD.DE", name = "Xetra-Gold ETC (Złoto fizyczne)",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "4gld.de", yahooSymbol = "4GLD.DE",
+            lastPrice = 82.40, previousClose = 81.90, changePercent = 0.61,
+            isWatched = "4GLD.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ETFBW20TR.PL", xtbSymbol = "ETFBW20TR.PL", name = "Beta ETF WIG20TR (GPW)",
+            categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbw20tr", yahooSymbol = "ETFBW20TR.WA",
+            lastPrice = 52.10, previousClose = 51.87, changePercent = 0.44,
+            isWatched = "ETFBW20TR.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ETFBM40TR.PL", xtbSymbol = "ETFBM40TR.PL", name = "Beta ETF mWIG40TR (GPW)",
+            categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbm40tr", yahooSymbol = "ETFBM40TR.WA",
+            lastPrice = 78.60, previousClose = 78.32, changePercent = 0.35,
+            isWatched = "ETFBM40TR.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ETFBSPXPL.PL", xtbSymbol = "ETFBSPXPL.PL", name = "Beta ETF S&P 500 PLN-Hedged (GPW)",
+            categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbspxpl", yahooSymbol = "ETFBSPXPL.WA",
+            lastPrice = 41.20, previousClose = 41.01, changePercent = 0.47,
+            isWatched = "ETFBSPXPL.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GLD", xtbSymbol = "GOLD", name = "Złoto (XAUUSD / Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "xauusd", yahooSymbol = "GC=F",
+            lastPrice = 2635.00, previousClose = 2618.00, changePercent = 0.65,
             isWatched = "GLD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "OIL", xtbSymbol = "OIL.WTI", name = "Ropa WTI (Crude Oil)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "cl.f", yahooSymbol = "CL=F",
+            lastPrice = 70.10, previousClose = 70.42, changePercent = -0.45,
+            isWatched = "OIL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EURPLN", xtbSymbol = "EURPLN", name = "EUR / PLN (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "eurpln", yahooSymbol = "EURPLN=X",
+            lastPrice = 4.265, previousClose = 4.260, changePercent = 0.12,
+            isWatched = "EURPLN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BTC", xtbSymbol = "BITCOIN", name = "Bitcoin (BTC / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "btc.v", yahooSymbol = "BTC-USD",
+            lastPrice = 96400.00, previousClose = 94580.00, changePercent = 1.92,
+            isWatched = "BTC" in watchedSymbols
         )
     )
 
@@ -113,11 +203,13 @@ class MarketDataRepository(
             val fetched = runCatching {
                 when {
                     instrument.category == MarketCategory.GPW && useStooqForGpw && instrument.stooqCode != null ->
-                        fetchStooqQuote(instrument)
-                    finnhubKey.isNotBlank() && instrument.category != MarketCategory.GPW && !instrument.symbol.endsWith(".UK") ->
-                        fetchFinnhubQuote(instrument, finnhubKey)
-                    twelveDataKey.isNotBlank() && instrument.category != MarketCategory.GPW ->
-                        fetchTwelveDataQuote(instrument, twelveDataKey)
+                        fetchStooqQuote(instrument) ?: fetchYahooQuote(instrument)
+                    finnhubKey.isNotBlank() && instrument.category == MarketCategory.US ->
+                        fetchFinnhubQuote(instrument, finnhubKey) ?: fetchYahooQuote(instrument)
+                    twelveDataKey.isNotBlank() && instrument.category == MarketCategory.US ->
+                        fetchTwelveDataQuote(instrument, twelveDataKey) ?: fetchYahooQuote(instrument)
+                    !instrument.yahooSymbol.isNullOrBlank() ->
+                        fetchYahooQuote(instrument) ?: if (useStooqForGpw && instrument.stooqCode != null) fetchStooqQuote(instrument) else null
                     useStooqForGpw && instrument.stooqCode != null ->
                         fetchStooqQuote(instrument)
                     else -> null
@@ -129,6 +221,46 @@ class MarketDataRepository(
             fetched ?: instrument
         }
         updated to warning
+    }
+
+    private fun fetchYahooQuote(instrument: MarketInstrument): MarketInstrument? {
+        val ySym = instrument.yahooSymbol?.takeIf { it.isNotBlank() } ?: return null
+        val enc = URLEncoder.encode(ySym, "UTF-8")
+        val req = Request.Builder()
+            .url("https://query1.finance.yahoo.com/v8/finance/chart/$enc?range=5d&interval=1d")
+            .header("User-Agent", "Mozilla/5.0 XTBAnalizatorAndroid/3.1")
+            .get()
+            .build()
+        httpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            val root = json.parseToJsonElement(resp.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject ?: return null
+            val chart = root["chart"] as? kotlinx.serialization.json.JsonObject ?: return null
+            val resArr = chart["result"] as? kotlinx.serialization.json.JsonArray ?: return null
+            val r0 = resArr.firstOrNull() as? kotlinx.serialization.json.JsonObject ?: return null
+            val meta = r0["meta"] as? kotlinx.serialization.json.JsonObject ?: return null
+            val price = (meta["regularMarketPrice"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return null
+            val closesRaw = (((r0["indicators"] as? kotlinx.serialization.json.JsonObject)
+                ?.get("quote") as? kotlinx.serialization.json.JsonArray)
+                ?.firstOrNull() as? kotlinx.serialization.json.JsonObject)
+                ?.get("close") as? kotlinx.serialization.json.JsonArray
+            val validCloses = closesRaw?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() }.orEmpty()
+            var prev = (meta["previousClose"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+            if (prev == null && validCloses.size >= 2) {
+                val lastC = validCloses.last()
+                prev = if (kotlin.math.abs(price - lastC) / maxOf(lastC, 1e-9) < 0.0005) validCloses[validCloses.size - 2] else lastC
+            }
+            if (prev == null) {
+                prev = (meta["chartPreviousClose"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: price
+            }
+            val pct = if (prev > 0.0) ((price - prev) / prev) * 100.0 else 0.0
+            return instrument.copy(
+                lastPrice = price.round2(),
+                previousClose = prev.round2(),
+                changePercent = pct.round2(),
+                dataSource = DataSourceBadge.YAHOO_LIVE.name,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+        }
     }
 
     private fun fetchFinnhubQuote(instrument: MarketInstrument, apiKey: String): MarketInstrument? {
@@ -384,6 +516,7 @@ class MarketDataRepository(
                 "1mo" -> Triple("1mo", "1h", true)
                 "3mo" -> Triple("3mo", "1d", false)
                 "1y" -> Triple("1y", "1d", false)
+                "2yd" -> Triple("2y", "1d", false)
                 "2y", "w" -> Triple("2y", "1wk", false)
                 "5y", "m" -> Triple("5y", "1mo", false)
                 "max" -> Triple("max", "1mo", false)
@@ -420,7 +553,7 @@ class MarketDataRepository(
                     val dStr = if (isIntraday) zdt.toLocalDateTime().toString().replace('T', ' ').take(16) else zdt.toLocalDate().toString()
                     out.add(Candle(dStr, o, h, l, c))
                 }
-                out.takeLast(limit.coerceIn(20, 480))
+                out.takeLast(limit.coerceIn(20, 520))
             }
         }.getOrDefault(emptyList())
 

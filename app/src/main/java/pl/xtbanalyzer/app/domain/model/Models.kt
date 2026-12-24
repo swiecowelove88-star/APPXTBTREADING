@@ -7,7 +7,10 @@ enum class MarketCategory(val label: String) {
     WATCHED("Obserwowane"),
     US("USA"),
     GPW("GPW"),
-    ETF_COMMODITIES("ETF / Surowce")
+    EUROPE("Europa / Indeksy"),
+    ETF("ETF"),
+    COMMODITIES("Surowce"),
+    FOREX_CRYPTO("Forex / Krypto")
 }
 
 enum class RiskLevel(val label: String) {
@@ -30,6 +33,7 @@ enum class RecommendationStance(val label: String) {
 
 enum class DataSourceBadge(val label: String) {
     FINNHUB_LIVE("Finnhub"),
+    YAHOO_LIVE("Yahoo"),
     STOOQ_EOD("Stooq"),
     DEMO("Dane poglądowe")
 }
@@ -42,6 +46,7 @@ data class MarketInstrument(
     val categoryName: String,
     val currency: String,
     val stooqCode: String? = null,
+    val yahooSymbol: String? = null,
     val lastPrice: Double,
     val previousClose: Double,
     val changePercent: Double,
@@ -50,7 +55,10 @@ data class MarketInstrument(
     val isWatched: Boolean = false
 ) {
     val category: MarketCategory
-        get() = runCatching { MarketCategory.valueOf(categoryName) }.getOrDefault(MarketCategory.US)
+        get() = when (categoryName) {
+            "ETF_COMMODITIES" -> MarketCategory.ETF
+            else -> runCatching { MarketCategory.valueOf(categoryName) }.getOrDefault(MarketCategory.US)
+        }
 
     val sourceBadge: DataSourceBadge
         get() = runCatching { DataSourceBadge.valueOf(dataSource) }.getOrDefault(DataSourceBadge.DEMO)

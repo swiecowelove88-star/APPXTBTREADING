@@ -238,7 +238,10 @@ class NewsRepository(
         val cats = riskMap.mapNotNull { (name, kws) ->
             val matched = articles.filter { a ->
                 val txt = "${a.title} ${a.summary}".lowercase(Locale.ROOT)
-                kws.any { it in txt }
+                kws.any { kw ->
+                    val pat = if (kw.length <= 4) "\\b${Regex.escape(kw)}\\b" else "\\b${Regex.escape(kw)}"
+                    Regex(pat).containsMatchIn(txt)
+                }
             }
             if (matched.isEmpty()) null else {
                 totalHits += matched.size
@@ -247,7 +250,10 @@ class NewsRepository(
         }.sortedByDescending { it.hits }
         val catalysts = articles.count { a ->
             val txt = "${a.title} ${a.summary}".lowercase(Locale.ROOT)
-            catalystsWords.any { it in txt }
+            catalystsWords.any { kw ->
+                val pat = if (kw.length <= 4) "\\b${Regex.escape(kw)}\\b" else "\\b${Regex.escape(kw)}"
+                Regex(pat).containsMatchIn(txt)
+            }
         }
         val n = articles.size.coerceAtLeast(1).toDouble()
         val rawScore = 45.0 + ((neg - pos) / n) * 35.0 + minOf(26.0, totalHits * 3.5) - minOf(14.0, catalysts * 1.5)
@@ -436,8 +442,8 @@ class NewsRepository(
             "obniża", "recesja", "wojna", "cła", "bessa", "crash", "drop", "loss", "downgrade",
             "bearish", "miss", "warning", "lawsuit", "selloff", "weak", "cut", "plunge", "tariff"
         )
-        val pos = positiveWords.count { it in lower }
-        val neg = negativeWords.count { it in lower }
+        val pos = positiveWords.count { w -> Regex("\\b${Regex.escape(w)}\\b").containsMatchIn(lower) }
+        val neg = negativeWords.count { w -> Regex("\\b${Regex.escape(w)}\\b").containsMatchIn(lower) }
         val raw = (pos - neg).toDouble() / (pos + neg + 2.0)
         val clamped = raw.coerceIn(-1.0, 1.0)
         val type = when {

@@ -1329,7 +1329,7 @@ TP3: 2660</textarea></div>
     <div class="field"><label>Nazwa</label><input class="input" id="newName" placeholder="np. Intel Corp." /></div>
     <div class="field"><label>Kod Stooq (np. intc.us, lpp, gbppln)</label><input class="input" id="newStooq" placeholder="np. intc.us" /></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div class="field"><label>Kategoria</label><select class="input" id="newCat"><option>USA</option><option>GPW</option><option>ETF / Surowce</option><option>Forex / Krypto</option></select></div>
+      <div class="field"><label>Kategoria</label><select class="input" id="newCat"><option>USA</option><option>GPW</option><option>Europa / Indeksy</option><option>ETF</option><option>Surowce</option><option>Forex / Krypto</option></select></div>
       <div class="field"><label>Waluta</label><input class="input" id="newCur" value="USD" /></div>
     </div>
     <button class="btn" id="btnConfirmAdd">Dodaj i pobierz kurs</button>
@@ -1644,19 +1644,32 @@ const DEFAULT_CATALOG = [
   { symbol: "META", xtb: "META.US", name: "Meta Platforms Inc.", cat: "USA", cur: "USD", stooq: "meta.us", yahoo: "META", price: 612.00, chg: 1.15 },
   { symbol: "AMD", xtb: "AMD.US", name: "Advanced Micro Devices", cat: "USA", cur: "USD", stooq: "amd.us", yahoo: "AMD", price: 128.90, chg: -1.10 },
   { symbol: "PLTR", xtb: "PLTR.US", name: "Palantir Technologies", cat: "USA", cur: "USD", stooq: "pltr.us", yahoo: "PLTR", price: 76.50, chg: 3.12 },
-  { symbol: "CSPX.UK", xtb: "CSPX.UK", name: "iShares Core S&P 500 UCITS ETF", cat: "ETF / Surowce", cur: "USD", stooq: "cspx.uk", yahoo: "CSPX.L", price: 612.30, chg: 0.48 },
-  { symbol: "GLD", xtb: "GOLD", name: "Złoto (XAUUSD)", cat: "ETF / Surowce", cur: "USD", stooq: "xauusd", yahoo: "GC=F", price: 2635.00, chg: 0.65 },
-  { symbol: "OIL", xtb: "OIL.WTI", name: "Ropa WTI", cat: "ETF / Surowce", cur: "USD", stooq: "cl.f", yahoo: "CL=F", price: 70.10, chg: -0.45 },
+  { symbol: "CSPX.UK", xtb: "CSPX.UK", name: "iShares Core S&P 500 UCITS ETF", cat: "ETF", cur: "USD", stooq: "cspx.uk", yahoo: "CSPX.L", price: 612.30, chg: 0.48 },
+  { symbol: "VUAA.DE", xtb: "VUAA.DE", name: "Vanguard S&P 500 UCITS ETF (Acc)", cat: "ETF", cur: "EUR", stooq: "vuaa.de", yahoo: "VUAA.DE", price: 108.40, chg: 0.52 },
+  { symbol: "SXR8.DE", xtb: "SXR8.DE", name: "iShares Core S&P 500 UCITS ETF (EUR)", cat: "ETF", cur: "EUR", stooq: "sxr8.de", yahoo: "SXR8.DE", price: 604.20, chg: 0.49 },
+  { symbol: "EUNL.DE", xtb: "EUNL.DE", name: "iShares Core MSCI World UCITS ETF", cat: "ETF", cur: "EUR", stooq: "eunl.de", yahoo: "EUNL.DE", price: 106.80, chg: 0.38 },
+  { symbol: "VWCE.DE", xtb: "VWCE.DE", name: "Vanguard FTSE All-World UCITS ETF", cat: "ETF", cur: "EUR", stooq: "vwce.de", yahoo: "VWCE.DE", price: 134.90, chg: 0.41 },
+  { symbol: "SXRV.DE", xtb: "SXRV.DE", name: "iShares Nasdaq 100 UCITS ETF", cat: "ETF", cur: "EUR", stooq: "sxrv.de", yahoo: "SXRV.DE", price: 1182.00, chg: 0.86 },
+  { symbol: "IS3N.DE", xtb: "IS3N.DE", name: "iShares Core MSCI EM IMI UCITS ETF", cat: "ETF", cur: "EUR", stooq: "is3n.de", yahoo: "IS3N.DE", price: 34.15, chg: 0.29 },
+  { symbol: "EXSA.DE", xtb: "EXSA.DE", name: "iShares STOXX Europe 600 UCITS ETF", cat: "ETF", cur: "EUR", stooq: "exsa.de", yahoo: "EXSA.DE", price: 52.80, chg: 0.22 },
+  { symbol: "4GLD.DE", xtb: "4GLD.DE", name: "Xetra-Gold ETC (Złoto fizyczne)", cat: "ETF", cur: "EUR", stooq: "4gld.de", yahoo: "4GLD.DE", price: 82.40, chg: 0.61 },
+  { symbol: "ETFBW20TR.PL", xtb: "ETFBW20TR.PL", name: "Beta ETF WIG20TR (GPW)", cat: "ETF", cur: "PLN", stooq: "etfbw20tr", yahoo: "ETFBW20TR.WA", price: 52.10, chg: 0.44 },
+  { symbol: "ETFBM40TR.PL", xtb: "ETFBM40TR.PL", name: "Beta ETF mWIG40TR (GPW)", cat: "ETF", cur: "PLN", stooq: "etfbm40tr", yahoo: "ETFBM40TR.WA", price: 78.60, chg: 0.35 },
+  { symbol: "ETFBSPXPL.PL", xtb: "ETFBSPXPL.PL", name: "Beta ETF S&P 500 PLN-Hedged (GPW)", cat: "ETF", cur: "PLN", stooq: "etfbspxpl", yahoo: "ETFBSPXPL.WA", price: 41.20, chg: 0.47 },
+  { symbol: "GLD", xtb: "GOLD", name: "Złoto (XAUUSD)", cat: "Surowce", cur: "USD", stooq: "xauusd", yahoo: "GC=F", price: 2635.00, chg: 0.65 },
+  { symbol: "OIL", xtb: "OIL.WTI", name: "Ropa WTI", cat: "Surowce", cur: "USD", stooq: "cl.f", yahoo: "CL=F", price: 70.10, chg: -0.45 },
   { symbol: "EURPLN", xtb: "EURPLN", name: "EUR / PLN (Forex)", cat: "Forex / Krypto", cur: "PLN", stooq: "eurpln", yahoo: "EURPLN=X", price: 4.265, chg: 0.12 },
   { symbol: "EURUSD", xtb: "EURUSD", name: "EUR / USD (Forex)", cat: "Forex / Krypto", cur: "USD", stooq: "eurusd", yahoo: "EURUSD=X", price: 1.041, chg: -0.18 },
   { symbol: "BTC", xtb: "BITCOIN", name: "Bitcoin (BTC / USD)", cat: "Forex / Krypto", cur: "USD", stooq: "btc.v", yahoo: "BTC-USD", price: 96400.00, chg: 1.92 }
 ];
 
 const HOT_TOPICS = ["XTB wyniki", "WIG20", "NVIDIA AI", "Fed stopy procentowe", "Złoto XAUUSD", "EUR/PLN", "Bitcoin", "Tesla"];
-const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "Europa / Indeksy", "ETF / Surowce", "Forex / Krypto"];
+const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "Europa / Indeksy", "ETF", "Surowce", "Forex / Krypto"];
 const SENTS = ["Wszystkie", "Pozytywny", "Neutralny", "Negatywny"];
 
-const customSaved = JSON.parse(localStorage.getItem("xtb_custom_syms") || "[]");
+const customSaved = JSON.parse(localStorage.getItem("xtb_custom_syms") || "[]").map(it => (
+  it && it.cat === "ETF / Surowce" ? { ...it, cat: (it.symbol || "").includes("OIL") || (it.symbol || "").includes("GLD") || (it.symbol || "").includes("SLV") ? "Surowce" : "ETF" } : it
+));
 const state = {
   hasProxy: false,
   activeProvider: sessionStorage.getItem("xtb_active_ai") || "GROQ",
