@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+import socket
 import ssl
 import sys
 import threading
@@ -29,6 +30,31 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 HOST = "127.0.0.1"
 PORT = 8787
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(BASE_DIR)
+GITHUB_APK_URL = "https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk"
+
+
+def get_lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def find_apk_path() -> str | None:
+    candidates = [
+        os.path.join(BASE_DIR, "XTB-Analizator.apk"),
+        os.path.join(ROOT_DIR, "XTB-Analizator.apk"),
+        os.path.join(ROOT_DIR, "app", "build", "outputs", "apk", "debug", "app-debug.apk"),
+    ]
+    for p in candidates:
+        if os.path.isfile(p):
+            return p
+    return None
 
 SECRET_PATTERNS = [
     re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
@@ -521,7 +547,41 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True, "version": "2.1"})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "2.2"})
+            return
+
+        if parsed.path == "/api/apk-info":
+            apk = find_apk_path()
+            lan_ip = get_lan_ip()
+            self._send_json(200, {
+                "localAvailable": bool(apk),
+                "localSizeMb": round(os.path.getsize(apk) / (1024 * 1024), 2) if apk else 0,
+                "localUrl": f"http://{lan_ip}:{PORT}/XTB-Analizator.apk",
+                "githubUrl": GITHUB_APK_URL,
+                "lanIp": lan_ip,
+                "port": PORT,
+            })
+            return
+
+        if parsed.path.lower().endswith(".apk"):
+            apk = find_apk_path()
+            if not apk:
+                self._send_json(404, {"error": "Brak lokalnego pliku XTB-Analizator.apk. Uruchom build-apk.bat albo pobierz z GitHub Releases."})
+                return
+            size = os.path.getsize(apk)
+            self.send_response(200)
+            # KRYTYCZNA POPRAWKA dla Xiaomi/MIUI/Chrome — zapobiega zmianie nazwy .apk na .zip!
+            self.send_header("Content-Type", "application/vnd.android.package-archive")
+            self.send_header("Content-Disposition", 'attachment; filename="XTB-Analizator.apk"')
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with open(apk, "rb") as f:
+                while True:
+                    chunk = f.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
             return
 
         if parsed.path == "/api/catalog":
@@ -636,6 +696,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            self._send_json(403, {"error": "Proxy AI/e-mail dostępne wyłącznie lokalnie z tego komputera."})
+            return
         if self.path != "/api/proxy":
             self._send_json(404, {"error": "Nieznany endpoint."})
             return
@@ -674,10 +737,14 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer((HOST, PORT), XtbPcHandler)
-    url = f"http://{HOST}:{PORT}"
-    print(f"XTB Analizator PC PRO dziala pod adresem: {url}")
-    print("Jesli przegladarka nie otworzyla sie sama, wklej ten adres do Chrome/Edge.")
+    # Bindowanie do 0.0.0.0 pozwala pobierać .apk z telefonu przez Wi-Fi (QR).
+    # Endpoint /api/proxy (AI i e-mail) pozostaje zablokowany wyłącznie dla 127.0.0.1!
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), XtbPcHandler)
+    lan_ip = get_lan_ip()
+    url = f"http://127.0.0.1:{PORT}"
+    print(f"XTB Analizator PC PRO v2.2 dziala pod adresem: {url}")
+    print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
+    print("Jesli przegladarka nie otworzyla sie sama, wklej adres lokalny do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
     if "--open" in sys.argv:
         def _open():

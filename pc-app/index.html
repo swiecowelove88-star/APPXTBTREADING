@@ -282,6 +282,7 @@
     </nav>
 
     <div class="header-actions">
+      <button class="btn btn-outline btn-sm" id="btnQrApk">📱 APK (QR)</button>
       <button class="btn btn-outline btn-sm" id="btnTopEmail">E-mail</button>
       <button class="btn btn-sm" id="btnRefreshAll">Odśwież</button>
     </div>
@@ -555,6 +556,23 @@
     <button class="btn btn-outline btn-sm" id="emTogglePreview">Pokaż podgląd treści</button>
     <div class="preview-box" id="emPreview" style="display:none;"></div>
     <button class="btn" id="emSend">Wyślij raport</button>
+  </div>
+</div>
+
+<!-- MODAL: QR POBIERANIE APK -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal" style="text-align:center;">
+    <div class="modal-head"><h3>📱 Pobierz APK na telefon</h3><button class="close-btn" id="qrClose">&times;</button></div>
+    <p id="qrSourceNote" style="font-size:12px;color:var(--text-sec);">Ładowanie informacji o pliku APK...</p>
+    <div style="display:flex;justify-content:center;padding:8px;">
+      <img id="qrImg" alt="Kod QR do pobrania APK" style="width:210px;height:210px;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--border);" />
+    </div>
+    <div class="preview-box" id="qrUrlText" style="text-align:center;word-break:break-all;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" id="btnQrLocal">Tryb Wi-Fi (lokalny APK)</button>
+      <button class="btn btn-sm" id="btnQrGithub">Tryb Chmura (GitHub Release)</button>
+    </div>
+    <p style="font-size:11px;color:var(--text-muted);">Wskazówka dla Xiaomi/Redmi/Chrome: serwer wysyła nagłówek <code>application/vnd.android.package-archive</code>, aby plik nie zmienił nazwy na <code>.zip</code>.</p>
   </div>
 </div>
 
@@ -1324,6 +1342,23 @@ $("btnTestNotif").onclick = async () => {
   toast("Testowe powiadomienie (brak zgody na powiadomienia systemowe).");
 };
 
+$("btnQrApk").onclick = async () => {
+  $("qrModal").classList.add("open");
+  let info = { localAvailable: false, githubUrl: "https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk", localUrl: "" };
+  try { const r = await fetch("/api/apk-info", { cache: "no-store" }); if (r.ok) info = await r.json(); } catch (_) {}
+  const showQr = (url, note) => {
+    $("qrUrlText").textContent = url;
+    $("qrSourceNote").textContent = note;
+    $("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+  };
+  $("btnQrLocal").disabled = !info.localAvailable;
+  $("btnQrLocal").onclick = () => showQr(info.localUrl, `Lokalny APK przez Wi-Fi (${info.localSizeMb} MB). Telefon i PC muszą być w tej samej sieci Wi-Fi.`);
+  $("btnQrGithub").onclick = () => showQr(info.githubUrl, "Link chmurowy GitHub Releases (działa z dowolnego miejsca na świecie po zielonym buildzie).");
+  if (info.localAvailable) showQr(info.localUrl, `Znaleziono lokalny APK (${info.localSizeMb} MB)! Skieruj aparat telefonu na kod QR.`);
+  else showQr(info.githubUrl, "Brak lokalnego XTB-Analizator.apk (uruchom build-apk.bat). Poniżej QR do GitHub Releases:");
+};
+$("qrClose").onclick = () => $("qrModal").classList.remove("open");
+
 $("disclaimerBar").onclick = () => $("discModal").classList.add("open");
 $("discClose").onclick = $("discOk").onclick = () => $("discModal").classList.remove("open");
 $("pmClose").onclick = () => $("providerModal").classList.remove("open");
@@ -1339,8 +1374,8 @@ async function init() {
     const r = await fetch("/api/health", { cache: "no-store" });
     state.hasProxy = r.ok;
     const h = await r.json();
-    if (h.version !== "2.1") {
-      toast("Uwaga: działa stary server.py! Zamknij czarne okno i uruchom ponownie start-pc-app.bat.");
+    if (h.version !== "2.2") {
+      toast("Uwaga: działa stary server.py! Uruchom URUCHOM-WSZYSTKO.bat (Enter).");
     }
   } catch (_) { state.hasProxy = false; }
   renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal();
