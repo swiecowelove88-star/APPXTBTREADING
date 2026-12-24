@@ -372,121 +372,207 @@
     50% { box-shadow: 0 0 0 9px rgba(239,35,60,.28), 0 0 34px rgba(239,35,60,.65); }
   }
 
-  /* === MASKOTKA „BYK AI” — ŻYWY BYK (OBSYDIAN + CZERWIEŃ) === */
+  /* === MASKOTKA BORYSEK: ZYWY BYCZEK (OBSYDIAN + CZERWIEN) === */
   .mascot-dock {
-    position: fixed; right: 18px; bottom: 10px; z-index: 80;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
-    pointer-events: none;
+    position: fixed; left: calc(100vw - 156px); top: calc(100vh - 156px); z-index: 80;
+    width: 138px; height: 146px;
+    pointer-events: auto;
+    will-change: left, top;
   }
-  .mascot-dock > * { pointer-events: auto; }
   .mascot-tip {
-    max-width: 245px; background: var(--surface-2); border: 1px solid var(--red);
-    color: var(--text); font-size: 11.5px; line-height: 1.4;
-    padding: 8px 11px; border-radius: 12px 12px 2px 12px;
-    box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 14px rgba(217,28,43,.22);
-    cursor: pointer; opacity: 0; transform: translateY(8px) scale(.96);
-    transition: opacity .24s ease, transform .24s cubic-bezier(.22,1,.36,1);
-    display: none;
+    position: fixed; z-index: 81;
+    max-width: min(260px, calc(100vw - 24px));
+    background: var(--surface-2); border: 1px solid var(--red);
+    color: var(--text); font-size: 11.5px; line-height: 1.42;
+    padding: 8px 11px; border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.62), 0 0 14px rgba(217,28,43,.22);
+    cursor: pointer; opacity: 0; transform: translateY(6px) scale(.96);
+    transition: opacity .22s ease, transform .22s cubic-bezier(.22,1,.36,1);
+    display: none; pointer-events: auto;
   }
   .mascot-tip.show { display: block; opacity: 1; transform: translateY(0) scale(1); }
   .mascot-tip strong { color: var(--red-bright); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
 
-  /* Żywa maskotka Byk AI — uroczy styl maskotki w kolorach aplikacji (obsydian + czerwień) */
   .mascot-fab {
     width: 138px; height: 146px; padding: 0; margin: 0;
     border: none; background: transparent; box-shadow: none;
-    cursor: pointer; position: relative; outline: none;
+    cursor: grab; position: relative; outline: none;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    transition: transform .22s cubic-bezier(.22,1,.36,1);
+    transition: filter .2s ease;
     filter: drop-shadow(0 10px 16px rgba(0,0,0,.72));
+    touch-action: none; user-select: none;
   }
-  .mascot-fab:hover { transform: translateY(-5px) scale(1.05); }
-  .mascot-fab .bull-svg { width: 136px; height: 132px; display: block; overflow: visible; }
+  .mascot-fab:hover { filter: drop-shadow(0 12px 20px rgba(217,28,43,.32)); }
+  .mascot-fab.is-dragged { cursor: grabbing; }
+  .mascot-fab .bull-svg {
+    width: 136px; height: 132px; display: block; overflow: visible;
+    transform-origin: 74px 100px;
+    transition: transform .26s cubic-bezier(.22,1,.36,1);
+  }
   .mascot-mood {
     margin-top: -6px; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
     color: #fff; background: rgba(15,15,19,.92); border: 1px solid var(--red);
     border-radius: 99px; padding: 1.5px 9px; text-transform: uppercase;
     box-shadow: 0 2px 10px rgba(217,28,43,.45);
     transition: border-color .2s, color .2s;
+    white-space: nowrap;
   }
 
-  /* Niezależne animacje całej maskotki */
-  .chibi-shadow { transform-origin: 76px 134px; animation: shadowPulse 3s ease-in-out infinite; }
+  /* Niezalezne animacje ciala, konczyn i mimiki Boryska */
+  .chibi-flip { transform-origin: 74px 80px; transition: transform .26s cubic-bezier(.22,1,.36,1); }
+  .mascot-dock.face-left .chibi-flip { transform: scaleX(-1); }
+
+  .chibi-shadow { transform-origin: 74px 134px; animation: shadowPulse 3s ease-in-out infinite; transition: transform .22s ease, opacity .22s ease; }
   .chibi-body { transform-origin: 74px 106px; animation: bullBreathe 3s ease-in-out infinite; }
-  .chibi-head { transform-origin: 74px 72px; animation: chibiHeadIdle 4.8s ease-in-out infinite; }
+  .chibi-head { transform-origin: 74px 74px; animation: chibiHeadIdle 4.8s ease-in-out infinite; }
   .chibi-tuft { transform-origin: 74px 28px; animation: tuftBounce 3.2s ease-in-out infinite; }
   .chibi-ear-l { transform-origin: 48px 46px; animation: earTwitchL 5.8s ease-in-out infinite; }
   .chibi-ear-r { transform-origin: 100px 46px; animation: earTwitchR 6.5s ease-in-out infinite; }
-  .chibi-eye-l { transform-origin: 60px 56px; animation: bullBlink 4.3s infinite; }
-  .chibi-eye-r { transform-origin: 88px 56px; animation: bullBlink 4.3s infinite; }
+  .chibi-brow-l { transform-origin: 60px 44px; transition: transform .2s ease; }
+  .chibi-brow-r { transform-origin: 88px 44px; transition: transform .2s ease; }
+  .chibi-eye-l { transform-origin: 60px 56px; animation: bullBlink 4.3s infinite; transition: transform .18s ease; }
+  .chibi-eye-r { transform-origin: 88px 56px; animation: bullBlink 4.3s infinite; transition: transform .18s ease; }
+  .chibi-cheek-l, .chibi-cheek-r { transition: opacity .25s ease, transform .25s ease; }
   .chibi-tail { transform-origin: 54px 112px; animation: chibiTailWag 1.8s ease-in-out infinite; }
-  .chibi-arm-wave { transform-origin: 52px 88px; animation: armWave 3.2s ease-in-out infinite; }
-  .chibi-arm-hold { transform-origin: 96px 88px; animation: armHold 3.4s ease-in-out infinite; }
-  .chibi-leg-l { transform-origin: 64px 115px; }
-  .chibi-leg-r { transform-origin: 85px 115px; }
-  .chibi-holo { transform-origin: 118px 80px; animation: holoFloat 2.8s ease-in-out infinite; }
-  .chibi-mouth { transform-origin: 74px 72px; }
+  .chibi-arm-wave { transform-origin: 52px 88px; animation: armWave 3.2s ease-in-out infinite; transition: transform .2s ease; }
+  .chibi-arm-hold { transform-origin: 96px 88px; animation: armHold 3.4s ease-in-out infinite; transition: transform .2s ease; }
+  .chibi-leg-l { transform-origin: 64px 115px; transition: transform .18s ease; }
+  .chibi-leg-r { transform-origin: 85px 115px; transition: transform .18s ease; }
+  .chibi-holo { transform-origin: 120px 70px; animation: holoFloat 2.8s ease-in-out infinite; transition: transform .25s ease, filter .25s ease; }
+  .chibi-mouth-smile, .chibi-mouth-o, .chibi-mouth-think { transform-origin: 74px 72px; transition: opacity .15s ease; }
+  .chibi-mouth-o, .chibi-mouth-think { opacity: 0; }
   .chibi-bowtie { transform-origin: 74px 82px; animation: bowBounce 3s ease-in-out infinite; }
   .chibi-badge { animation: badgeGlow 2.6s ease-in-out infinite; }
   .chibi-spark-1 { animation: sparkRise 2.7s ease-in-out infinite; }
   .chibi-spark-2 { animation: sparkRise 3.3s ease-in-out 1.1s infinite; }
+  .chibi-fx-think, .chibi-fx-curious { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 
-  /* Reakcje na najechanie, przeciąganie, spacer i stany AI */
-  .mascot-fab { touch-action: none; user-select: none; }
-  .mascot-fab.is-dragged { cursor: grabbing; transition: none !important; }
+  /* Najechanie */
   .mascot-fab:hover .chibi-arm-wave { animation: armWaveFast .55s ease-in-out infinite; }
   .mascot-fab:hover .chibi-tail { animation-duration: .55s; }
-  .mascot-fab.state-drag .bull-svg { animation: bullLevitate .9s ease-in-out infinite; }
-  .mascot-fab.state-drag .chibi-shadow { transform: scale(.52) translateY(22px); opacity: .22 !important; animation: none; }
-  .mascot-fab.state-drag .chibi-leg-l { animation: legDangleL .42s ease-in-out infinite; }
-  .mascot-fab.state-drag .chibi-leg-r { animation: legDangleR .38s ease-in-out infinite; }
-  .mascot-fab.state-drag .chibi-arm-wave { animation: armWaveFast .3s ease-in-out infinite; }
-  .mascot-fab.state-drag .chibi-tail { animation-duration: .3s; }
-  .mascot-fab.state-drag .mascot-mood { border-color: #38bdf8; color: #7dd3fc; }
-  .mascot-fab.state-walk .bull-svg { animation: walkBob .42s ease-in-out infinite; }
-  .mascot-fab.state-walk .chibi-leg-l { animation: legWalkL .42s ease-in-out infinite; }
-  .mascot-fab.state-walk .chibi-leg-r { animation: legWalkR .42s ease-in-out infinite; }
-  .mascot-fab.state-walk .chibi-tail { animation-duration: .65s; }
-  .mascot-fab.state-walk .mascot-mood { border-color: #a78bfa; color: #c4b5fd; }
-  .mascot-fab.state-scan .chibi-head { animation: bullThinkHead 1.1s ease-in-out infinite; }
-  .mascot-fab.state-scan .chibi-holo { animation: holoThink .85s ease-in-out infinite; }
-  .mascot-fab.state-scan .mascot-mood { border-color: #22c55e; color: #4ade80; }
-  .mascot-fab.state-curious .chibi-head { transform: rotate(10deg) translateY(-2px); animation: curiousTilt 1.1s ease-in-out infinite; }
-  .mascot-fab.state-curious .chibi-holo { animation: holoThink .9s ease-in-out infinite; }
-  .mascot-fab.state-curious .chibi-arm-wave { animation: armWaveFast .95s ease-in-out infinite; }
-  .mascot-fab.state-curious .mascot-mood { border-color: #f59e0b; color: #fde68a; }
-  .mascot-fab.state-talk .chibi-head { animation: bullTalkHead .36s ease-in-out infinite; }
-  .mascot-fab.state-talk .chibi-mouth { animation: mouthTalk .24s ease-in-out infinite; }
-  .mascot-fab.state-talk .chibi-arm-wave { animation: armWaveFast .7s ease-in-out infinite; }
-  .mascot-fab.state-talk .mascot-mood { border-color: var(--red-bright); color: var(--red-bright); }
-  .mascot-fab.state-think .chibi-head { animation: bullThinkHead 1.5s ease-in-out infinite; }
-  .mascot-fab.state-think .chibi-holo { animation: holoThink 1s ease-in-out infinite; }
-  .mascot-fab.state-think .mascot-mood { border-color: #f59e0b; color: #fbbf24; }
-  .mascot-fab.state-happy { animation: bullHop .52s cubic-bezier(.22,1,.36,1) 2; }
-  .mascot-fab.state-happy .chibi-arm-wave { animation: armWaveFast .42s ease-in-out infinite; }
-  .mascot-fab.state-happy .chibi-tail { animation-duration: .35s; }
-  .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
-  .mascot-dock.face-left .bull-svg { transform: scaleX(-1); }
+  .mascot-fab:hover .chibi-cheek-l, .mascot-fab:hover .chibi-cheek-r { opacity: 1; }
 
-  @keyframes bullLevitate { 0%,100% { transform: translateY(-10px) rotate(-3deg); } 50% { transform: translateY(-18px) rotate(3deg); } }
-  @keyframes legDangleL { 0%,100% { transform: rotate(-20deg); } 50% { transform: rotate(24deg); } }
-  @keyframes legDangleR { 0%,100% { transform: rotate(22deg); } 50% { transform: rotate(-18deg); } }
-  @keyframes walkBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-  @keyframes legWalkL { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
-  @keyframes legWalkR { 0%,100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
-  @keyframes curiousTilt { 0%,100% { transform: rotate(9deg) translateY(-1px); } 50% { transform: rotate(14deg) translateY(-4px); } }
+  /* PRZECIAGANIE: lewitacja, machanie lapkami, zdziwiona mina, dyndanie nozkami */
+  .mascot-fab.state-drag .bull-svg { animation: bullLevitate .85s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-shadow { transform: scale(.5) translateY(22px); opacity: .2 !important; animation: none; }
+  .mascot-fab.state-drag .chibi-leg-l { animation: legDangleL .4s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-leg-r { animation: legDangleR .36s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-arm-wave { animation: armFlailL .28s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-arm-hold { animation: armFlailR .32s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-brow-l { transform: translateY(-4px) rotate(-14deg); }
+  .mascot-fab.state-drag .chibi-brow-r { transform: translateY(-4px) rotate(14deg); }
+  .mascot-fab.state-drag .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-drag .chibi-mouth-o { opacity: 1; animation: mouthO .45s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-tail { animation-duration: .26s; }
+  .mascot-fab.state-drag .mascot-mood { border-color: #38bdf8; color: #7dd3fc; }
+
+  /* CHODZENIE: pelny krok nozek, balans rak, pochylenie tulowia, ruch glowy i ogona */
+  .mascot-fab.state-walk .bull-svg { animation: walkBob .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-body { animation: walkLean .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-head { animation: walkHeadBob .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-leg-l { animation: legWalkL .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-leg-r { animation: legWalkR .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-arm-wave { animation: armWalkL .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-arm-hold { animation: armWalkR .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-shadow { animation: shadowWalk .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-tail { animation: chibiTailWag .52s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-ear-l { animation: earBounce .44s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-ear-r { animation: earBounce .44s ease-in-out .12s infinite; }
+  .mascot-fab.state-walk .mascot-mood { border-color: #a78bfa; color: #c4b5fd; }
+
+  /* MYSLENIE: lapka przy brodzie, asymetryczne brwi, kropki mysli, zamyślony pyszczek */
+  .mascot-fab.state-think .chibi-head { animation: bullThinkHead 1.6s ease-in-out infinite; }
+  .mascot-fab.state-think .chibi-arm-wave { animation: armThinkChin 1.8s ease-in-out infinite; }
+  .mascot-fab.state-think .chibi-brow-l { transform: translateY(1.5px) rotate(12deg); }
+  .mascot-fab.state-think .chibi-brow-r { transform: translateY(-3.5px) rotate(-10deg); }
+  .mascot-fab.state-think .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-think .chibi-mouth-think { opacity: 1; }
+  .mascot-fab.state-think .chibi-fx-think { opacity: 1; }
+  .mascot-fab.state-think .chibi-fx-think circle:nth-child(1) { animation: thinkDot 1.2s ease-in-out infinite; }
+  .mascot-fab.state-think .chibi-fx-think circle:nth-child(2) { animation: thinkDot 1.2s ease-in-out .2s infinite; }
+  .mascot-fab.state-think .chibi-fx-think circle:nth-child(3) { animation: thinkDot 1.2s ease-in-out .4s infinite; }
+  .mascot-fab.state-think .chibi-holo { animation: holoThink 1s ease-in-out infinite; }
+  .mascot-fab.state-think .chibi-tail { animation-duration: 2.8s; }
+  .mascot-fab.state-think .mascot-mood { border-color: #f59e0b; color: #fbbf24; }
+
+  /* CIEKAWOSC (najechanie na ?): przekrzywiona glowa, uniesiona brew, znak ?, usta w "o" */
+  .mascot-fab.state-curious .chibi-head { animation: curiousTilt 1.1s ease-in-out infinite; }
+  .mascot-fab.state-curious .chibi-brow-l { transform: translateY(-4px) rotate(-10deg); }
+  .mascot-fab.state-curious .chibi-brow-r { transform: translateY(1px) rotate(8deg); }
+  .mascot-fab.state-curious .chibi-arm-wave { animation: armCurious 1.2s ease-in-out infinite; }
+  .mascot-fab.state-curious .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-curious .chibi-mouth-o { opacity: 1; }
+  .mascot-fab.state-curious .chibi-fx-curious { opacity: 1; animation: curiousPop 1s ease-in-out infinite; }
+  .mascot-fab.state-curious .chibi-holo { animation: holoThink .9s ease-in-out infinite; }
+  .mascot-fab.state-curious .mascot-mood { border-color: #f59e0b; color: #fde68a; }
+
+  /* SKANOWANIE RYNKU: hologram blizej oczu, glowa wodzi lewo/prawo */
+  .mascot-fab.state-scan .chibi-head { animation: scanHead 1.6s ease-in-out infinite; }
+  .mascot-fab.state-scan .chibi-holo { animation: holoScan 1.1s ease-in-out infinite; }
+  .mascot-fab.state-scan .chibi-brow-l { transform: translateY(1px) rotate(7deg); }
+  .mascot-fab.state-scan .chibi-brow-r { transform: translateY(1px) rotate(-7deg); }
+  .mascot-fab.state-scan .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-scan .chibi-mouth-think { opacity: 1; }
+  .mascot-fab.state-scan .chibi-arm-hold { animation: armScan .9s ease-in-out infinite; }
+  .mascot-fab.state-scan .mascot-mood { border-color: #22c55e; color: #4ade80; }
+
+  /* ROZMOWA: gestykulacja obiema lapkami, ruch ust i brwi */
+  .mascot-fab.state-talk .chibi-head { animation: bullTalkHead .38s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-mouth-smile { animation: mouthTalk .24s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-arm-wave { animation: armWaveFast .65s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-arm-hold { animation: armTalkHold .72s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-brow-l, .mascot-fab.state-talk .chibi-brow-r { animation: browTalk .52s ease-in-out infinite; }
+  .mascot-fab.state-talk .mascot-mood { border-color: var(--red-bright); color: var(--red-bright); }
+
+  /* RADOSC: podskok, machanie rekami, szybki ogon, rumience */
+  .mascot-fab.state-happy { animation: bullHop .52s cubic-bezier(.22,1,.36,1) 2; }
+  .mascot-fab.state-happy .chibi-arm-wave { animation: armWaveFast .38s ease-in-out infinite; }
+  .mascot-fab.state-happy .chibi-arm-hold { animation: armTalkHold .42s ease-in-out infinite; }
+  .mascot-fab.state-happy .chibi-brow-l { transform: translateY(-2.5px) rotate(-6deg); }
+  .mascot-fab.state-happy .chibi-brow-r { transform: translateY(-2.5px) rotate(6deg); }
+  .mascot-fab.state-happy .chibi-tail { animation-duration: .32s; }
+  .mascot-fab.state-happy .chibi-cheek-l, .mascot-fab.state-happy .chibi-cheek-r { opacity: 1; transform: scale(1.15); }
+  .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
+
+  @keyframes bullLevitate { 0%,100% { transform: translateY(-10px) rotate(-4deg); } 50% { transform: translateY(-18px) rotate(4deg); } }
+  @keyframes legDangleL { 0%,100% { transform: rotate(-22deg); } 50% { transform: rotate(24deg); } }
+  @keyframes legDangleR { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(-20deg); } }
+  @keyframes armFlailL { 0%,100% { transform: rotate(-42deg); } 50% { transform: rotate(-6deg); } }
+  @keyframes armFlailR { 0%,100% { transform: rotate(-24deg); } 50% { transform: rotate(16deg); } }
+
+  @keyframes walkBob { 0%,100% { transform: translateY(0) rotate(-2deg); } 25% { transform: translateY(-6px) rotate(1.5deg); } 50% { transform: translateY(0) rotate(2deg); } 75% { transform: translateY(-6px) rotate(-1.5deg); } }
+  @keyframes walkLean { 0%,100% { transform: rotate(-3deg) scaleY(.98); } 50% { transform: rotate(3deg) scaleY(1.03); } }
+  @keyframes walkHeadBob { 0%,100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-2.5px) rotate(-2deg); } }
+  @keyframes legWalkL { 0%,100% { transform: rotate(-24deg) translateY(-1px); } 50% { transform: rotate(24deg) translateY(2px); } }
+  @keyframes legWalkR { 0%,100% { transform: rotate(24deg) translateY(2px); } 50% { transform: rotate(-24deg) translateY(-1px); } }
+  @keyframes armWalkL { 0%,100% { transform: rotate(22deg); } 50% { transform: rotate(-24deg); } }
+  @keyframes armWalkR { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(16deg); } }
+  @keyframes shadowWalk { 0%,100% { transform: scaleX(.95); opacity: .55; } 25%,75% { transform: scaleX(.76); opacity: .38; } }
+  @keyframes earBounce { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-8deg); } }
+
+  @keyframes armThinkChin { 0%,100% { transform: rotate(34deg) translate(8px, -10px); } 50% { transform: rotate(40deg) translate(9px, -12px); } }
+  @keyframes armCurious { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(-28deg); } }
+  @keyframes armTalkHold { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+  @keyframes armScan { 0%,100% { transform: rotate(-6deg) translate(-2px, -3px); } 50% { transform: rotate(-14deg) translate(-4px, -5px); } }
+  @keyframes scanHead { 0%,100% { transform: rotate(-5deg) translateX(-2px); } 50% { transform: rotate(6deg) translateX(2px); } }
+  @keyframes holoScan { 0%,100% { transform: translate(-8px, -3px) scale(1.06); filter: brightness(1.18); } 50% { transform: translate(-11px, -6px) scale(1.12); filter: brightness(1.4); } }
+  @keyframes browTalk { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  @keyframes curiousTilt { 0%,100% { transform: rotate(10deg) translateY(-1px); } 50% { transform: rotate(15deg) translateY(-4px); } }
+  @keyframes curiousPop { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.12); } }
+  @keyframes thinkDot { 0%,100% { opacity: .28; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+  @keyframes mouthO { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
 
   @keyframes shadowPulse { 0%,100% { transform: scaleX(1); opacity:.58; } 50% { transform: scaleX(.92); opacity:.42; } }
   @keyframes bullBreathe { 0%,100% { transform: scale(1,1) translateY(0); } 50% { transform: scale(1.028,1.032) translateY(-1.5px); } }
   @keyframes chibiHeadIdle { 0%,100% { transform: rotate(0deg) translateY(0); } 28% { transform: rotate(-3deg) translateY(-1px); } 65% { transform: rotate(3deg) translateY(1px); } }
   @keyframes tuftBounce { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(6deg) translateY(-1px); } }
-  @keyframes bullTalkHead { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-2.5px); } }
-  @keyframes mouthTalk { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.32); } }
-  @keyframes bullThinkHead { 0%,100% { transform: rotate(7deg) translateY(1px); } 50% { transform: rotate(-4deg) translateY(-1px); } }
-  @keyframes bullHop { 0%,100% { transform: translateY(0); } 42% { transform: translateY(-15px) rotate(-3deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
+  @keyframes bullTalkHead { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-3.5deg) translateY(-2.5px); } }
+  @keyframes mouthTalk { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.36); } }
+  @keyframes bullThinkHead { 0%,100% { transform: rotate(8deg) translateY(1px); } 50% { transform: rotate(3deg) translateY(-2px); } }
+  @keyframes bullHop { 0%,100% { transform: translateY(0); } 42% { transform: translateY(-16px) rotate(-3deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
   @keyframes chibiTailWag { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(22deg); } }
   @keyframes armWave { 0%,55%,100% { transform: rotate(0deg); } 65% { transform: rotate(-22deg); } 75% { transform: rotate(6deg); } 85% { transform: rotate(-18deg); } }
-  @keyframes armWaveFast { 0%,100% { transform: rotate(-26deg); } 50% { transform: rotate(10deg); } }
+  @keyframes armWaveFast { 0%,100% { transform: rotate(-28deg); } 50% { transform: rotate(12deg); } }
   @keyframes armHold { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-3.5deg) translateY(-1px); } }
   @keyframes holoFloat { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4.5px) rotate(2deg); } }
   @keyframes holoThink { 0%,100% { transform: translateY(0) scale(1); filter: brightness(1); } 50% { transform: translateY(-5px) scale(1.06); filter: brightness(1.35); } }
@@ -498,14 +584,15 @@
   @keyframes sparkRise { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-20px); } }
 
   .mascot-panel {
-    width: 375px; max-width: calc(100vw - 28px); height: 465px; max-height: 66vh;
+    position: fixed; z-index: 82;
+    width: 375px; max-width: calc(100vw - 24px); height: 465px; max-height: calc(100vh - 24px);
     background: var(--surface); border: 1px solid var(--red);
     border-radius: 14px; display: none; flex-direction: column; overflow: hidden;
     box-shadow: 0 18px 46px rgba(0,0,0,.78), 0 0 28px rgba(217,28,43,.24);
     transform-origin: bottom right;
   }
   .mascot-panel.open { display: flex; animation: panelPop .22s cubic-bezier(.22,1,.36,1); }
-  @keyframes panelPop { from { opacity: 0; transform: translateY(14px) scale(.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes panelPop { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
   .mascot-head {
     display: flex; align-items: center; gap: 10px; padding: 10px 12px;
     background: linear-gradient(90deg, #1b0b0f, #0f0f13);
@@ -1188,7 +1275,8 @@ TP3: 2660</textarea></div>
         <input type="checkbox" id="cfgBullRoam" />
       </div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-outline btn-sm" type="button" id="btnBullResetPos">Wróć Boryska do prawego dolnego rogu</button>
+        <button class="btn btn-sm" type="button" id="btnBullWalkNow">Niech się przejdzie teraz</button>
+        <button class="btn btn-outline btn-sm" type="button" id="btnBullResetPos">Wróć Boryska spacerem do rogu</button>
       </div>
     </div>
   </section>
@@ -1317,49 +1405,49 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
 
 <div class="toast" id="toast"></div>
 
-<!-- MASKOTKA BORYSEK + CHAT POMOCY -->
+<!-- MASKOTKA BORYSEK: niezalezne okna (nie przesuwaja i nie ucinaja sie poza ekranem) -->
+<div class="mascot-panel" id="mascotPanel" aria-label="Czat z maskotką Borysek">
+  <div class="mascot-head">
+    <div class="mascot-avatar-sm">
+      <svg viewBox="0 0 64 64" width="100%" height="100%">
+        <path d="M16 25 Q10 13 21 13 Q19 20 25 24 Z" fill="#e5e2ea"/>
+        <path d="M48 25 Q54 13 43 13 Q45 20 39 24 Z" fill="#e5e2ea"/>
+        <ellipse cx="14" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
+        <ellipse cx="50" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
+        <ellipse cx="32" cy="34" rx="18" ry="15" fill="#231e26" stroke="#d91c2b" stroke-width="1.8"/>
+        <ellipse cx="25" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
+        <circle cx="24" cy="30.8" r="1.4" fill="#fff"/>
+        <ellipse cx="39" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
+        <circle cx="38" cy="30.8" r="1.4" fill="#fff"/>
+        <ellipse cx="32" cy="40" rx="8.5" ry="5.5" fill="#463a44"/>
+        <circle cx="28.5" cy="39.5" r="1.2" fill="#181216"/>
+        <circle cx="35.5" cy="39.5" r="1.2" fill="#181216"/>
+        <path d="M24 51 L32 54 L24 57 Z M40 51 L32 54 L40 57 Z" fill="#ef233c"/>
+        <circle cx="32" cy="54" r="2.6" fill="#b91c28"/>
+      </svg>
+    </div>
+    <div class="mascot-head-title">
+      <strong>Borysek · Twój Byczek AI</strong>
+      <span id="mascotStatus">Gotowy · kliknij ? przy dowolnej funkcji</span>
+    </div>
+    <button class="close-btn" id="mascotClear" title="Wyczyść czat" style="font-size:13px;padding:2px 6px;">Wyczyść</button>
+    <button class="close-btn" id="mascotClose" title="Zamknij czat">&times;</button>
+  </div>
+  <div class="mascot-msgs" id="mascotMsgs"></div>
+  <div class="mascot-chips" id="mascotChips"></div>
+  <div class="mascot-input-row">
+    <input class="input" id="mascotInput" autocomplete="off" placeholder="Zapytaj Boryska o wskaźnik, wykres lub moduł..." style="flex:1;padding:7px 9px;font-size:12px;" />
+    <button class="btn btn-sm" id="mascotSend">Wyślij</button>
+  </div>
+</div>
+
+<div class="mascot-tip" id="mascotTip">
+  <strong>Borysek</strong>
+  <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku, a podświetlę go i wytłumaczę!</span>
+</div>
+
 <div class="mascot-dock" id="mascotDock">
-  <div class="mascot-panel" id="mascotPanel" aria-label="Czat z maskotką Borysek">
-    <div class="mascot-head">
-      <div class="mascot-avatar-sm">
-        <svg viewBox="0 0 64 64" width="100%" height="100%">
-          <path d="M16 25 Q10 13 21 13 Q19 20 25 24 Z" fill="#e5e2ea"/>
-          <path d="M48 25 Q54 13 43 13 Q45 20 39 24 Z" fill="#e5e2ea"/>
-          <ellipse cx="14" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
-          <ellipse cx="50" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
-          <ellipse cx="32" cy="34" rx="18" ry="15" fill="#231e26" stroke="#d91c2b" stroke-width="1.8"/>
-          <ellipse cx="25" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
-          <circle cx="24" cy="30.8" r="1.4" fill="#fff"/>
-          <ellipse cx="39" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
-          <circle cx="38" cy="30.8" r="1.4" fill="#fff"/>
-          <ellipse cx="32" cy="40" rx="8.5" ry="5.5" fill="#463a44"/>
-          <circle cx="28.5" cy="39.5" r="1.2" fill="#181216"/>
-          <circle cx="35.5" cy="39.5" r="1.2" fill="#181216"/>
-          <path d="M24 51 L32 54 L24 57 Z M40 51 L32 54 L40 57 Z" fill="#ef233c"/>
-          <circle cx="32" cy="54" r="2.6" fill="#b91c28"/>
-        </svg>
-      </div>
-      <div class="mascot-head-title">
-        <strong>Borysek · Twój Byczek AI</strong>
-        <span id="mascotStatus">Gotowy · kliknij ? przy dowolnej funkcji</span>
-      </div>
-      <button class="close-btn" id="mascotClear" title="Wyczyść czat" style="font-size:13px;padding:2px 6px;">Wyczyść</button>
-      <button class="close-btn" id="mascotClose" title="Zamknij czat">&times;</button>
-    </div>
-    <div class="mascot-msgs" id="mascotMsgs"></div>
-    <div class="mascot-chips" id="mascotChips"></div>
-    <div class="mascot-input-row">
-      <input class="input" id="mascotInput" autocomplete="off" placeholder="Zapytaj Boryska o wskaźnik, wykres lub moduł..." style="flex:1;padding:7px 9px;font-size:12px;" />
-      <button class="btn btn-sm" id="mascotSend">Wyślij</button>
-    </div>
-  </div>
-
-  <div class="mascot-tip" id="mascotTip">
-    <strong>Borysek</strong>
-    <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku, a podświetlę go i wytłumaczę!</span>
-  </div>
-
-  <button type="button" class="mascot-fab" id="mascotFab" title="Kliknij Boryska, żeby otworzyć czat!">
+  <button type="button" class="mascot-fab" id="mascotFab" title="Kliknij Boryska, żeby otworzyć czat, albo złap i przenieś!">
     <svg class="bull-svg" viewBox="0 0 156 142" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="cbFur" cx="45%" cy="32%" r="72%">
@@ -1393,118 +1481,133 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
       <!-- Cień na ziemi -->
       <ellipse class="chibi-shadow" cx="74" cy="134" rx="34" ry="6.5" fill="#000"/>
 
-      <!-- Machający uroczy ogonek -->
-      <g class="chibi-tail">
-        <path d="M53 111 Q34 108 32 95" fill="none" stroke="#221d26" stroke-width="5" stroke-linecap="round"/>
-        <path d="M32 97 Q23 89 31 82 Q38 89 36 96 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
+      <!-- Warstwa obracana w kierunku spaceru (bez teleportacji) -->
+      <g class="chibi-flip">
+        <!-- Machający ogonek -->
+        <g class="chibi-tail">
+          <path d="M53 111 Q34 108 32 95" fill="none" stroke="#221d26" stroke-width="5" stroke-linecap="round"/>
+          <path d="M32 97 Q23 89 31 82 Q38 89 36 96 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
+        </g>
+
+        <!-- Brzuszek i łapki -->
+        <g class="chibi-body">
+          <!-- Prawa łapka (machanie, myślenie przy brodzie, balans w spacerze) -->
+          <g class="chibi-arm-wave">
+            <path d="M52 88 Q36 82 28 70 Q24 62 32 61 Q38 61 42 68 Q49 76 58 83 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+            <ellipse cx="30" cy="65" rx="7" ry="6" fill="#2e2630" stroke="#ef233c" stroke-width="1.1"/>
+            <path d="M26 60 Q28 57 30 61 M31 59 Q33 56 35 61" stroke="#e5e3ec" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- Nóżki z kopytkami -->
+          <g class="chibi-leg-l">
+            <rect x="57" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+            <path d="M57 126 Q64 123 71 126 L70 132 Q64 134 58 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+          </g>
+          <g class="chibi-leg-r">
+            <rect x="78" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+            <path d="M78 126 Q85 123 92 126 L91 132 Q85 134 79 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+          </g>
+
+          <!-- Brzuszek -->
+          <ellipse cx="74" cy="102" rx="26" ry="23" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.6"/>
+          <ellipse cx="74" cy="105" rx="16.5" ry="15.5" fill="url(#cbBelly)"/>
+
+          <!-- Lewa łapka trzymająca hologram -->
+          <g class="chibi-arm-hold">
+            <path d="M95 88 Q108 92 112 86 Q116 90 110 98 Q102 103 92 98 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+          </g>
+
+          <!-- Czerwona muszka -->
+          <g class="chibi-bowtie">
+            <path d="M74 82 L58 75 Q56 82 58 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
+            <path d="M74 82 L90 75 Q92 82 90 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
+            <rect x="69.5" y="77.5" width="9" height="9" rx="3" fill="#ff384a" stroke="#7f1d1d" stroke-width="1"/>
+          </g>
+
+          <!-- Zawieszka z wykresem -->
+          <line x1="74" y1="86" x2="74" y2="93" stroke="#d91c2b" stroke-width="1.8"/>
+          <g class="chibi-badge">
+            <rect x="64" y="92" width="20" height="17" rx="5" fill="#111118" stroke="#d91c2b" stroke-width="1.7"/>
+            <path d="M68 103 L72 99 L75 101.5 L80 96" fill="none" stroke="#22c55e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M77.5 96 L80.5 95.8 L80.2 98.8" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- Holograficzny ekran z wykresem -->
+        <g class="chibi-holo">
+          <rect x="106" y="54" width="38" height="32" rx="6" fill="url(#cbHolo)" stroke="#ef233c" stroke-width="1.5"/>
+          <rect x="112" y="74" width="4" height="8" rx="1" fill="#ef233c" opacity=".85"/>
+          <rect x="119" y="70" width="4" height="12" rx="1" fill="#22c55e"/>
+          <rect x="126" y="66" width="4" height="16" rx="1" fill="#22c55e"/>
+          <rect x="133" y="62" width="4" height="20" rx="1" fill="#4ade80"/>
+          <path d="M111 75 L120 69 L126 70 L137 59" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+          <path d="M133 59 L138 58.5 L137.5 63.5" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Głowa z bogatą mimiką -->
+        <g class="chibi-head">
+          <path d="M51 39 Q38 22 50 14 Q48 25 58 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
+          <path d="M97 39 Q110 22 98 14 Q100 25 90 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
+          <g class="chibi-ear-l">
+            <ellipse cx="42" cy="46" rx="12" ry="6.5" transform="rotate(-14 42 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+            <ellipse cx="42" cy="46" rx="7" ry="3.2" transform="rotate(-14 42 46)" fill="#5c202c"/>
+          </g>
+          <g class="chibi-ear-r">
+            <ellipse cx="106" cy="46" rx="12" ry="6.5" transform="rotate(14 106 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+            <ellipse cx="106" cy="46" rx="7" ry="3.2" transform="rotate(14 106 46)" fill="#5c202c"/>
+          </g>
+
+          <ellipse cx="74" cy="55" rx="31" ry="26" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.8"/>
+          <path class="chibi-tuft" d="M64 31 Q68 20 75 26 Q81 19 84 31 Q79 29 74 35 Q69 29 64 31 Z" fill="#3a2f3c" stroke="#ef233c" stroke-width="1"/>
+
+          <!-- Animowane brwi (mimika) -->
+          <path class="chibi-brow-l" d="M52 46 Q60 41.5 67 45" fill="none" stroke="#e5e3ec" stroke-width="2.1" stroke-linecap="round"/>
+          <path class="chibi-brow-r" d="M96 46 Q88 41.5 81 45" fill="none" stroke="#e5e3ec" stroke-width="2.1" stroke-linecap="round"/>
+
+          <!-- Oczy śledzące kursor i mrugające -->
+          <g class="chibi-eye-l">
+            <ellipse cx="60" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
+            <circle id="bullPupilL" cx="60" cy="55.5" r="4.6" fill="#2c1620"/>
+            <circle cx="57.8" cy="52.6" r="2.2" fill="#fff"/>
+            <circle cx="62.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
+          </g>
+          <g class="chibi-eye-r">
+            <ellipse cx="88" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
+            <circle id="bullPupilR" cx="88" cy="55.5" r="4.6" fill="#2c1620"/>
+            <circle cx="85.8" cy="52.6" r="2.2" fill="#fff"/>
+            <circle cx="90.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
+          </g>
+
+          <!-- Rumieńce -->
+          <ellipse class="chibi-cheek-l" cx="50" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.45)" opacity=".75"/>
+          <ellipse class="chibi-cheek-r" cx="98" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.45)" opacity=".75"/>
+
+          <!-- Pyszczek i 3 miny ust: uśmiech, "o" (ciekawy/lot), zamyślony -->
+          <ellipse cx="74" cy="66" rx="14.5" ry="9" fill="url(#cbBelly)" stroke="#d91c2b" stroke-width="1.2"/>
+          <ellipse cx="68.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
+          <ellipse cx="79.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
+          <g class="chibi-mouth-smile">
+            <path d="M66.5 70 Q74 79 81.5 70 Q74 72 66.5 70 Z" fill="#8b101b"/>
+            <ellipse cx="74" cy="73.2" rx="4.2" ry="2.1" fill="#ff5c72"/>
+          </g>
+          <g class="chibi-mouth-o">
+            <ellipse cx="74" cy="72" rx="3.4" ry="4" fill="#6b0f18" stroke="#ef233c" stroke-width=".9"/>
+          </g>
+          <g class="chibi-mouth-think">
+            <path d="M68 72.5 Q74 70.5 80 72" fill="none" stroke="#181116" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </g>
       </g>
 
-      <!-- Stojący brzuszek i łapki -->
-      <g class="chibi-body">
-        <!-- Machająca prawa łapka -->
-        <g class="chibi-arm-wave">
-          <path d="M52 88 Q36 82 28 70 Q24 62 32 61 Q38 61 42 68 Q49 76 58 83 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
-          <ellipse cx="30" cy="65" rx="7" ry="6" fill="#2e2630" stroke="#ef233c" stroke-width="1.1"/>
-          <path d="M26 60 Q28 57 30 61 M31 59 Q33 56 35 61" stroke="#e5e3ec" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-        </g>
-
-        <!-- Nóżki z uroczymi kopytkami (dyndają w locie i chodzą przy spacerze!) -->
-        <g class="chibi-leg-l">
-          <rect x="57" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
-          <path d="M57 126 Q64 123 71 126 L70 132 Q64 134 58 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
-        </g>
-        <g class="chibi-leg-r">
-          <rect x="78" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
-          <path d="M78 126 Q85 123 92 126 L91 132 Q85 134 79 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
-        </g>
-
-        <!-- Mięciutki brzuszek -->
-        <ellipse cx="74" cy="102" rx="26" ry="23" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.6"/>
-        <ellipse cx="74" cy="105" rx="16.5" ry="15.5" fill="url(#cbBelly)"/>
-
-        <!-- Lewa łapka trzymająca hologram -->
-        <g class="chibi-arm-hold">
-          <path d="M95 88 Q108 92 112 86 Q116 90 110 98 Q102 103 92 98 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
-        </g>
-
-        <!-- Czerwona muszka -->
-        <g class="chibi-bowtie">
-          <path d="M74 82 L58 75 Q56 82 58 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
-          <path d="M74 82 L90 75 Q92 82 90 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
-          <rect x="69.5" y="77.5" width="9" height="9" rx="3" fill="#ff384a" stroke="#7f1d1d" stroke-width="1"/>
-        </g>
-
-        <!-- Zawieszka z wykresem i zieloną strzałką -->
-        <line x1="74" y1="86" x2="74" y2="93" stroke="#d91c2b" stroke-width="1.8"/>
-        <g class="chibi-badge">
-          <rect x="64" y="92" width="20" height="17" rx="5" fill="#111118" stroke="#d91c2b" stroke-width="1.7"/>
-          <path d="M68 103 L72 99 L75 101.5 L80 96" fill="none" stroke="#22c55e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M77.5 96 L80.5 95.8 L80.2 98.8" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
+      <!-- Efekty nad głową (kropki myślenia i pytajnik ciekawości) -->
+      <g class="chibi-fx-think">
+        <circle cx="98" cy="20" r="3" fill="#f59e0b"/>
+        <circle cx="107" cy="14" r="4" fill="#fbbf24"/>
+        <circle cx="118" cy="8" r="5" fill="#fde68a"/>
       </g>
-
-      <!-- Pływający holograficzny ekran z wykresem wzrostowym -->
-      <g class="chibi-holo">
-        <rect x="106" y="54" width="38" height="32" rx="6" fill="url(#cbHolo)" stroke="#ef233c" stroke-width="1.5"/>
-        <rect x="112" y="74" width="4" height="8" rx="1" fill="#ef233c" opacity=".85"/>
-        <rect x="119" y="70" width="4" height="12" rx="1" fill="#22c55e"/>
-        <rect x="126" y="66" width="4" height="16" rx="1" fill="#22c55e"/>
-        <rect x="133" y="62" width="4" height="20" rx="1" fill="#4ade80"/>
-        <path d="M111 75 L120 69 L126 70 L137 59" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
-        <path d="M133 59 L138 58.5 L137.5 63.5" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>
-      </g>
-
-      <!-- Duża urocza głowa -->
-      <g class="chibi-head">
-        <!-- Zaokrąglone bezpieczne różki -->
-        <path d="M51 39 Q38 22 50 14 Q48 25 58 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
-        <path d="M97 39 Q110 22 98 14 Q100 25 90 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
-        <!-- Uszka z różowo-czerwonym wnętrzem -->
-        <g class="chibi-ear-l">
-          <ellipse cx="42" cy="46" rx="12" ry="6.5" transform="rotate(-14 42 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
-          <ellipse cx="42" cy="46" rx="7" ry="3.2" transform="rotate(-14 42 46)" fill="#5c202c"/>
-        </g>
-        <g class="chibi-ear-r">
-          <ellipse cx="106" cy="46" rx="12" ry="6.5" transform="rotate(14 106 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
-          <ellipse cx="106" cy="46" rx="7" ry="3.2" transform="rotate(14 106 46)" fill="#5c202c"/>
-        </g>
-
-        <!-- Kształt głowy misia-byczka -->
-        <ellipse cx="74" cy="55" rx="31" ry="26" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.8"/>
-
-        <!-- Zabawna grzywka -->
-        <path class="chibi-tuft" d="M64 31 Q68 20 75 26 Q81 19 84 31 Q79 29 74 35 Q69 29 64 31 Z" fill="#3a2f3c" stroke="#ef233c" stroke-width="1"/>
-
-        <!-- Brwi -->
-        <path d="M53 46 Q60 42 66 45" fill="none" stroke="#e5e3ec" stroke-width="2" stroke-linecap="round"/>
-        <path d="M95 46 Q88 42 82 45" fill="none" stroke="#e5e3ec" stroke-width="2" stroke-linecap="round"/>
-
-        <!-- Duże wesołe oczy (śledzą kursor i mrugają!) -->
-        <g class="chibi-eye-l">
-          <ellipse cx="60" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
-          <circle id="bullPupilL" cx="60" cy="55.5" r="4.6" fill="#2c1620"/>
-          <circle cx="57.8" cy="52.6" r="2.2" fill="#fff"/>
-          <circle cx="62.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
-        </g>
-        <g class="chibi-eye-r">
-          <ellipse cx="88" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
-          <circle id="bullPupilR" cx="88" cy="55.5" r="4.6" fill="#2c1620"/>
-          <circle cx="85.8" cy="52.6" r="2.2" fill="#fff"/>
-          <circle cx="90.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
-        </g>
-
-        <!-- Rumieńce -->
-        <ellipse cx="50" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.42)"/>
-        <ellipse cx="98" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.42)"/>
-
-        <!-- Pyszczek i wesoły uśmiech -->
-        <ellipse cx="74" cy="66" rx="14.5" ry="9" fill="url(#cbBelly)" stroke="#d91c2b" stroke-width="1.2"/>
-        <ellipse cx="68.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
-        <ellipse cx="79.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
-        <g class="chibi-mouth">
-          <path d="M66.5 70 Q74 79 81.5 70 Q74 72 66.5 70 Z" fill="#8b101b"/>
-          <ellipse cx="74" cy="73.2" rx="4.2" ry="2.1" fill="#ff5c72"/>
-        </g>
+      <g class="chibi-fx-curious">
+        <circle cx="108" cy="16" r="10" fill="#15151b" stroke="#f59e0b" stroke-width="1.8"/>
+        <text x="108" y="21" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" font-family="Segoe UI, sans-serif">?</text>
       </g>
     </svg>
     <span class="mascot-mood" id="mascotMood">Czuwa</span>
@@ -3753,19 +3856,36 @@ const MASCOT_TIPS = [
 let mascotHistory = [];
 let lastFocusedTopic = null;
 
+let mascotMoodNow = "";
+let pupilScanTimer = null;
 function setMascotState(mode, statusTxt) {
+  mascotMoodNow = mode || "";
   const fab = $("mascotFab");
   if (fab) {
     fab.classList.remove("state-talk", "state-think", "state-happy", "state-drag", "state-walk", "state-scan", "state-curious");
     if (mode) fab.classList.add("state-" + mode);
   }
-  const moodMap = { talk: "Rozmawia", think: "Analizuje...", happy: "Hossa!", drag: "Ojej, lecę!", walk: "Spaceruje", scan: "Skanuje rynek", curious: "Hmm...?" };
+  const moodMap = { talk: "Rozmawia", think: "Myśli...", happy: "Hossa!", drag: "Ojej, lecę!", walk: "Spaceruje", scan: "Skanuje rynek", curious: "Hmm...?" };
   if ($("mascotMood")) $("mascotMood").textContent = moodMap[mode] || "Czuwa";
   if (statusTxt && $("mascotStatus")) $("mascotStatus").textContent = statusTxt;
+  if (pupilScanTimer) { clearInterval(pupilScanTimer); pupilScanTimer = null; }
+  const pL = $("bullPupilL"), pR = $("bullPupilR");
+  if (mode === "think" && pL && pR) {
+    pL.setAttribute("cx", 61.2); pL.setAttribute("cy", 53.2);
+    pR.setAttribute("cx", 89.2); pR.setAttribute("cy", 53.2);
+  } else if (mode === "scan" && pL && pR) {
+    let dir = 1;
+    pupilScanTimer = setInterval(() => {
+      dir = -dir;
+      pL.setAttribute("cx", 60 + dir * 2.1); pL.setAttribute("cy", 55.5);
+      pR.setAttribute("cx", 88 + dir * 2.1); pR.setAttribute("cy", 55.5);
+    }, 360);
+  }
 }
 
-// Źrenice żywego Byka śledzą kursor użytkownika
+// Źrenice Boryska śledzą kursor (gdy nie myśli ani nie skanuje wykresu)
 document.addEventListener("mousemove", e => {
+  if (mascotMoodNow === "think" || mascotMoodNow === "scan") return;
   const fab = $("mascotFab"); if (!fab) return;
   const r = fab.getBoundingClientRect();
   const dx = e.clientX - (r.left + r.width * 0.48);
@@ -3778,6 +3898,69 @@ document.addEventListener("mousemove", e => {
   if (pL) { pL.setAttribute("cx", 60 + Number(ox)); pL.setAttribute("cy", 55.5 + Number(oy)); }
   if (pR) { pR.setAttribute("cx", 88 + Number(ox)); pR.setAttribute("cy", 55.5 + Number(oy)); }
 }, { passive: true });
+
+// Inteligentne pozycjonowanie okna czatu i dymka (zawsze w granicach ekranu!)
+function positionMascotPopups() {
+  const dock = $("mascotDock");
+  if (!dock) return;
+  const r = dock.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = 12, gap = 10;
+
+  const panel = $("mascotPanel");
+  if (panel && panel.classList.contains("open")) {
+    const pw = Math.min(375, vw - pad * 2);
+    const ph = Math.min(465, vh - pad * 2);
+    panel.style.width = pw + "px";
+    panel.style.height = ph + "px";
+
+    // Poziomo: otwórz po stronie, gdzie jest więcej miejsca względem Boryska
+    const spaceLeft = r.left - pad - gap;
+    const spaceRight = vw - r.right - pad - gap;
+    let pLeft;
+    if (spaceLeft >= pw) {
+      pLeft = r.left - pw - gap;
+    } else if (spaceRight >= pw) {
+      pLeft = r.right + gap;
+    } else if (r.left + r.width / 2 > vw / 2) {
+      pLeft = r.right - pw;
+    } else {
+      pLeft = r.left;
+    }
+    pLeft = Math.max(pad, Math.min(vw - pw - pad, pLeft));
+
+    // Pionowo: wyrównaj do dołu Boryska albo otwórz nad/pod nim bez wyjścia poza ekran
+    let pTop;
+    const spaceAbove = r.top - pad - gap;
+    const spaceBelow = vh - r.bottom - pad - gap;
+    if (spaceAbove >= ph && spaceLeft < pw && spaceRight < pw) {
+      pTop = r.top - ph - gap;
+    } else if (spaceBelow >= ph && spaceLeft < pw && spaceRight < pw) {
+      pTop = r.bottom + gap;
+    } else {
+      pTop = r.bottom - ph;
+    }
+    pTop = Math.max(pad, Math.min(vh - ph - pad, pTop));
+
+    panel.style.left = Math.round(pLeft) + "px";
+    panel.style.top = Math.round(pTop) + "px";
+    const ox = pLeft < r.left ? "right" : "left";
+    const oy = pTop < r.top ? "bottom" : "top";
+    panel.style.transformOrigin = `${oy} ${ox}`;
+  }
+
+  const tip = $("mascotTip");
+  if (tip && tip.classList.contains("show")) {
+    const tw = tip.offsetWidth || 240;
+    const th = tip.offsetHeight || 64;
+    let tLeft = (r.left + r.width / 2 > vw / 2) ? (r.right - tw) : r.left;
+    tLeft = Math.max(pad, Math.min(vw - tw - pad, tLeft));
+    let tTop = (r.top - th - gap >= pad) ? (r.top - th - gap) : (r.bottom + gap);
+    tTop = Math.max(pad, Math.min(vh - th - pad, tTop));
+    tip.style.left = Math.round(tLeft) + "px";
+    tip.style.top = Math.round(tTop) + "px";
+  }
+}
 
 function addMascotMsg(role, text, extraBtn = null) {
   const wrap = $("mascotMsgs"); if (!wrap) return null;
@@ -3799,10 +3982,11 @@ function addMascotMsg(role, text, extraBtn = null) {
 function openMascotPanel() {
   $("mascotPanel")?.classList.add("open");
   $("mascotTip")?.classList.remove("show");
+  positionMascotPopups();
   if (!$("mascotMsgs").children.length) {
     addMascotMsg("bot", "Cześć! Jestem Borysek, Twój Byczek AI w XTB Terminal.\nKliknij dowolny znak ? w aplikacji, żebym podświetlił element i wyjaśnił, co oznacza. Możesz też złapać mnie myszką i przenieść w dowolne miejsce!");
     setMascotState("happy", "Gotowy do pomocy");
-    setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1200);
+    setTimeout(() => { if (mascotMoodNow === "happy") setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 1200);
   }
   renderMascotChips();
 }
@@ -4004,35 +4188,45 @@ function attachKpiHelp() {
   });
 }
 
-// === PRZECIĄGANIE (LEWITACJA + DYNDANIE NÓŻKAMI) & SWOBODNY SPACER BYKA AI ===
+// === PRZECIĄGANIE (LEWITACJA + DYNDANIE NÓŻKAMI) & PŁYNNY SPACER BORYSKA (BEZ TELEPORTACJI) ===
 let isDraggingBull = false, dragMoved = false, dragOffX = 0, dragOffY = 0;
 let roamTimer = null, roamAnim = null;
 const bullDock = $("mascotDock");
 
+function homeBullPos() {
+  return {
+    l: Math.max(8, window.innerWidth - (bullDock?.offsetWidth || 138) - 18),
+    t: Math.max(8, window.innerHeight - (bullDock?.offsetHeight || 146) - 10)
+  };
+}
 function applyBullPos(leftPx, topPx) {
   if (!bullDock) return;
-  const maxL = Math.max(8, window.innerWidth - bullDock.offsetWidth - 8);
-  const maxT = Math.max(8, window.innerHeight - bullDock.offsetHeight - 8);
+  const dw = bullDock.offsetWidth || 138, dh = bullDock.offsetHeight || 146;
+  const maxL = Math.max(8, window.innerWidth - dw - 8);
+  const maxT = Math.max(8, window.innerHeight - dh - 8);
   const l = Math.max(8, Math.min(maxL, leftPx));
   const t = Math.max(8, Math.min(maxT, topPx));
   bullDock.style.right = "auto";
   bullDock.style.bottom = "auto";
-  bullDock.style.left = l + "px";
-  bullDock.style.top = t + "px";
-  bullDock.style.alignItems = l < window.innerWidth * 0.4 ? "flex-start" : "flex-end";
-  return { l, t };
+  bullDock.style.left = Math.round(l) + "px";
+  bullDock.style.top = Math.round(t) + "px";
+  positionMascotPopups();
+  return { l: Math.round(l), t: Math.round(t) };
 }
-function resetBullPos() {
+function clampBullInViewport() {
   if (!bullDock) return;
-  bullDock.style.left = ""; bullDock.style.top = ""; bullDock.style.right = "18px"; bullDock.style.bottom = "10px";
-  bullDock.style.alignItems = "flex-end";
-  bullDock.classList.remove("face-left");
-  localStorage.removeItem("xtb_bull_pos");
+  const r = bullDock.getBoundingClientRect();
+  applyBullPos(r.left, r.top);
 }
-const savedBullPos = JSON.parse(localStorage.getItem("xtb_bull_pos") || "null");
-if (savedBullPos && Number.isFinite(savedBullPos.l) && Number.isFinite(savedBullPos.t)) {
-  requestAnimationFrame(() => applyBullPos(savedBullPos.l, savedBullPos.t));
+function initBullPos() {
+  const saved = JSON.parse(localStorage.getItem("xtb_bull_pos") || "null");
+  if (saved && Number.isFinite(saved.l) && Number.isFinite(saved.t)) applyBullPos(saved.l, saved.t);
+  else {
+    const h = homeBullPos();
+    applyBullPos(h.l, h.t);
+  }
 }
+requestAnimationFrame(initBullPos);
 
 $("mascotFab").addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
@@ -4060,7 +4254,8 @@ const endBullDrag = () => {
   if (dragMoved) {
     setMascotState("happy", "Wylądowałem!");
     if (bullDock.dataset.lastPos) localStorage.setItem("xtb_bull_pos", bullDock.dataset.lastPos);
-    setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1000);
+    positionMascotPopups();
+    setTimeout(() => { if (mascotMoodNow === "happy") setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 1050);
   }
 };
 $("mascotFab").addEventListener("pointerup", endBullDrag);
@@ -4077,15 +4272,19 @@ function stopBullRoam() {
   if (roamTimer) { clearInterval(roamTimer); roamTimer = null; }
   if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
 }
-function walkBullTo(targetL, targetT) {
-  if (isDraggingBull || $("mascotPanel")?.classList.contains("open")) return;
+function walkBullTo(targetL, targetT, onDone = null) {
+  if (!bullDock || isDraggingBull || $("mascotPanel")?.classList.contains("open")) return;
+  if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
   const r = bullDock.getBoundingClientRect();
   const startL = r.left, startT = r.top;
-  const dx = targetL - startL, dy = targetT - startT;
+  const dw = bullDock.offsetWidth || 138, dh = bullDock.offsetHeight || 146;
+  const goalL = Math.max(8, Math.min(window.innerWidth - dw - 8, targetL));
+  const goalT = Math.max(8, Math.min(window.innerHeight - dh - 8, targetT));
+  const dx = goalL - startL, dy = goalT - startT;
   const dist = Math.hypot(dx, dy);
-  if (dist < 25) return;
-  bullDock.classList.toggle("face-left", dx > 0);
-  const dur = Math.min(5200, Math.max(1800, dist * 7));
+  if (dist < 18) { if (onDone) onDone(); return; }
+  bullDock.classList.toggle("face-left", dx < -4);
+  const dur = Math.min(5400, Math.max(1500, dist * 7.2));
   const t0 = performance.now();
   setMascotState("walk", "Spaceruję po ekranie...");
   const step = now => {
@@ -4097,27 +4296,37 @@ function walkBullTo(targetL, targetT) {
     else {
       roamAnim = null;
       bullDock.classList.remove("face-left");
+      const pos = { l: Math.round(goalL), t: Math.round(goalT) };
+      localStorage.setItem("xtb_bull_pos", JSON.stringify(pos));
+      if (onDone) { onDone(); return; }
       const sym = state.instruments[Math.floor(Math.random() * Math.min(12, state.instruments.length))]?.xtb || "rynek";
       setMascotState("scan", `Analizuję ${sym}...`);
       const tip = $("mascotTip"), txt = $("mascotTipText");
       if (tip && txt && !$("mascotPanel")?.classList.contains("open")) {
         txt.innerHTML = `Sprawdzam <b>${esc(sym)}</b>. Kliknij mnie lub <b>?</b>, żeby zobaczyć szczegóły!`;
         tip.classList.add("show");
+        positionMascotPopups();
         setTimeout(() => tip.classList.remove("show"), 3600);
       }
-      setTimeout(() => { if (!isDraggingBull && !roamAnim) setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 3400);
+      setTimeout(() => { if (!isDraggingBull && !roamAnim && mascotMoodNow === "scan") setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 3400);
     }
   };
   roamAnim = requestAnimationFrame(step);
 }
+function triggerRandomBullWalk() {
+  if (!$("cfgBullRoam")?.checked && roamTimer !== null) return;
+  const dw = bullDock.offsetWidth || 138, dh = bullDock.offsetHeight || 146;
+  const maxL = Math.max(40, window.innerWidth - dw - 24);
+  const maxT = Math.max(80, window.innerHeight - dh - 24);
+  walkBullTo(40 + Math.random() * (maxL - 40), 90 + Math.random() * (maxT - 90));
+}
 function startBullRoam() {
   stopBullRoam();
+  setTimeout(() => { if ($("cfgBullRoam")?.checked && !roamAnim && !isDraggingBull) triggerRandomBullWalk(); }, 1800);
   roamTimer = setInterval(() => {
-    if (!$("cfgBullRoam")?.checked || isDraggingBull || $("mascotPanel")?.classList.contains("open") || document.hidden) return;
-    const maxL = Math.max(40, window.innerWidth - bullDock.offsetWidth - 24);
-    const maxT = Math.max(80, window.innerHeight - bullDock.offsetHeight - 24);
-    walkBullTo(40 + Math.random() * (maxL - 40), 90 + Math.random() * (maxT - 90));
-  }, 11000);
+    if (!$("cfgBullRoam")?.checked || isDraggingBull || $("mascotPanel")?.classList.contains("open") || document.hidden || roamAnim) return;
+    triggerRandomBullWalk();
+  }, 10500);
 }
 const roamSaved = localStorage.getItem("xtb_bull_roam") === "1";
 if ($("cfgBullRoam")) {
@@ -4128,7 +4337,23 @@ if ($("cfgBullRoam")) {
     else { stopBullRoam(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Boryska."); }
   };
 }
-if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => { stopBullRoam(); resetBullPos(); if ($("cfgBullRoam")?.checked) startBullRoam(); toast("Borysek wrócił do rogu ekranu."); };
+if ($("btnBullWalkNow")) $("btnBullWalkNow").onclick = () => {
+  $("mascotPanel")?.classList.remove("open");
+  const dw = bullDock.offsetWidth || 138, dh = bullDock.offsetHeight || 146;
+  const maxL = Math.max(40, window.innerWidth - dw - 24);
+  const maxT = Math.max(80, window.innerHeight - dh - 24);
+  walkBullTo(40 + Math.random() * (maxL - 40), 90 + Math.random() * (maxT - 90));
+};
+if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => {
+  $("mascotPanel")?.classList.remove("open");
+  const h = homeBullPos();
+  walkBullTo(h.l, h.t, () => {
+    localStorage.removeItem("xtb_bull_pos");
+    setMascotState("happy", "Jestem w rogu!");
+    setTimeout(() => { if (mascotMoodNow === "happy") setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 1000);
+  });
+  toast("Borysek wraca spacerem do prawego dolnego rogu.");
+};
 if (roamSaved) startBullRoam();
 $("mascotClose").onclick = () => $("mascotPanel").classList.remove("open");
 $("mascotClear").onclick = () => { $("mascotMsgs").innerHTML = ""; mascotHistory = []; openMascotPanel(); };
@@ -4144,6 +4369,7 @@ function rotateMascotTip() {
   txt.innerHTML = MASCOT_TIPS[tipIdx % MASCOT_TIPS.length];
   tipIdx++;
   tip.classList.add("show");
+  positionMascotPopups();
   setTimeout(() => tip.classList.remove("show"), 6500);
 }
 setTimeout(rotateMascotTip, 3500);
@@ -4170,7 +4396,7 @@ $("disclaimerBar").onclick = () => $("discModal").classList.add("open");
 $("discClose").onclick = $("discOk").onclick = () => $("discModal").classList.remove("open");
 $("pmClose").onclick = () => $("providerModal").classList.remove("open");
 $("emClose").onclick = () => $("emailModal").classList.remove("open");
-window.addEventListener("resize", () => { if (state.taData) drawTaCharts(); if (lastBtResult) drawEquityCurve(lastBtResult); });
+window.addEventListener("resize", () => { if (state.taData) drawTaCharts(); if (lastBtResult) drawEquityCurve(lastBtResult); clampBullInViewport(); positionMascotPopups(); });
 
 async function init() {
   $("searchInput").value = "";
