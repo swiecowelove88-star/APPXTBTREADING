@@ -18,6 +18,7 @@ import pl.xtbanalyzer.app.data.storage.SecureSettingsStore
 import pl.xtbanalyzer.app.domain.model.AiProviderConfig
 import pl.xtbanalyzer.app.domain.model.AiProviderType
 import pl.xtbanalyzer.app.domain.model.AlertHistoryItem
+import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.model.AlertPreferences
 import pl.xtbanalyzer.app.domain.model.EmailDeliveryMode
 import pl.xtbanalyzer.app.domain.model.EmailSettings
@@ -35,6 +36,9 @@ import java.util.UUID
 data class MainUiState(
     val instruments: List<MarketInstrument> = emptyList(),
     val analyses: Map<String, InstrumentAnalysis> = emptyMap(),
+    val chartCandles: Map<String, List<Candle>> = emptyMap(),
+    val chartSources: Map<String, String> = emptyMap(),
+    val chartIntervals: Map<String, String> = emptyMap(),
     val analyzingSymbols: Set<String> = emptySet(),
     val news: List<NewsArticle> = emptyList(),
     val newsSearchQuery: String = "",
@@ -139,6 +143,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshAll() {
         refreshMarket()
         refreshNews()
+    }
+
+    fun loadChart(symbol: String, interval: String = "6mo", force: Boolean = false) {
+        val instrument = _uiState.value.instruments.firstOrNull { it.symbol == symbol } ?: return
+        if (!force && _uiState.value.chartIntervals[symbol] == interval && _uiState.value.chartCandles[symbol]?.isNotEmpty() == true) return
+        _uiState.update {
+            val changedRange = it.chartIntervals[symbol] != interval
+            it.copy(
+                chartIntervals = it.chartIntervals + (symbol to interval),
+                chartCandles = if (force || changedRange) it.chartCandles - symbol else it.chartCandles,
+                chartSources = if (force || changedRange) it.chartSources - symbol else it.chartSources
+            )
+        }
+        viewModelScope.launch {
+            val (candles, source) = marketRepo.fetchCandleHistory(
+                yahooSymbol = instrument.yahooSymbol ?: instrument.xtbSymbol,
+                stooqCode = instrument.stooqCode,
+                interval = interval,
+                limit = 120,
+                preferredSource = "auto"
+            )
+            _uiState.update { it.copy(chartCandles = it.chartCandles + (symbol to candles), chartSources = it.chartSources + (symbol to source), chartIntervals = it.chartIntervals + (symbol to interval)) }
+        }
     }
 
     fun refreshMarket() {

@@ -55,6 +55,7 @@ import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
 import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
 import pl.xtbanalyzer.app.ui.components.StatusPill
+import pl.xtbanalyzer.app.ui.MainUiState
 import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
 import pl.xtbanalyzer.app.ui.theme.XtbColors
 import java.time.LocalDate
@@ -101,11 +102,17 @@ private val SUITE_TICKERS = listOf(
 )
 
 @Composable
-fun MegaSuiteScreen() {
+fun MegaSuiteScreen(uiState: MainUiState) {
     var activeTab by remember { mutableStateOf(MegaTab.CHART) }
     var isRealMode by remember { mutableStateOf(false) }
     var showRealConfirm by remember { mutableStateOf(false) }
     val repo = remember { MarketDataRepository() }
+    val appTickers = remember(uiState.instruments) {
+        uiState.instruments.mapNotNull { instrument ->
+            val yahoo = instrument.yahooSymbol?.takeIf { it.isNotBlank() } ?: instrument.xtbSymbol.takeIf { it.isNotBlank() }
+            yahoo?.let { Triple(instrument.xtbSymbol, it, instrument.stooqCode.orEmpty()) }
+        }.ifEmpty { SUITE_TICKERS }
+    }
 
     if (showRealConfirm) {
         AlertDialog(
@@ -218,11 +225,11 @@ fun MegaSuiteScreen() {
 
         item {
             when (activeTab) {
-                MegaTab.CHART -> ChartModuleCard(repo)
-                MegaTab.SCANNER -> ScannerModuleCard(repo)
+                MegaTab.CHART -> ChartModuleCard(repo, appTickers)
+                MegaTab.SCANNER -> ScannerModuleCard(repo, appTickers)
                 MegaTab.SIGNALS -> SignalsModuleCard()
                 MegaTab.MACRO -> MacroModuleCard()
-                MegaTab.BACKTEST -> BacktestModuleCard(repo)
+                MegaTab.BACKTEST -> BacktestModuleCard(repo, appTickers)
                 MegaTab.REBALANCE -> RebalanceModuleCard()
                 MegaTab.BONDS -> BondsModuleCard()
                 MegaTab.CALC -> CalcAndJournalCard()
@@ -234,9 +241,10 @@ fun MegaSuiteScreen() {
 }
 
 @Composable
-private fun ChartModuleCard(repo: MarketDataRepository) {
+private fun ChartModuleCard(repo: MarketDataRepository, tickers: List<Triple<String, String, String>>) {
     val scope = rememberCoroutineScope()
-    var selectedIdx by remember { mutableStateOf(0) }
+    var selectedTicker by remember(tickers) { mutableStateOf(tickers.firstOrNull()?.first.orEmpty()) }
+    var tickerQuery by remember { mutableStateOf("") }
     var selectedRange by remember { mutableStateOf("6mo") }
     var selectedSource by remember { mutableStateOf("auto") }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
@@ -252,13 +260,15 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
     var zoomBars by remember { mutableStateOf(0) }
     val ranges = listOf("1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M", "6mo" to "6M", "1y" to "1R", "5y" to "5L", "max" to "MAX")
     val sources = listOf("auto" to "Auto", "yahoo" to "Yahoo", "stooq" to "Stooq", "binance" to "Binance", "kraken" to "Kraken", "coinbase" to "Coinbase", "coingecko" to "CoinGecko", "frankfurter" to "ECB FX")
+    val visibleTickers = tickers.filter { it.first.contains(tickerQuery, ignoreCase = true) }
 
     ModuleCard("Wykres świecowy i analiza techniczna", "Pełny wykres jak na PC: SMA, EMA, Bollinger, Fibonacci, S/R, formacje, RSI, MACD, Stochastic i ADX.") {
+        OutlinedTextField(value = tickerQuery, onValueChange = { tickerQuery = it }, singleLine = true, label = { Text("Znajdź dowolną spółkę z Rynku") }, modifier = Modifier.fillMaxWidth(), colors = redBlackTextFieldColors())
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            SUITE_TICKERS.forEachIndexed { idx, (label, _, _) ->
+            visibleTickers.forEach { (label, _, _) ->
                 FilterChip(
-                    selected = selectedIdx == idx,
-                    onClick = { selectedIdx = idx },
+                    selected = selectedTicker == label,
+                    onClick = { selectedTicker = label },
                     label = { Text(label) }
                 )
             }
@@ -283,7 +293,7 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
         }
         Button(
             onClick = {
-                val (label, ySym, sSym) = SUITE_TICKERS[selectedIdx]
+                val (label, ySym, sSym) = tickers.firstOrNull { it.first == selectedTicker } ?: tickers.first()
                 loading = true
                 status = "Pobieram świece $label ($selectedSource / $selectedRange)..."
                 scope.launch {
@@ -612,7 +622,7 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
 }
 
 @Composable
-private fun ScannerModuleCard(repo: MarketDataRepository) {
+private fun ScannerModuleCard(repo: MarketDataRepository, tickers: List<Triple<String, String, String>>) {
     val scope = rememberCoroutineScope()
     val holiday = remember { MegaTradingEngine.isMarketHoliday() }
     var out by remember { mutableStateOf("Kliknij Skanuj, aby sprawdzić RSI, SlowStoch i poziomy tygodniowe S/R.") }
@@ -625,7 +635,7 @@ private fun ScannerModuleCard(repo: MarketDataRepository) {
                 out = "Skanowanie 6 instrumentów..."
                 scope.launch {
                     val lines = mutableListOf<String>()
-                    SUITE_TICKERS.take(6).forEach { (label, ySym, sSym) ->
+                    tickers.take(6).forEach { (label, ySym, sSym) ->
                         val (candles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 70)
                         if (candles.size < 20) {
                             lines.add("[BRAK] $label ($src)")
@@ -715,20 +725,23 @@ private fun MacroModuleCard() {
 }
 
 @Composable
-private fun BacktestModuleCard(repo: MarketDataRepository) {
+private fun BacktestModuleCard(repo: MarketDataRepository, tickers: List<Triple<String, String, String>>) {
     val scope = rememberCoroutineScope()
-    var selectedTickerIdx by remember { mutableStateOf(0) }
+    var selectedTicker by remember(tickers) { mutableStateOf(tickers.firstOrNull()?.first.orEmpty()) }
+    var tickerQuery by remember { mutableStateOf("") }
     var strategy by remember { mutableStateOf("rsi_bb") }
     var curve by remember { mutableStateOf<List<Double>>(emptyList()) }
     var out by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
 
     val strategies = listOf("rsi_bb" to "RSI+BB", "rsi_cross" to "RSI Cross", "contrarian" to "Contrarian", "sma_cross" to "SMA 10/30")
+    val visibleTickers = tickers.filter { it.first.contains(tickerQuery, ignoreCase = true) }
 
-    ModuleCard("Backtester i krzywa kapitału", "Używa świec Yahoo Finance / Stooq (fallback lokalny).") {
+    ModuleCard("Backtester i krzywa kapitału", "Testuje strategię na pobranych świecach. Bez wystarczających danych wynik nie jest liczony.") {
+        OutlinedTextField(value = tickerQuery, onValueChange = { tickerQuery = it }, singleLine = true, label = { Text("Znajdź dowolną spółkę z Rynku") }, modifier = Modifier.fillMaxWidth(), colors = redBlackTextFieldColors())
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            SUITE_TICKERS.take(8).forEachIndexed { idx, (label, _, _) ->
-                FilterChip(selected = selectedTickerIdx == idx, onClick = { selectedTickerIdx = idx }, label = { Text(label) })
+            visibleTickers.forEach { (label, _, _) ->
+                FilterChip(selected = selectedTicker == label, onClick = { selectedTicker = label }, label = { Text(label) })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -739,23 +752,14 @@ private fun BacktestModuleCard(repo: MarketDataRepository) {
         Button(
             onClick = {
                 running = true
-                val (label, ySym, sSym) = SUITE_TICKERS[selectedTickerIdx]
+                val (label, ySym, sSym) = tickers.firstOrNull { it.first == selectedTicker } ?: tickers.first()
                 scope.launch {
                     val (liveCandles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 180)
-                    val candles = if (liveCandles.size >= 35) liveCandles else {
-                        var p = 100.0
-                        (1..60).map { i ->
-                            val d = if (i % 10 < 5) -1.6 else 2.1
-                            val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
-                            Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
-                        }
-                    }
-                    val usedSrc = if (liveCandles.size >= 35) "$label ($src, ${candles.size} św.)" else "syntetyczne 60 św. (brak sieci)"
-                    val r = MegaTradingEngine.backtestStrategy(candles, strategy)
+                    val r = if (liveCandles.size >= 35) MegaTradingEngine.backtestStrategy(liveCandles, strategy) else null
                     val bms = MegaTradingEngine.compareBenchmarks(r?.totalReturnPct ?: 0.0)
                     curve = r?.equityCurve.orEmpty()
-                    out = if (r == null) "Za mało danych." else {
-                        "Źródło: $usedSrc\nStrategia $strategy: ${r.totalReturnPct}% | B&H: ${r.buyAndHoldPct}%\nMax DD: -${r.maxDrawdownPct}% | Win Rate: ${r.winRatePct}% (${r.tradesCount})\n\n" +
+                    out = if (r == null) "Brak wyniku: źródło $src zwróciło ${liveCandles.size} świec; potrzeba co najmniej 35 rzeczywistych świec. Sprawdź symbol lub źródło danych." else {
+                        "Źródło: $label ($src, ${liveCandles.size} świec)\nStrategia $strategy: ${r.totalReturnPct}% | Kup i trzymaj: ${r.buyAndHoldPct}%\nMax obsunięcie: -${r.maxDrawdownPct}% | Trafność: ${r.winRatePct}% (${r.tradesCount} transakcji)\n\n" +
                             "Benchmarki (1 rok, ref.):\n" + bms.joinToString("\n") { "- ${it.first}: ${it.second}%" }
                     }
                     running = false
@@ -790,22 +794,17 @@ private fun BacktestModuleCard(repo: MarketDataRepository) {
         OutlinedButton(
             onClick = {
                 running = true
-                val (label, ySym, sSym) = SUITE_TICKERS[selectedTickerIdx]
+                val (label, ySym, sSym) = tickers.firstOrNull { it.first == selectedTicker } ?: tickers.first()
                 scope.launch {
                     val (liveCandles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 260)
-                    val candles = if (liveCandles.size >= 35) liveCandles else {
-                        var p = 100.0
-                        (1..120).map { i ->
-                            val d = if (i % 10 < 5) -1.6 else 2.1
-                            val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
-                            Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
-                        }
+                    if (liveCandles.size < 35) {
+                        out = "Brak rankingu: źródło $src zwróciło ${liveCandles.size} świec; potrzeba co najmniej 35 rzeczywistych świec."
+                    } else {
+                        val ranked = MegaTradingEngine.compareAllStrategies(liveCandles)
+                        out = "RANKING 4 STRATEGII (OOS 70/30) — $label ($src, ${liveCandles.size} świec):\n" + ranked.mapIndexed { idx, r ->
+                            "${idx + 1}. ${r.strategy}: ${r.totalReturnPct}% | IS:${r.inSampleReturnPct ?: "-"}% OOS:${r.outOfSampleReturnPct ?: "-"}% | DD:-${r.maxDrawdownPct}% | WR:${r.winRatePct}%"
+                        }.joinToString("\n")
                     }
-                    val ranked = MegaTradingEngine.compareAllStrategies(candles)
-                    val srcLbl = if (liveCandles.size >= 35) "$label ($src, ${candles.size} św.)" else "syntetyczne (brak sieci)"
-                    out = "RANKING 4 STRATEGII (OOS 70/30) — $srcLbl:\n" + ranked.mapIndexed { idx, r ->
-                        "${idx + 1}. ${r.strategy}: ${r.totalReturnPct}% | IS:${r.inSampleReturnPct ?: "-"}% OOS:${r.outOfSampleReturnPct ?: "-"}% | DD:-${r.maxDrawdownPct}% | WR:${r.winRatePct}%"
-                    }.joinToString("\n")
                     running = false
                 }
             },

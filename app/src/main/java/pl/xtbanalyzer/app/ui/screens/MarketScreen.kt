@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -56,13 +57,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.xtbanalyzer.app.domain.model.DataSourceBadge
+import pl.xtbanalyzer.app.domain.analysis.Candle
+import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
+import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
 import pl.xtbanalyzer.app.domain.model.InstrumentAnalysis
 import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
@@ -88,6 +102,7 @@ fun MarketScreen(
     onSearchChanged: (String) -> Unit,
     onToggleWatched: (String) -> Unit,
     onAnalyzeAi: (String) -> Unit,
+    onLoadChart: (String, String) -> Unit,
     onOpenEmailReport: (List<String>?) -> Unit,
     onOpenDisclaimer: () -> Unit
 ) {
@@ -256,6 +271,10 @@ fun MarketScreen(
                     onClick = { expandedSymbol = if (isExpanded) null else instrument.symbol },
                     onToggleWatched = { onToggleWatched(instrument.symbol) },
                     onAnalyzeAi = { onAnalyzeAi(instrument.symbol) },
+                    onLoadChart = { interval -> onLoadChart(instrument.symbol, interval) },
+                    candles = uiState.chartCandles[instrument.symbol].orEmpty(),
+                    chartInterval = uiState.chartIntervals[instrument.symbol] ?: "6mo",
+                    chartSource = uiState.chartSources[instrument.symbol],
                     onSendEmail = { onOpenEmailReport(listOf(instrument.symbol)) }
                 )
             }
@@ -311,11 +330,19 @@ private fun InstrumentCard(
     onClick: () -> Unit,
     onToggleWatched: () -> Unit,
     onAnalyzeAi: () -> Unit,
+    onLoadChart: (String) -> Unit,
+    candles: List<Candle>,
+    chartInterval: String,
+    chartSource: String?,
     onSendEmail: () -> Unit
 ) {
     val isUp = instrument.changePercent >= 0.0
     val changeColor = if (isUp) XtbColors.Positive else XtbColors.Negative
     val sign = if (isUp) "+" else ""
+
+    androidx.compose.runtime.LaunchedEffect(isExpanded, instrument.symbol) {
+        if (isExpanded && candles.isEmpty()) onLoadChart(chartInterval)
+    }
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -377,14 +404,17 @@ private fun InstrumentCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${"%.2f".format(instrument.lastPrice)} ${instrument.currency}",
-                        style = MaterialTheme.typography.titleMedium
+                        text = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) "${"%.2f".format(instrument.lastPrice)} ${instrument.currency}" else if (uiState.isRefreshingMarket) "Pobieranie kursu…" else "Brak kursu",
+                        style = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall,
+                        color = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) XtbColors.TextPrimary else XtbColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "$sign${"%.2f".format(instrument.changePercent)}%",
+                        text = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) "$sign${"%.2f".format(instrument.changePercent)}%" else "Odśwież rynek",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = changeColor
+                        color = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) changeColor else XtbColors.TextMuted
                     )
                 }
 
@@ -435,6 +465,7 @@ private fun InstrumentCard(
             ) {
                 if (analysis != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PriceHistoryChart(candles, instrument.currency, chartSource, chartInterval, onLoadChart)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -570,6 +601,392 @@ private fun InstrumentCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: String?, interval: String, onSelectInterval: (String) -> Unit) {
+    val textMeasurer = rememberTextMeasurer()
+    val pa = remember(candles) { MegaTradingEngine.analyzeChartPatterns(candles) }
+    val snap = remember(candles) { TechnicalIndicators.calculate(candles) }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = XtbColors.Background,
+        border = BorderStroke(1.dp, XtbColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Wykres świecowy · ${mapOf("1mo" to "1 mies.", "6mo" to "6 mies.", "1y" to "1 rok", "5y" to "5 lat")[interval] ?: interval}", style = MaterialTheme.typography.labelLarge)
+                Text(source ?: if (candles.isEmpty()) "Pobieranie…" else "Cena ($currency)", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                listOf("1mo" to "1M", "6mo" to "6M", "1y" to "1R", "5y" to "5L").forEach { (value, label) ->
+                    FilterChip(selected = interval == value, onClick = { if (interval != value) onSelectInterval(value) }, label = { Text(label) })
+                }
+            }
+            if (candles.size < 2) {
+                Text(if (candles.isEmpty()) "Ładowanie historii cen…" else "Brak wystarczających danych historycznych", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary, modifier = Modifier.padding(vertical = 26.dp))
+            } else {
+                val startOff = (candles.size - 90).coerceAtLeast(0)
+                val visible = remember(candles) { candles.takeLast(90) }
+                fun <T> slice(list: List<T>?): List<T> = if (list == null || startOff >= list.size) emptyList() else list.subList(startOff, list.size)
+                val bbU = slice(pa?.bbUpperSeries)
+                val bbL = slice(pa?.bbLowerSeries)
+                val fmt = { v: Double? ->
+                    when {
+                        v == null -> "-"
+                        kotlin.math.abs(v) >= 1000 -> "%.0f".format(v)
+                        kotlin.math.abs(v) >= 10 -> "%.2f".format(v)
+                        else -> "%.4f".format(v)
+                    }
+                }
+
+                Text(
+                    "Świece: SMA20(żółta) · SMA50(błękit) · EMA9(fiolet) · EMA21(róż) · BB(szara) · Fib(złota) · S/R",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = XtbColors.TextSecondary
+                )
+
+                // 1) Główny wykres świecowy z wolumenem, osią cen i dat
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(245.dp)
+                        .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                ) {
+                    val padL = 6.dp.toPx()
+                    val padR = 50.dp.toPx()
+                    val padT = 6.dp.toPx()
+                    val padB = 16.dp.toPx()
+                    val plotW = size.width - padL - padR
+                    val plotH = size.height - padT - padB
+                    val hasVol = visible.any { it.volume > 0L }
+                    val priceH = if (hasVol) plotH * 0.8f else plotH
+                    val volTop = padT + priceH + 4.dp.toPx()
+                    val volH = if (hasVol) plotH * 0.18f else 0f
+
+                    var minP = visible.minOf { it.low }
+                    var maxP = visible.maxOf { it.high }
+                    bbL.filterNotNull().minOrNull()?.let { minP = minOf(minP, maxOf(0.0, it)) }
+                    bbU.filterNotNull().maxOrNull()?.let { maxP = maxOf(maxP, it) }
+                    val rawSpan = (maxP - minP).takeIf { it > 0.0 } ?: 1.0
+                    minP = maxOf(0.0, minP - rawSpan * 0.05)
+                    maxP += rawSpan * 0.06
+                    val span = (maxP - minP).takeIf { it > 0.0 } ?: 1.0
+                    fun yOf(p: Double): Float = padT + priceH * (1f - ((p - minP) / span).toFloat())
+                    val step = plotW / visible.size.toFloat()
+                    fun xOf(i: Int): Float = padL + i * step + step / 2f
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(7f, 7f), 0f)
+                    val axisStyle = TextStyle(color = Color(0xFF7F7F90), fontSize = 8.5.sp)
+                    val labelH = 8.dp.toPx()
+
+                    // Siatka + oś cen po prawej
+                    for (g in 0..4) {
+                        val price = minP + (maxP - minP) * g / 4.0
+                        val gy = yOf(price)
+                        drawLine(Color(0xFF1D1D28), Offset(padL, gy), Offset(padL + plotW, gy), strokeWidth = 1f)
+                        val txt = when {
+                            price >= 1000 -> "%.0f".format(price)
+                            price >= 10 -> "%.2f".format(price)
+                            else -> "%.4f".format(price)
+                        }
+                        drawText(textMeasurer, txt, Offset(padL + plotW + 4.dp.toPx(), gy - labelH * 0.6f), style = axisStyle)
+                    }
+
+                    // Poziomy Fibonacciego
+                    pa?.fibLevels?.forEach { (lbl, lv) ->
+                        if (lv in minP..maxP) {
+                            val isKey = lbl == "38.2%" || lbl == "50%" || lbl == "61.8%"
+                            drawLine(
+                                if (isKey) Color(0x99F59E0B) else Color(0x4494A3B8),
+                                Offset(padL, yOf(lv)), Offset(padL + plotW, yOf(lv)),
+                                strokeWidth = if (isKey) 1.6f else 1f, pathEffect = dash
+                            )
+                        }
+                    }
+
+                    // Klastrowane wsparcia / opory
+                    pa?.srLevels?.forEach { (px, _, typ) ->
+                        if (px in minP..maxP) {
+                            drawLine(
+                                if (typ == "Opór") Color(0x80EF233C) else Color(0x8022C55E),
+                                Offset(padL, yOf(px)), Offset(padL + plotW, yOf(px)),
+                                strokeWidth = 1.4f, pathEffect = dash
+                            )
+                        }
+                    }
+
+                    fun drawSeries(arr: List<Double?>, color: Color, width: Float) {
+                        val path = Path()
+                        var started = false
+                        arr.forEachIndexed { idx, v ->
+                            if (v != null) {
+                                val x = xOf(idx)
+                                val y = yOf(maxOf(0.0, v))
+                                if (!started) { path.moveTo(x, y); started = true } else path.lineTo(x, y)
+                            }
+                        }
+                        if (started) drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round))
+                    }
+
+                    // Bollinger
+                    drawSeries(bbU, Color(0x66A6A6B2), 1.2f)
+                    drawSeries(bbL, Color(0x66A6A6B2), 1.2f)
+
+                    // Wolumen
+                    if (hasVol) {
+                        val maxV = visible.maxOf { it.volume }.coerceAtLeast(1L).toFloat()
+                        visible.forEachIndexed { i, c ->
+                            val vh = (c.volume / maxV) * volH
+                            if (vh > 0f) {
+                                drawRect(
+                                    if (c.close >= c.open) Color(0x5922C55E) else Color(0x59E11D2E),
+                                    Offset(xOf(i) - step * 0.3f, volTop + volH - vh),
+                                    Size(maxOf(1.5f, step * 0.6f), vh)
+                                )
+                            }
+                        }
+                    }
+
+                    // Świece OHLC
+                    visible.forEachIndexed { i, c ->
+                        val cx = xOf(i)
+                        val col = if (c.close >= c.open) Color(0xFF22C55E) else Color(0xFFE11D2E)
+                        drawLine(col, Offset(cx, yOf(c.high)), Offset(cx, yOf(c.low)), strokeWidth = 1.3f)
+                        val top = minOf(yOf(c.open), yOf(c.close))
+                        val bh = maxOf(1.5f, kotlin.math.abs(yOf(c.close) - yOf(c.open)))
+                        drawRect(col, Offset(cx - step * 0.3f, top), Size(maxOf(1.5f, step * 0.6f), bh))
+                    }
+
+                    // Średnie i EMA
+                    drawSeries(slice(pa?.sma20Series), Color(0xFFF59E0B), 1.8f)
+                    drawSeries(slice(pa?.sma50Series), Color(0xFF38BDF8), 1.8f)
+                    drawSeries(slice(pa?.ema9Series), Color(0xFFA78BFA), 1.5f)
+                    drawSeries(slice(pa?.ema21Series), Color(0xFFEC4899), 1.5f)
+
+                    // Nakładki formacji cenowych
+                    pa?.chartPatterns?.forEach { pat ->
+                        val pts = pat.points.map { (i, p) -> (i - startOff) to p }.filter { it.first in visible.indices }
+                        if (pts.size >= 2) {
+                            val col = when (pat.bias) {
+                                "Bycza" -> Color(0xFF22C55E)
+                                "Niedźwiedzia" -> Color(0xFFFF384A)
+                                else -> Color(0xFFFBBF24)
+                            }
+                            val pPath = Path()
+                            pts.forEachIndexed { k, (idx, price) ->
+                                val x = xOf(idx)
+                                val y = yOf(price)
+                                if (k == 0) pPath.moveTo(x, y) else pPath.lineTo(x, y)
+                                drawCircle(col, radius = 3f, center = Offset(x, y))
+                            }
+                            drawPath(pPath, col, style = Stroke(2f, pathEffect = dash))
+                        }
+                    }
+
+                    // Linia i znacznik ostatniej ceny
+                    val lastPx = visible.last().close
+                    val ly = yOf(lastPx)
+                    drawLine(Color(0x66FFFFFF), Offset(padL, ly), Offset(padL + plotW, ly), strokeWidth = 1.1f, pathEffect = dash)
+                    val tagW = (padR - 6.dp.toPx()).coerceAtLeast(1f)
+                    drawRoundRect(
+                        Color(0xFFD91C2B),
+                        Offset(padL + plotW + 2.dp.toPx(), ly - labelH * 0.9f),
+                        Size(tagW, labelH * 1.8f),
+                        CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                    )
+                    val lastTxt = when {
+                        lastPx >= 1000 -> "%.0f".format(lastPx)
+                        lastPx >= 10 -> "%.2f".format(lastPx)
+                        else -> "%.4f".format(lastPx)
+                    }
+                    drawText(
+                        textMeasurer, lastTxt,
+                        Offset(padL + plotW + 4.dp.toPx(), ly - labelH * 0.6f),
+                        style = TextStyle(color = Color.White, fontSize = 8.5.sp)
+                    )
+
+                    // Oś dat
+                    val dateStyle = TextStyle(color = Color(0xFF70707F), fontSize = 8.sp)
+                    val dateY = size.height - labelH * 1.4f
+                    drawText(textMeasurer, visible.first().date.take(10), Offset(padL, dateY), style = dateStyle)
+                    drawText(textMeasurer, visible[visible.size / 2].date.take(10), Offset(padL + plotW * 0.44f, dateY), style = dateStyle)
+                    val lastDate = visible.last().date.take(10)
+                    val lastDateW = textMeasurer.measure(lastDate, dateStyle).size.width.toFloat()
+                    drawText(textMeasurer, lastDate, Offset(padL + plotW - lastDateW, dateY), style = dateStyle)
+                }
+
+                // 2) RSI (14)
+                Text("RSI (14): wykupienie >70 / wyprzedanie <30", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(62.dp)
+                        .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                        .padding(6.dp)
+                ) {
+                    val rsiS = slice(pa?.rsiSeries)
+                    fun yR(v: Double) = size.height * (1f - (v / 100.0).toFloat())
+                    drawLine(Color(0x66EF233C), Offset(0f, yR(70.0)), Offset(size.width, yR(70.0)), strokeWidth = 1.1f)
+                    drawLine(Color(0x6622C55E), Offset(0f, yR(30.0)), Offset(size.width, yR(30.0)), strokeWidth = 1.1f)
+                    val step = size.width / maxOf(1, rsiS.size).toFloat()
+                    val path = Path()
+                    var st = false
+                    rsiS.forEachIndexed { idx, v ->
+                        if (v != null) {
+                            val x = idx * step + step / 2f
+                            val y = yR(v)
+                            if (!st) { path.moveTo(x, y); st = true } else path.lineTo(x, y)
+                        }
+                    }
+                    if (st) drawPath(path, Color(0xFFFF384A), style = Stroke(2f))
+                }
+
+                // 3) MACD Histogram (12, 26, 9)
+                Text("MACD Histogram (12, 26, 9)", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(58.dp)
+                        .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                        .padding(6.dp)
+                ) {
+                    val mh = slice(pa?.macdHistSeries)
+                    val maxAbs = maxOf(0.0001, mh.filterNotNull().maxOfOrNull { kotlin.math.abs(it) } ?: 1.0)
+                    val mid = size.height / 2f
+                    drawLine(Color(0xFF282838), Offset(0f, mid), Offset(size.width, mid), strokeWidth = 1f)
+                    val step = size.width / maxOf(1, mh.size).toFloat()
+                    mh.forEachIndexed { idx, v ->
+                        if (v != null) {
+                            val bh = ((v / maxAbs) * (mid - 3f)).toFloat()
+                            drawRect(
+                                if (v >= 0.0) Color(0xCC22C55E) else Color(0xCCE11D2E),
+                                Offset(idx * step, if (v >= 0.0) mid - bh else mid),
+                                Size(maxOf(2f, step * 0.6f), kotlin.math.abs(bh))
+                            )
+                        }
+                    }
+                }
+
+                // 4) Slow Stochastic (14, 3, 3)
+                Text("Slow Stochastic (14, 3, 3): %K(żółta) / %D(szara) · strefy 20 / 80", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(62.dp)
+                        .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                        .padding(6.dp)
+                ) {
+                    val sk = slice(pa?.stochKSeries)
+                    val sd = slice(pa?.stochDSeries)
+                    fun yS(v: Double) = size.height * (1f - (v / 100.0).toFloat())
+                    drawLine(Color(0x66EF233C), Offset(0f, yS(80.0)), Offset(size.width, yS(80.0)), strokeWidth = 1.1f)
+                    drawLine(Color(0x6622C55E), Offset(0f, yS(20.0)), Offset(size.width, yS(20.0)), strokeWidth = 1.1f)
+                    val step = size.width / maxOf(1, sk.size).toFloat()
+                    fun plot(arr: List<Double?>, col: Color, w: Float) {
+                        val path = Path()
+                        var st = false
+                        arr.forEachIndexed { idx, v ->
+                            if (v != null) {
+                                val x = idx * step + step / 2f
+                                val y = yS(v)
+                                if (!st) { path.moveTo(x, y); st = true } else path.lineTo(x, y)
+                            }
+                        }
+                        if (st) drawPath(path, col, style = Stroke(w))
+                    }
+                    plot(sk, Color(0xFFF59E0B), 2f)
+                    plot(sd, Color(0xFF94A3B8), 1.5f)
+                }
+
+                // Siatka KPI jak na PC
+                val kpis = listOf(
+                    "Źródło świec" to "${source ?: "Auto"} (${candles.size})",
+                    "Confluence / Trend" to "${snap?.confluenceScore ?: "-"}/100 · ${snap?.trendLabel ?: "-"}",
+                    "RSI (14)" to fmt(snap?.rsi14),
+                    "MACD / Sygnał" to "${fmt(snap?.macd)} / ${fmt(snap?.macdSignal)}",
+                    "EMA 9 / EMA 21" to "${fmt(pa?.ema9)} / ${fmt(pa?.ema21)}",
+                    "Stochastic %K / %D" to "${pa?.stochK?.let { "%.1f".format(it) } ?: "-"} / ${pa?.stochD?.let { "%.1f".format(it) } ?: "-"}",
+                    "ADX (14) / +DI,-DI" to "${pa?.adx14?.let { "%.1f".format(it) } ?: "-"}${if (pa?.plusDI != null) " (${"%.1f".format(pa.plusDI)}/${"%.1f".format(pa.minusDI)})" else ""}",
+                    "BB szerokość / Squeeze" to "${pa?.bbWidthPct?.let { "%.2f".format(it) } ?: "-"}%${if (pa?.bbSqueeze == true) " · SQUEEZE" else ""}",
+                    "ATR (14) / Zmienność" to "${fmt(snap?.atr14)} (${snap?.atrPercent?.let { "%.2f".format(it) } ?: "-"}%)",
+                    "Wsparcie / Opór (20)" to "${fmt(snap?.support20)} / ${fmt(snap?.resistance20)}",
+                    "Fib 38.2% / 61.8%" to "${fmt(pa?.fib382)} / ${fmt(pa?.fib618)}",
+                    "Ryzyko (ATR)" to (snap?.atrPercent?.let { if (it >= 3.2) "Wysokie" else if (it <= 1.25) "Niskie" else "Średnie" } ?: "-")
+                )
+                kpis.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { (lbl, valTxt) ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                                    .padding(8.dp)
+                            ) {
+                                Text(lbl, style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                                Text(valTxt, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = XtbColors.TextPrimary)
+                            }
+                        }
+                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+
+                // Wykryte formacje cenowe
+                val patterns = pa?.chartPatterns.orEmpty()
+                if (patterns.isNotEmpty()) {
+                    Text("Wykryte formacje cenowe", style = MaterialTheme.typography.labelMedium, color = XtbColors.TextPrimary)
+                    patterns.take(4).forEach { p ->
+                        val bCol = when (p.bias) {
+                            "Bycza" -> Color(0xFF22C55E)
+                            "Niedźwiedzia" -> Color(0xFFFF384A)
+                            else -> Color(0xFFF59E0B)
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(XtbColors.Surface, RoundedCornerShape(8.dp))
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(p.name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = XtbColors.TextPrimary)
+                                Text("${p.bias} · ${p.type}", style = MaterialTheme.typography.labelSmall, color = bCol)
+                            }
+                            Text(p.desc, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+                        }
+                    }
+                }
+
+                if (!snap?.signals.isNullOrEmpty()) {
+                    Text("Podsumowanie sygnałów", style = MaterialTheme.typography.labelMedium, color = XtbColors.TextPrimary)
+                    snap!!.signals.forEach { s ->
+                        Text("• $s", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+                    }
+                }
+
+                Text("90 ostatnich świec · dane orientacyjne", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            }
+        }
+    }
+}
+
+private fun calculateRsi(closes: List<Double>): Double? {
+    if (closes.size < 15) return null
+    val changes = closes.zipWithNext { a, b -> b - a }.takeLast(14)
+    val gains = changes.filter { it > 0 }.sum() / 14.0
+    val losses = changes.filter { it < 0 }.sum().let { -it } / 14.0
+    if (losses == 0.0) return if (gains == 0.0) 50.0 else 100.0
+    return 100.0 - (100.0 / (1.0 + gains / losses))
+}
+
+@Composable
+private fun TechMetric(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = XtbColors.Surface, shape = RoundedCornerShape(9.dp), border = BorderStroke(1.dp, XtbColors.Border)) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 7.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            Text(value, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1)
         }
     }
 }

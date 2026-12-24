@@ -156,6 +156,22 @@ fun NewsScreen(
                         )
                     }
                 }
+                if (uiState.instruments.isNotEmpty()) {
+                    Text("Szukaj wiadomości o spółce z katalogu Rynku", style = MaterialTheme.typography.labelMedium, color = XtbColors.TextSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        uiState.instruments.forEach { instrument ->
+                            FilterChip(
+                                selected = uiState.newsSearchQuery.equals(instrument.xtbSymbol, ignoreCase = true) || uiState.newsSearchQuery.equals(instrument.name, ignoreCase = true),
+                                onClick = {
+                                    onSearchQueryChanged(instrument.name)
+                                    onRefresh(instrument.name)
+                                },
+                                label = { Text(instrument.xtbSymbol) },
+                                colors = chipColors()
+                            )
+                        }
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = XtbColors.SurfaceElevated,

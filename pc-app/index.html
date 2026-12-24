@@ -647,6 +647,7 @@
     .mascot-fab, .mascot-fab *, .mascot-avatar-sm, .help-spotlight { animation: none !important; }
   }
 </style>
+<link rel="stylesheet" href="byk.css" />
 </head>
 <body>
 <div class="shell">
@@ -801,6 +802,7 @@
         <canvas class="ta-canvas" id="stochCanvas" height="76"></canvas>
       </div>
 
+      <div id="taVerdict" style="margin-top:10px;"></div>
       <div class="ta-kpis" id="taKpis"></div>
       <div id="taPatternsBox" style="display:none;margin-top:10px;gap:8px;"></div>
       <div class="signal-list" id="taSignals"></div>
@@ -1099,7 +1101,8 @@ TP3: 2660</textarea></div>
       <h2>Wyszukiwarka informacji rynkowych (Multi-Source)</h2>
       <p class="sub">Przeszukuje równolegle <b>Google News PL/EN</b>, <b>Bing News PL/EN</b>, <b>Yahoo News Search</b>, <b>Yahoo Finance RSS</b> i <b>Finnhub</b> (opcjonalnie) oraz automatycznie ocenia ryzyko firmy na podstawie nagłówków.</p>
       <div class="toolbar">
-        <input type="search" class="input search" id="newsQueryInput" name="xtb_news_search" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="Wpisz spółkę lub temat, np. XTB wyniki, NVIDIA AI, stopy procentowe Fed, złoto..." />
+        <input type="search" class="input search" id="newsQueryInput" list="newsCompanyOptions" name="xtb_news_search" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="Wpisz temat lub wybierz dowolną spółkę z katalogu..." />
+        <datalist id="newsCompanyOptions"></datalist>
         <select class="input" id="newsLangSelect" style="width:118px;">
           <option value="both">PL + EN</option>
           <option value="pl">Tylko PL</option>
@@ -1614,6 +1617,7 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
   </button>
 </div>
 
+<script src="verdict.js"></script>
 <script>
 // === DOKŁADNA LISTA 11 DOSTAWCÓW AI W WYMAGANEJ KOLEJNOŚCI ===
 const PROVIDERS = [
@@ -1702,7 +1706,7 @@ const maskKey = k => !k ? "" : k.length <= 6 ? "••••••••" : "•
 const sanitize = s => String(s || "").replace(/Bearer\s+\S+/gi, "[UKRYTO]").replace(/(nvapi|sk|gsk|re)[-_][A-Za-z0-9\-_]{10,}/g, "[UKRYTO]").slice(0, 220);
 
 function fmtPrice(p) {
-  if (p == null || Number.isNaN(p)) return "b.d.";
+  if (p == null || Number.isNaN(p) || Number(p) <= 0) return "Brak kursu";
   if (p < 10) return Number(p).toFixed(4);
   return Number(p).toFixed(2);
 }
@@ -1749,21 +1753,172 @@ function renderSessions() {
   }
 }
 
+function relevantNewsFor(symbol) {
+  return state.news.filter(n => (n.symbols || []).includes(symbol)).slice(0, 8);
+}
+
+function taForSymbol(symbol) {
+  return state.taData && state.taData.inst && state.taData.inst.symbol === symbol ? state.taData : null;
+}
+
+function indicatorsForVerdict(ta) {
+  const ind = (ta && ta.indicators) || {};
+  const ser = ind.series || {};
+  return Object.assign({}, ind, {
+    rsi14: Array.isArray(ser.rsi14) ? ser.rsi14 : ind.rsi14,
+    macdHist: Array.isArray(ser.macdHist) ? ser.macdHist : ind.macdHist,
+    plusDi: ind.plusDi != null ? ind.plusDi : ind.plusDI,
+    minusDi: ind.minusDi != null ? ind.minusDi : ind.minusDI
+  });
+}
+
+function runBorysekVerdict(inst, ta) {
+  if (!ta || !ta.candles || ta.candles.length < 20 || typeof BykVerdict === "undefined") return null;
+  try {
+    return BykVerdict.evaluate({
+      symbol: inst.symbol, name: inst.name, category: inst.cat, currency: inst.cur,
+      candles: ta.candles, indicators: indicatorsForVerdict(ta), news: relevantNewsFor(inst.symbol)
+    });
+  } catch (_) { return null; }
+}
+
+function estimateRiskPct(opts) {
+  opts = opts || {};
+  const chance = opts.chance != null ? Number(opts.chance) : 50;
+  const risk = opts.risk || "Średnie";
+  const ta = opts.ta || null;
+  const verdictScore = opts.verdictScore != null ? Number(opts.verdictScore) : null;
+  const inst = opts.inst || null;
+  if (!inst || !(Number(inst.price) > 0)) return 0;
+  let pct;
+  const candles = (ta && ta.candles) || [];
+  if (candles.length >= 20) {
+    const closes = candles.map(c => Number(c.close));
+    const highs = candles.map(c => Number(c.high));
+    const atrRaw = Number(ta.indicators && ta.indicators.atrPct);
+    let atrPct = atrRaw;
+    if (!Number.isFinite(atrPct) || atrPct <= 0) {
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const h = Number(candles[i].high), l = Number(candles[i].low), pc = Number(candles[i - 1].close);
+        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+      }
+      const tail = trs.slice(-14);
+      const atr = tail.reduce((a, b) => a + b, 0) / Math.max(1, tail.length);
+      const last = closes[closes.length - 1];
+      atrPct = last > 0 ? (atr / last) * 100 : 2;
+    }
+    const lookback = Math.min(126, candles.length);
+    const peak = Math.max.apply(null, highs.slice(-lookback));
+    const last = closes[closes.length - 1];
+    const dd = peak > 0 ? ((peak - last) / peak) * 100 : 0;
+    const balancePart = (verdictScore != null ? 100 - verdictScore : 100 - chance) * 0.35;
+    pct = atrPct * 9 + dd * 0.45 + balancePart;
+  } else {
+    const base = risk === "Niskie" ? 24 : risk === "Wysokie" ? 68 : 45;
+    const chgAbs = Math.abs(Number(inst.chg) || 0);
+    pct = base + (55 - chance) * 0.4 + chgAbs * 2;
+  }
+  return Math.max(5, Math.min(95, Math.round(pct)));
+}
+
+function riskPctColor(pct) {
+  return pct <= 33 ? "#22c55e" : pct <= 60 ? "#f59e0b" : "#ef233c";
+}
+
+function describeChart(ta) {
+  const ind = ta && ta.indicators;
+  const candles = (ta && ta.candles) || [];
+  if (!ind || candles.length < 2) return "";
+  const last = Number(candles[candles.length - 1].close);
+  const parts = [`trend ${String(ind.trend || "brak danych").toLowerCase()} (konfluencja ${ind.confluenceScore != null ? ind.confluenceScore : "b.d."}/100)`];
+  const ma = [];
+  if (ind.sma20 != null) ma.push(`cena ${last >= ind.sma20 ? "nad" : "pod"} SMA20 (${fmtPrice(ind.sma20)})`);
+  if (ind.sma50 != null) ma.push(`${last >= ind.sma50 ? "nad" : "pod"} SMA50 (${fmtPrice(ind.sma50)})`);
+  if (ma.length) parts.push(ma.join(" i "));
+  if (ind.ema9 != null && ind.ema21 != null) parts.push(`EMA9 ${ind.ema9 >= ind.ema21 ? "nad" : "pod"} EMA21`);
+  if (ind.rsi14 != null) {
+    const rsiState = ind.rsi14 >= 70 ? "wykupienie" : ind.rsi14 <= 30 ? "wyprzedanie" : "neutralnie";
+    parts.push(`RSI ${Number(ind.rsi14).toFixed(1)} (${rsiState})`);
+  }
+  if (ind.macd != null && ind.macdSignal != null) parts.push(`MACD ${ind.macd >= ind.macdSignal ? "nad" : "pod"} linią sygnału`);
+  const vols = candles.map(c => Number(c.volume) || 0).slice(-20);
+  if (vols.some(v => v > 0)) {
+    const avgVol = vols.reduce((a, b) => a + b, 0) / vols.length;
+    const lastVol = Number(candles[candles.length - 1].volume) || 0;
+    if (avgVol > 0) {
+      const ratio = lastVol / avgVol;
+      parts.push(`wolumen ${ratio >= 1.2 ? "podwyższony" : ratio <= 0.8 ? "niższy" : "przeciętny"} (${ratio.toFixed(1)}x średniej)`);
+    }
+  }
+  const pats = (ind.chartPatterns || []).map(p => p.name);
+  if (pats.length) parts.push(`formacja: ${pats.slice(0, 2).join(", ")}`);
+  const cps = (ind.candlestickPatterns || []).slice(-2).map(p => p.name);
+  if (cps.length) parts.push(`świece: ${cps.join(", ")}`);
+  return parts.join(" · ");
+}
+
 function baselineAnalysis(inst) {
-  const rel = state.news.filter(n => (n.symbols || []).includes(inst.symbol));
-  const avg = rel.length ? rel.reduce((a,b) => a + (b.score || 0), 0) / rel.length : (inst.chg > 1 ? 0.2 : inst.chg < -1 ? -0.2 : 0.05);
+  if (!(Number(inst.price) > 0) || inst.src === "Dane poglądowe") {
+    return {
+      isAi: false, verdict: "BRAK DANYCH", verdictScore: null, confidenceLabel: "Brak notowań",
+      stance: "Brak notowań", chance: 0, riskPct: null, rr: 0, prof: 0, risk: "Brak danych", sent: "Neutralny",
+      justification: "Nie ma bieżącego kursu dla tego instrumentu, więc nie wyliczam oceny TAK/NIE. Odśwież rynek albo sprawdź źródło danych.",
+      chartText: "",
+      risks: ["Bez wiarygodnego kursu nie da się rzetelnie ocenić zmiany ceny ani ryzyka."],
+      threats: ["Brak wiarygodnego kursu i świec — ryzyko podejmowania decyzji na nieaktualnych danych."],
+      provider: "Brak danych"
+    };
+  }
+  const rel = relevantNewsFor(inst.symbol);
+  const avg = rel.length ? rel.reduce((a, b) => a + (b.score || 0), 0) / rel.length : (inst.chg > 1 ? 0.2 : inst.chg < -1 ? -0.2 : 0.05);
   const sent = avg >= 0.16 ? "Pozytywny" : avg <= -0.16 ? "Negatywny" : "Neutralny";
-  const risk = (inst.symbol === "CSPX.UK" || inst.symbol === "GLD" || inst.symbol === "EURPLN" || inst.symbol === "EURUSD") ? "Niskie" : (Math.abs(inst.chg) >= 2.8 || inst.symbol === "TSLA" || inst.symbol === "BTC") ? "Wysokie" : "Średnie";
-  const chance = Math.max(28, Math.min(76, Math.round(50 + avg * 18 + (risk === "Niskie" ? 8 : risk === "Wysokie" ? -7 : 2) + Math.max(-6, Math.min(6, inst.chg * 1.1)))));
-  const rr = Math.max(0.8, Math.min(3.1, (risk === "Niskie" ? 1.9 : risk === "Wysokie" ? 1.3 : 1.6) + avg * 0.5));
-  const prof = Math.max(22, Math.min(88, Math.round(chance * 0.65 + rr * 14)));
-  const stance = (chance >= 60 && risk !== "Wysokie") ? "Warto rozważyć" : (chance <= 43 || risk === "Wysokie") ? "Ostrożność" : "Obserwuj";
+  const ta = taForSymbol(inst.symbol);
+  const riskDefault = (inst.symbol === "CSPX.UK" || inst.symbol === "GLD" || inst.symbol === "EURPLN" || inst.symbol === "EURUSD") ? "Niskie" : (Math.abs(inst.chg) >= 2.8 || inst.symbol === "TSLA" || inst.symbol === "BTC") ? "Wysokie" : "Średnie";
+  const risk = (ta && ta.indicators && ta.indicators.riskLevel) || riskDefault;
+  const engine = runBorysekVerdict(inst, ta);
+  let chance, stance, rr, prof, verdict, verdictScore = null, confidenceLabel = "";
+  if (engine) {
+    verdictScore = engine.score;
+    chance = Math.max(15, Math.min(85, Math.round(engine.score)));
+    verdict = engine.verdict;
+    stance = verdict === "TAK" ? "Warto rozważyć" : engine.score <= 42 ? "Ostrożność" : "Obserwuj";
+    rr = Math.max(0.8, Math.min(3.1, Number((0.8 + (chance - 30) * 0.035).toFixed(2))));
+    prof = Math.max(22, Math.min(88, Math.round(engine.score * 0.7 + rr * 12)));
+    confidenceLabel = engine.confidenceLabel;
+  } else {
+    chance = Math.max(28, Math.min(76, Math.round(50 + avg * 18 + (risk === "Niskie" ? 8 : risk === "Wysokie" ? -7 : 2) + Math.max(-6, Math.min(6, (Number(inst.chg) || 0) * 1.1)))));
+    rr = Math.max(0.8, Math.min(3.1, (risk === "Niskie" ? 1.9 : risk === "Wysokie" ? 1.3 : 1.6) + avg * 0.5));
+    prof = Math.max(22, Math.min(88, Math.round(chance * 0.65 + rr * 14)));
+    stance = (chance >= 60 && risk !== "Wysokie") ? "Warto rozważyć" : (chance <= 43 || risk === "Wysokie") ? "Ostrożność" : "Obserwuj";
+    verdict = stance === "Warto rozważyć" ? "TAK" : "NIE";
+    confidenceLabel = verdict === "TAK" ? "Umiarkowane TAK" : chance >= 48 ? "Blisko progu (NIE)" : "Wyraźne NIE";
+  }
+  const riskPct = estimateRiskPct({ chance, risk, ta, verdictScore, inst });
+  const chartText = describeChart(ta);
+  const threats = [];
+  if (engine && engine.cons && engine.cons.length) engine.cons.slice(0, 5).forEach(c => threats.push(`${c.title}: ${c.detail}`));
+  if (inst.cur && inst.cur !== "PLN") threats.push(`Ryzyko walutowe: wynik w PLN zależy od kursu ${inst.cur}/PLN.`);
+  if (!threats.length) threats.push("Zmienność rynkowa i ryzyko walutowe (USD/EUR względem PLN)");
+  threats.push("Brak gwarancji realizacji scenariusza (wyłącznie szacunek modelu, nie porada inwestycyjna).");
+  const liveChg = `${inst.chg >= 0 ? "+" : ""}${Number(inst.chg || 0).toFixed(2)}%`;
+  const justification = engine
+    ? `${engine.summary} ${chartText ? `Wykres: ${chartText}.` : ""} Zmiana dzienna ${liveChg}, sentyment: ${sent.toLowerCase()}.`
+    : `Wstępny szacunek heurystyczny na podstawie zmiany (${liveChg}) i sentymentu: ${sent.toLowerCase()}. Ryzyko szacowane na ${riskPct}%. Otwórz „Wykres i wskaźniki” dla pełnych wskaźników RSI/MACD/Bollinger albo kliknij „Analizuj AI”.`;
   return {
-    stance, chance, rr: Number(rr.toFixed(2)), prof, risk, sent,
-    justification: `Wstępny szacunek heurystyczny na podstawie zmiany (${inst.chg >= 0 ? "+" : ""}${inst.chg.toFixed(2)}%) i sentymentu: ${sent.toLowerCase()}. Otwórz „Wykres & TA” dla pełnych wskaźników RSI/MACD/Bollinger albo kliknij „Analizuj AI”.`,
-    risks: ["Zmienność rynkowa i ryzyko walutowe (USD/EUR względem PLN)", "Brak gwarancji realizacji scenariusza (wyłącznie szacunek modelu)"],
-    provider: "Szacunek lokalny"
+    isAi: false, verdict, verdictScore, confidenceLabel, stance, chance, riskPct,
+    rr: Number(rr.toFixed(2)), prof, risk, sent, justification, chartText,
+    risks: threats.slice(), threats: threats.slice(),
+    provider: engine ? "Silnik TA + Borysek (lokalny)" : "Szacunek lokalny"
   };
+}
+
+function analysisFor(inst) {
+  const cached = state.analyses[inst.symbol];
+  if (cached && cached.isAi) return cached;
+  const fresh = baselineAnalysis(inst);
+  state.analyses[inst.symbol] = fresh;
+  return fresh;
 }
 
 function gaugeSvg(pct) {
@@ -1772,6 +1927,216 @@ function gaugeSvg(pct) {
     <circle cx="41" cy="41" r="${r}" fill="none" stroke="#252532" stroke-width="7" stroke-linecap="round" stroke-dasharray="${arc} ${c}"/>
     <circle cx="41" cy="41" r="${r}" fill="none" stroke="#ff384a" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash} ${c}"/>
   </svg>`;
+}
+
+function svgLinePath(values, xOf, yOf) {
+  let d = "", started = false;
+  (values || []).forEach((v, idx) => {
+    if (v == null || !Number.isFinite(Number(v))) return;
+    d += `${started ? " L" : "M"}${xOf(idx).toFixed(1)} ${yOf(Number(v)).toFixed(1)}`;
+    started = true;
+  });
+  return d;
+}
+
+function miniInstrumentChart(symbol) {
+  const ta = taForSymbol(symbol);
+  if (!ta || !ta.candles || !ta.candles.length) {
+    if (state.taError && state.taError.symbol === symbol) {
+      return `<div class="just-box" style="margin-bottom:10px;border-color:rgba(239,35,60,.45);"><h4>Wykres ceny niedostępny</h4><p>Nie udało się pobrać historii: ${esc(state.taError.msg || "brak danych")}</p><p>Otwórz „Wykres i wskaźniki” i spróbuj ponownie.</p></div>`;
+    }
+    return `<div class="just-box" style="margin-bottom:10px;"><h4>Wykres ceny i wskaźniki</h4><p>Ładowanie wykresu cenowego…</p></div>`;
+  }
+  const all = ta.candles;
+  const total = all.length;
+  const zoomN = Number(($("taZoom") && $("taZoom").value) || 0);
+  const startOff = zoomN > 0 && total > zoomN ? total - zoomN : 0;
+  const rows = all.slice(startOff);
+  if (rows.length < 2) return `<div class="just-box" style="margin-bottom:10px;"><h4>Wykres ceny</h4><p>Brak wystarczających świec do narysowania wykresu.</p></div>`;
+  const ind = ta.indicators || {};
+  const fullSer = ind.series || {};
+  const sl = arr => Array.isArray(arr) ? arr.slice(startOff) : [];
+  const ser = {
+    sma20: sl(fullSer.sma20), sma50: sl(fullSer.sma50), ema9: sl(fullSer.ema9), ema21: sl(fullSer.ema21),
+    bbUpper: sl(fullSer.bbUpper), bbLower: sl(fullSer.bbLower)
+  };
+  const chk = (id, def) => { const el = $(id); return el ? el.checked : def; };
+  const showSma = chk("chkSma", true);
+  const showEma = chk("chkEma", true);
+  const showBb = chk("chkBb", true);
+  const showFib = chk("chkFib", true);
+  const showSr = chk("chkSr", true);
+  const showPat = chk("chkPat", true);
+  const showCandlePat = chk("chkCandlePat", true);
+  const showVol = chk("chkVol", true);
+
+  const W = 720, H = 220, padL = 10, padR = 66, padT = 14, padB = 24;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const hasVol = showVol && rows.some(c => (Number(c.volume) || 0) > 0);
+  const pricePh = hasVol ? ph * 0.78 : ph;
+  const volTop = padT + pricePh + 8, volH = hasVol ? ph * 0.17 : 0;
+  const nonNeg = rows.every(c => Number(c.low) >= 0);
+  let minP = Infinity, maxP = -Infinity;
+  const grow = (v) => {
+    if (v == null) return;
+    const num = Number(v);
+    if (!Number.isFinite(num)) return;
+    minP = Math.min(minP, nonNeg ? Math.max(0, num) : num);
+    maxP = Math.max(maxP, num);
+  };
+  rows.forEach(c => { grow(c.low); grow(c.high); });
+  if (showBb) {
+    for (let i = 0; i < rows.length; i++) { grow(ser.bbLower[i]); grow(ser.bbUpper[i]); }
+  }
+  if (showSma) { ser.sma20.forEach(grow); ser.sma50.forEach(grow); }
+  if (showEma) { ser.ema9.forEach(grow); ser.ema21.forEach(grow); }
+  if (showFib && ind.fibonacci && ind.fibonacci.levels) {
+    ind.fibonacci.levels.forEach(lv => {
+      if (Math.abs(lv.ratio - 0.382) < 0.01 || Math.abs(lv.ratio - 0.5) < 0.01 || Math.abs(lv.ratio - 0.618) < 0.01) grow(lv.price);
+    });
+  }
+  if (showSr && ind.srLevels) ind.srLevels.slice(0, 4).forEach(sr => grow(sr.price));
+  if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return `<div class="just-box" style="margin-bottom:10px;"><h4>Wykres ceny</h4><p>Brak poprawnych danych cenowych.</p></div>`;
+  let span = (maxP - minP) || Math.abs(maxP) * 0.01 || 1;
+  minP = nonNeg ? Math.max(0, minP - span * 0.06) : minP - span * 0.06;
+  maxP += span * 0.07;
+  span = (maxP - minP) || 1;
+  const step = pw / rows.length;
+  const xOf = idx => padL + idx * step + step / 2;
+  const yOf = p => padT + pricePh * (1 - (p - minP) / span);
+  const first = rows[0], last = rows[rows.length - 1];
+  const isUp = Number(last.close) >= Number(first.close);
+  const trendCol = isUp ? "#22c55e" : "#ff384a";
+  const changePct = Number(first.close) > 0 ? ((Number(last.close) / Number(first.close)) - 1) * 100 : 0;
+
+  const svg = [];
+  for (let i = 0; i <= 4; i++) {
+    const p = minP + (maxP - minP) * (i / 4), y = yOf(p);
+    svg.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1d1d28" stroke-width="1"/>`);
+    svg.push(`<text x="${W - padR + 5}" y="${(y + 3).toFixed(1)}" fill="#7f7f90" font-size="9" font-family="monospace">${esc(fmtPrice(p))}</text>`);
+  }
+  [0, Math.floor((rows.length - 1) / 2), rows.length - 1].forEach(idx => {
+    const x = Math.max(padL + 2, Math.min(W - padR - 58, xOf(idx) - 22));
+    svg.push(`<text x="${x.toFixed(1)}" y="${H - 7}" fill="#70707f" font-size="9" font-family="monospace">${esc(String(rows[idx].date || "").slice(0, 10))}</text>`);
+  });
+  if (showFib && ind.fibonacci && ind.fibonacci.levels) {
+    ind.fibonacci.levels.forEach(lv => {
+      const px = Number(lv.price);
+      if (!(px >= minP && px <= maxP)) return;
+      const key = Math.abs(lv.ratio - 0.382) < 0.01 || Math.abs(lv.ratio - 0.5) < 0.01 || Math.abs(lv.ratio - 0.618) < 0.01;
+      if (!key) return;
+      const y = yOf(px);
+      svg.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(245,158,11,0.5)" stroke-width="1" stroke-dasharray="4 4"/>`);
+      svg.push(`<text x="${padL + 4}" y="${(y - 2).toFixed(1)}" fill="#fbbf24" font-size="8.5" font-family="monospace">Fib ${esc(lv.label)}</text>`);
+    });
+  }
+  if (showSr && ind.srLevels) {
+    ind.srLevels.slice(0, 4).forEach(sr => {
+      const px = Number(sr.price);
+      if (!(px >= minP && px <= maxP)) return;
+      const y = yOf(px), col = sr.type === "resistance" ? "#ff6b7b" : "#4ade80";
+      svg.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${col}" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="3 4"/>`);
+      svg.push(`<text x="${W - padR - 100}" y="${(y - 2).toFixed(1)}" fill="${col}" font-size="8.5" font-family="monospace">${sr.type === "resistance" ? "Opór" : "Wsparcie"} ${esc(fmtPrice(px))}</text>`);
+    });
+  }
+  if (showBb) {
+    const valid = [];
+    for (let i = 0; i < rows.length; i++) if (ser.bbUpper[i] != null && ser.bbLower[i] != null) valid.push(i);
+    if (valid.length >= 2) {
+      const up = valid.map(i => `${xOf(i).toFixed(1)},${yOf(Number(ser.bbUpper[i])).toFixed(1)}`);
+      const lo = valid.slice().reverse().map(i => `${xOf(i).toFixed(1)},${yOf(Number(ser.bbLower[i])).toFixed(1)}`);
+      svg.push(`<polygon points="${up.concat(lo).join(" ")}" fill="rgba(148,163,184,0.10)" stroke="none"/>`);
+    }
+  }
+  if (hasVol) {
+    const maxV = Math.max(1, ...rows.map(c => Number(c.volume) || 0));
+    const bw = Math.max(1, step * 0.62);
+    rows.forEach((c, idx) => {
+      const vh = ((Number(c.volume) || 0) / maxV) * volH;
+      const y = volTop + volH - vh;
+      const upC = Number(c.close) >= Number(c.open);
+      svg.push(`<rect x="${(xOf(idx) - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, vh).toFixed(1)}" fill="${upC ? "rgba(34,197,94,0.35)" : "rgba(225,29,46,0.35)"}"/>`);
+    });
+  }
+  const bodyW = Math.max(1.4, step * 0.62);
+  if (step >= 2.2) {
+    rows.forEach((c, idx) => {
+      const x = xOf(idx), o = Number(c.open), h = Number(c.high), l = Number(c.low), cl = Number(c.close);
+      const upC = cl >= o;
+      const col = upC ? "#22c55e" : "#e11d2e";
+      svg.push(`<line x1="${x.toFixed(1)}" y1="${yOf(h).toFixed(1)}" x2="${x.toFixed(1)}" y2="${yOf(l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`);
+      const yO = yOf(o), yC = yOf(cl), top = Math.min(yO, yC), bh = Math.max(1.2, Math.abs(yC - yO));
+      svg.push(`<rect x="${(x - bodyW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"/>`);
+    });
+  } else {
+    const pts = rows.map((c, idx) => `${xOf(idx).toFixed(1)},${yOf(Number(c.close)).toFixed(1)}`).join(" ");
+    svg.push(`<polyline points="${pts}" fill="none" stroke="${trendCol}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+  }
+  const addLine = (arr, col, w = 1.3, dash = "") => {
+    const d = svgLinePath(arr, xOf, yOf);
+    if (d) svg.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`);
+  };
+  if (showBb) { addLine(ser.bbUpper, "rgba(166,166,178,0.5)", 1, "3 3"); addLine(ser.bbLower, "rgba(166,166,178,0.5)", 1, "3 3"); }
+  if (showSma) { addLine(ser.sma20, "#f59e0b", 1.6); addLine(ser.sma50, "#38bdf8", 1.6); }
+  if (showEma) { addLine(ser.ema9, "#a78bfa", 1.4); addLine(ser.ema21, "#ec4899", 1.4); }
+  if (showPat && ind.chartPatterns) {
+    ind.chartPatterns.forEach(pat => {
+      const pts = (pat.points || []).map(p => ({ idx: p.index - startOff, price: Number(p.price) })).filter(p => p.idx >= 0 && p.idx < rows.length);
+      if (pts.length < 2) return;
+      const col = pat.bias === "bull" ? "#22c55e" : pat.bias === "bear" ? "#ff384a" : "#fbbf24";
+      const d = pts.map((p, k) => `${k === 0 ? "M" : "L"}${xOf(p.idx).toFixed(1)} ${yOf(p.price).toFixed(1)}`).join(" ");
+      svg.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 3"/>`);
+      pts.forEach(p => svg.push(`<circle cx="${xOf(p.idx).toFixed(1)}" cy="${yOf(p.price).toFixed(1)}" r="2.6" fill="${col}"/>`));
+    });
+  }
+  if (showCandlePat && ind.candlestickPatterns) {
+    ind.candlestickPatterns.slice(-8).forEach(cp => {
+      const idx = cp.index - startOff;
+      if (idx < 0 || idx >= rows.length) return;
+      const c = rows[idx], x = xOf(idx);
+      const col = cp.bias === "bull" ? "#22c55e" : cp.bias === "bear" ? "#ff384a" : "#94a3b8";
+      const y = cp.bias === "bull" ? Math.min(padT + pricePh - 4, yOf(Number(c.low)) + 11) : Math.max(padT + 8, yOf(Number(c.high)) - 5);
+      svg.push(`<text x="${(x - 7).toFixed(1)}" y="${y.toFixed(1)}" fill="${col}" font-size="7.5" font-weight="700" font-family="monospace">${esc(cp.code)}</text>`);
+    });
+  }
+  const yLast = yOf(Number(last.close));
+  svg.push(`<line x1="${padL}" y1="${yLast.toFixed(1)}" x2="${W - padR}" y2="${yLast.toFixed(1)}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="2 2"/>`);
+  svg.push(`<rect x="${W - padR + 1}" y="${(yLast - 8).toFixed(1)}" width="${padR - 3}" height="16" rx="2" fill="${isUp ? "#15803d" : "#d91c2b"}"/>`);
+  svg.push(`<text x="${W - padR + 5}" y="${(yLast + 3).toFixed(1)}" fill="#fff" font-size="9" font-weight="700" font-family="monospace">${esc(fmtPrice(last.close))}</text>`);
+
+  const legend = [];
+  if (showSma) legend.push(`<span style="color:#f59e0b;">SMA20 ${ind.sma20 != null ? esc(fmtPrice(ind.sma20)) : "b.d."}</span>`, `<span style="color:#38bdf8;">SMA50 ${ind.sma50 != null ? esc(fmtPrice(ind.sma50)) : "b.d."}</span>`);
+  if (showEma) legend.push(`<span style="color:#a78bfa;">EMA9 ${ind.ema9 != null ? esc(fmtPrice(ind.ema9)) : "b.d."}</span>`, `<span style="color:#ec4899;">EMA21 ${ind.ema21 != null ? esc(fmtPrice(ind.ema21)) : "b.d."}</span>`);
+  if (showBb) legend.push(`<span style="color:#a6a6b2;">BB ${ind.bbLower != null && ind.bbUpper != null ? `${esc(fmtPrice(ind.bbLower))}–${esc(fmtPrice(ind.bbUpper))}` : "b.d."}</span>`);
+  if (showVol) legend.push(`<span style="color:#94a3b8;">Wolumen</span>`);
+  if (showFib) legend.push(`<span style="color:#fbbf24;">Fibonacci</span>`);
+  if (showSr) legend.push(`<span style="color:#4ade80;">Wsparcia/Opory</span>`);
+  if (showPat) legend.push(`<span style="color:#fbbf24;">Formacje</span>`);
+  if (showCandlePat) legend.push(`<span style="color:#94a3b8;">Świecowe</span>`);
+  const chartText = describeChart(ta);
+  const patterns = (ind.chartPatterns || []).map(p => p.name).slice(0, 3);
+  const lastCandlePatterns = (ind.candlestickPatterns || []).slice(-3).map(p => `${p.code} ${p.name}`);
+  const avgVol20 = (() => { const v = rows.map(c => Number(c.volume) || 0).slice(-20); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; })();
+  const volRatio = avgVol20 > 0 ? (Number(last.volume) || 0) / avgVol20 : null;
+  return `<div class="just-box" style="margin-bottom:10px;">
+    <h4>Wykres ceny i wskaźniki · ${esc(ta.rangeUsed || state.taInterval || "6 miesięcy")} · ${esc(ta.source || "dane online")} · ${rows.length} świec</h4>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;margin:4px 0 6px;">${legend.join("") || `<span style="color:var(--text-muted);">Wskaźniki wyłączone w zakładce „Wykres i wskaźniki”</span>`}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres ceny ${esc(symbol)} z wybranymi wskaźnikami" style="display:block;width:100%;height:auto;max-height:260px;background:var(--bg);border:1px solid var(--border);border-radius:8px;">${svg.join("")}</svg>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-top:4px;">
+      <span>${esc(String(first.date || "").slice(0, 10))} – ${esc(String(last.date || "").slice(0, 10))}</span>
+      <span>Zmiana okresu: <b style="color:${isUp ? "var(--green)" : "var(--red-bright)"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</b> · ostatni kurs <b>${esc(fmtPrice(last.close))} ${esc(ta.currency || "")}</b></span>
+    </div>
+    ${chartText ? `<p style="margin:7px 0 0;font-size:12px;color:var(--text-sec);"><b style="color:var(--text);">Co mówi wykres:</b> ${esc(chartText)}.</p>` : ""}
+    ${patterns.length ? `<p style="margin:4px 0 0;font-size:11.5px;color:var(--text-sec);"><b>Formacje cenowe:</b> ${patterns.map(p => `<span class="pill pill-muted">${esc(p)}</span>`).join(" ")}</p>` : ""}
+    ${lastCandlePatterns.length ? `<p style="margin:4px 0 0;font-size:11.5px;color:var(--text-sec);"><b>Świece:</b> ${esc(lastCandlePatterns.join(" · "))}</p>` : ""}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+      <span class="pill pill-muted">RSI ${ind.rsi14 != null ? esc(Number(ind.rsi14).toFixed(1)) : "b.d."}</span>
+      <span class="pill pill-muted">ATR ${ind.atrPct != null ? esc(ind.atrPct + "%") : "b.d."}</span>
+      <span class="pill pill-muted">ADX ${ind.adx14 != null ? esc(ind.adx14) : "b.d."}</span>
+      ${volRatio != null ? `<span class="pill pill-muted">Wolumen ${volRatio.toFixed(1)}x śr.</span>` : ""}
+      <span class="pill ${ind.riskLevel === "Wysokie" ? "pill-neg" : ind.riskLevel === "Niskie" ? "pill-green" : "pill-amber"}">Ryzyko zmienności: ${esc(ind.riskLevel || "b.d.")}</span>
+    </div>
+  </div>`;
 }
 
 function renderInstruments() {
@@ -1785,37 +2150,46 @@ function renderInstruments() {
   if (!rows.length) { list.innerHTML = `<div class="panel-card">Brak wyników. Użyj przycisku <b>+ Dodaj ticker</b>, aby dodać dowolną spółkę!</div>`; return; }
 
   list.innerHTML = rows.map(i => {
-    const a = state.analyses[i.symbol] || (state.analyses[i.symbol] = baselineAnalysis(i));
+    const a = analysisFor(i);
     const exp = state.expanded === i.symbol;
     const up = i.chg >= 0;
     const stanceCls = a.stance === "Warto rozważyć" ? "pill-green" : a.stance === "Ostrożność" ? "pill-neg" : "pill-muted";
+    const hasVerdict = a.chance > 0 && a.verdict !== "BRAK DANYCH";
+    const verdictYes = hasVerdict && (a.verdict ? a.verdict === "TAK" : (a.chance >= 55 && a.risk !== "Wysokie"));
+    const riskPctTxt = a.riskPct != null && a.riskPct > 0 ? `${a.riskPct}%` : null;
+    const threatsList = (Array.isArray(a.threats) && a.threats.length ? a.threats : a.risks) || [];
     return `<div class="inst-card ${exp ? "expanded" : ""}">
       <div class="inst-head" data-exp="${esc(i.symbol)}">
         <div style="flex:1;min-width:160px;">
           <div class="inst-title">${esc(i.xtb)} <span class="pill ${i.src === "Dane poglądowe" ? "pill-amber" : "pill-muted"}">${esc(i.src)}</span></div>
           <div class="inst-sub">${esc(i.name)} · ${esc(i.cat)}</div>
         </div>
-        <div class="inst-price"><div class="val">${fmtPrice(i.price)} ${esc(i.cur)}</div><div class="chg ${up ? "up" : "down"}">${up ? "+" : ""}${Number(i.chg).toFixed(2)}%</div></div>
+        <div class="inst-price"><div class="val">${Number(i.price) > 0 ? `${fmtPrice(i.price)} ${esc(i.cur)}` : "Brak kursu"}</div><div class="chg ${up ? "up" : "down"}">${Number(i.price) > 0 ? `${up ? "+" : ""}${Number(i.chg).toFixed(2)}%` : (i.loadErr ? "Odśwież notowanie" : "Pobieranie…")}</div></div>
         <button class="star-btn ${state.watched.has(i.symbol) ? "on" : ""}" data-watch="${esc(i.symbol)}">${state.watched.has(i.symbol) ? "★" : "☆"}</button>
       </div>
       <div class="inst-summary">
         <span class="pill ${stanceCls}">${esc(a.stance)}</span>
         <span class="pill ${riskCls(a.risk)}">Ryzyko: ${esc(a.risk)}</span>
         <span class="pill ${sentCls(a.sent)}">${esc(a.sent)}</span>
-        <span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--red-bright);">Szansa ~${a.chance}%</span>
+        ${riskPctTxt ? `<span class="pill" style="border-color:${riskPctColor(a.riskPct)};color:${riskPctColor(a.riskPct)};">% ryzyka: ${riskPctTxt}</span>` : ""}
+        <span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--red-bright);">${a.chance > 0 ? `Szansa ~${a.chance}%` : "Brak danych do oceny"}</span>
       </div>
       ${exp ? `<div class="inst-detail">
+        ${miniInstrumentChart(i.symbol)}
+        <div class="just-box" style="margin-bottom:10px;border-color:${!hasVerdict ? 'var(--border-strong)' : verdictYes ? 'rgba(34,197,94,.45)' : 'rgba(239,35,60,.45)'};"><h4>Werdykt ${a.isAi ? "AI" : "wstępny (TA + Borysek)"}: ${!hasVerdict ? "BRAK DANYCH" : verdictYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
+          ${hasVerdict && a.confidenceLabel ? `<p style="margin-top:-2px;"><span class="pill ${verdictYes ? "pill-green" : "pill-neg"}">${esc(a.confidenceLabel)}</span>${riskPctTxt ? ` <span class="pill" style="border-color:${riskPctColor(a.riskPct)};color:${riskPctColor(a.riskPct)};">% ryzyka: ${riskPctTxt}</span>` : ""} <span class="pill pill-muted">${esc(a.provider)}</span></p>` : ""}
+          <p>Po co: jasna decyzja screeningowa, czy instrument zasługuje na dalszą analizę. To nie jest zlecenie ani indywidualna rekomendacja.</p><p>Dlaczego: ${esc(a.justification)}</p></div>
         <div class="metrics-row">
-          <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance}%</strong><span>szac.</span></div></div>
+          <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance > 0 ? `${a.chance}%` : "—"}</strong><span>${a.chance > 0 ? "szansa" : "brak kursu"}</span></div></div>
           <div style="flex:1;min-width:200px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-sec);">Opłacalność (Zysk/Ryzyko)</span><strong>1 : ${a.rr.toFixed(2)}</strong></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${a.prof}%"></div></div>
-            <div style="font-size:11px;color:var(--text-muted);">Indeks: ${a.prof}/100 · model: ${esc(a.provider)}</div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-sec);">Opłacalność (Zysk/Ryzyko)</span><strong>${a.chance > 0 ? `1 : ${Number(a.rr || 0).toFixed(2)}` : "Brak danych"}</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Number(a.prof) || 0}%"></div></div>
+            <div style="font-size:11px;color:var(--text-muted);">${a.chance > 0 ? `Indeks: ${a.prof}/100` : "Brak wyliczonego indeksu"} · model: ${esc(a.provider)}</div>
           </div>
         </div>
-        <div class="just-box"><h4>Uzasadnienie (szacunek modelu, nie gwarancja)</h4><p>${esc(a.justification)}</p><ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
+        <div class="just-box"><h4>Zagrożenia AI${a.isAi ? "" : " (wstępne — TA, rynek i Borysek)"}</h4><ul>${threatsList.map(r => `<li>${esc(r)}</li>`).join("")}</ul><p>Szansa ${a.chance}%${riskPctTxt ? `, ryzyko ${riskPctTxt}` : ""} i relacja zysku do ryzyka 1:${Number(a.rr || 0).toFixed(2)} są szacunkami modelu, nie gwarancją wyniku.</p></div>
         <div class="detail-actions">
-          <button class="btn btn-sm" data-ai="${esc(i.symbol)}">Analizuj AI</button>
+          <button class="btn btn-sm" data-ai="${esc(i.symbol)}" ${Number(i.price) > 0 ? "" : "disabled title=\"Najpierw pobierz kurs instrumentu.\""}>Analizuj AI</button>
           <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">Wykres</button>
           <button class="btn btn-outline btn-sm" data-newsfor="${esc(i.symbol)}">Wiadomości</button>
           <button class="btn btn-outline btn-sm" data-email="${esc(i.symbol)}">E-mail</button>
@@ -1824,7 +2198,7 @@ function renderInstruments() {
     </div>`;
   }).join("");
 
-  list.querySelectorAll("[data-exp]").forEach(el => el.onclick = e => { if (e.target.dataset.watch) return; state.expanded = state.expanded === el.dataset.exp ? null : el.dataset.exp; renderInstruments(); });
+  list.querySelectorAll("[data-exp]").forEach(el => el.onclick = e => { if (e.target.dataset.watch) return; state.expanded = state.expanded === el.dataset.exp ? null : el.dataset.exp; if (state.expanded) { const inst = state.instruments.find(x => x.symbol === state.expanded); if (inst && state.taData?.inst?.symbol !== inst.symbol) { state.taSymbol = inst.symbol; if ($("taSymbolSelect")) $("taSymbolSelect").value = inst.symbol; loadTaHistory().then(() => renderInstruments()); } } renderInstruments(); });
   list.querySelectorAll("[data-watch]").forEach(el => el.onclick = e => { e.stopPropagation(); toggleWatch(el.dataset.watch); });
   list.querySelectorAll("[data-ai]").forEach(el => el.onclick = () => runAiAnalysis(el.dataset.ai, el));
   list.querySelectorAll("[data-email]").forEach(el => el.onclick = () => openEmailModal([el.dataset.email]));
@@ -1839,6 +2213,8 @@ function renderInstruments() {
 
 function renderTaSelect() {
   $("taSymbolSelect").innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}" ${i.symbol === state.taSymbol ? "selected" : ""}>${esc(i.xtb)} | ${esc(i.name)}</option>`).join("");
+  const newsOptions = $("newsCompanyOptions");
+  if (newsOptions) newsOptions.innerHTML = state.instruments.map(i => `<option value="${esc(i.xtb)}" label="${esc(i.name)}"></option>`).join("");
 }
 
 // === WYKRES ŚWIECOWY + RSI + MACD ===
@@ -1863,6 +2239,7 @@ async function loadTaHistory() {
   setChartStatus(`<span>Pobieram świece <b>${esc(inst.xtb)}</b> (źródło: ${esc(src)})...</span>`);
   $("taKpis").innerHTML = `<div class="kpi"><span>Ładowanie...</span><strong>Pobieram świece ${esc(inst.xtb)}</strong></div>`;
   try {
+    state.taError = null;
     const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&source=${encodeURIComponent(src)}&limit=480`;
     const headers = {};
     if (state.dataKeys[src]) headers["X-Provider-Key"] = state.dataKeys[src];
@@ -1874,14 +2251,20 @@ async function loadTaHistory() {
     }
     if (!r.ok) throw new Error(d.error || `HTTP ${r.status}: brak danych historycznych.`);
     state.taData = { ...d, inst };
+    state.taError = null;
     setChartStatus("");
     const rngLabel = `${d.rangeUsed || state.taInterval} / świeca ${d.barInterval || "1d"}`;
     const exch = d.exchange ? ` (${d.exchange})` : "";
     const realPrice = d.regularMarketPrice != null ? ` · Ostatni kurs: ${fmtPrice(d.regularMarketPrice)} ${d.currency || inst.cur}` : "";
     $("taSourceBanner").innerHTML = `<span><b>Rynek rzeczywisty:</b> ${esc(d.source || "Online")}${esc(exch)} · ${rngLabel} · ${esc(d.firstDate || d.candles[0]?.date || "")} do ${esc(d.lastDate || d.candles[d.candles.length - 1]?.date || "")} (${d.candles.length} świec)${esc(realPrice)}</span>`;
-    requestAnimationFrame(() => { drawTaCharts(); renderTaPanel(); });
+    requestAnimationFrame(() => {
+      drawTaCharts(); renderTaPanel();
+      if (state.expanded) renderInstruments();
+    });
   } catch (err) {
     state.taData = null;
+    state.taError = { symbol: inst.symbol, msg: err.message };
+    if (state.expanded) renderInstruments();
     $("taSourceBanner").innerHTML = `<span style="color:var(--red-bright);">Brak danych dla ${esc(inst.xtb)} ze źródła <b>${esc(src)}</b>. Wybierz inne źródło lub Auto.</span>`;
     ["candleCanvas","rsiCanvas","macdCanvas","stochCanvas"].forEach(id => { const c = $(id); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); });
     if ($("taPatternsBox")) { $("taPatternsBox").style.display = "none"; $("taPatternsBox").innerHTML = ""; }
@@ -1942,6 +2325,31 @@ function renderTaPanel() {
       ${srRows ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:11px;color:var(--text-muted);">Klastrowane poziomy S/R:</span>${srRows}</div>` : ""}`;
   }
   $("taSignals").innerHTML = (ind.signals || []).map(s => `<div class="signal-item">• ${esc(s)}</div>`).join("") || `<div class="signal-item">Za mało danych do sygnałów.</div>`;
+  const vBox = $("taVerdict");
+  if (vBox) {
+    const inst = d.inst;
+    const engine = runBorysekVerdict(inst, d);
+    if (engine) {
+      const riskPct = estimateRiskPct({ chance: engine.score, risk: ind.riskLevel, ta: d, verdictScore: engine.score, inst });
+      const vYes = engine.verdict === "TAK";
+      const chartText = describeChart(d);
+      const threats = (engine.cons || []).map(c => `${c.title}: ${c.detail}`);
+      vBox.innerHTML = `<div class="just-box" style="border-color:${vYes ? "rgba(34,197,94,.45)" : "rgba(239,35,60,.45)"};">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <h4 style="margin:0;">Werdykt AI / Boryska: ${vYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
+          <span class="pill ${vYes ? "pill-green" : "pill-neg"}">${esc(engine.confidenceLabel || "")}</span>
+          <span class="pill" style="border-color:${riskPctColor(riskPct)};color:${riskPctColor(riskPct)};">% ryzyka: ${riskPct}%</span>
+          <span class="pill pill-muted">Bilans ${engine.score}/100 (próg ${engine.threshold})</span>
+        </div>
+        <p style="margin-top:6px;">${esc(engine.summary || "")}</p>
+        ${chartText ? `<p style="margin-top:4px;"><b style="color:var(--text);">Co mówi wykres:</b> ${esc(chartText)}.</p>` : ""}
+        ${threats.length ? `<div style="margin-top:6px;"><b style="font-size:12px;">Zagrożenia:</b><ul style="margin:4px 0 0 18px;padding:0;font-size:12px;">${threats.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
+        ${engine.pros?.length ? `<p style="margin-top:6px;font-size:11.5px;color:var(--text-sec);"><b>Argumenty za:</b> ${esc(engine.pros.slice(0, 3).map(p => p.title).join(" · "))}</p>` : ""}
+      </div>`;
+    } else {
+      vBox.innerHTML = `<div class="just-box"><h4>Werdykt AI / Boryska</h4><p>Za mało świec (minimum 20), aby rzetelnie wydać werdykt TAK/NIE dla ${esc(inst.xtb)}. Wybierz dłuższy zakres (np. 6M lub 1R).</p></div>`;
+    }
+  }
   if (typeof attachKpiHelp === "function") attachKpiHelp();
 }
 
@@ -1993,11 +2401,19 @@ function drawTaCharts(crossIdx = null, crossY = null) {
 
   const nonNegPrices = candles.every(c => c.low >= 0);
   let minP = Infinity, maxP = -Infinity;
+  const includeInScale = v => {
+    if (v == null || !Number.isFinite(Number(v))) return;
+    const num = Number(v);
+    minP = Math.min(minP, nonNegPrices ? Math.max(0, num) : num);
+    maxP = Math.max(maxP, num);
+  };
   candles.forEach((c, idx) => {
     minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high);
     if (showBb && ser.bbLower?.[idx] != null) minP = Math.min(minP, nonNegPrices ? Math.max(0, ser.bbLower[idx]) : ser.bbLower[idx]);
     if (showBb && ser.bbUpper?.[idx] != null) maxP = Math.max(maxP, ser.bbUpper[idx]);
   });
+  if (showSma) { (ser.sma20 || []).forEach(includeInScale); (ser.sma50 || []).forEach(includeInScale); }
+  if (showEma) { (ser.ema9 || []).forEach(includeInScale); (ser.ema21 || []).forEach(includeInScale); }
   const span = (maxP - minP) || 1;
   minP = nonNegPrices ? Math.max(0, minP - span * 0.05) : minP - span * 0.05;
   maxP += span * 0.06;
@@ -2043,12 +2459,16 @@ function drawTaCharts(crossIdx = null, crossY = null) {
   if (showSr && d.indicators.srLevels?.length) {
     ctx.save();
     ctx.setLineDash([2, 3]);
+    ctx.font = "9px monospace";
     d.indicators.srLevels.forEach(sr => {
       if (sr.price < minP || sr.price > maxP) return;
       const y = yOf(sr.price);
-      ctx.strokeStyle = sr.type === "resistance" ? "rgba(239,35,60,0.48)" : "rgba(34,197,94,0.48)";
+      const col = sr.type === "resistance" ? "rgba(239,35,60,0.48)" : "rgba(34,197,94,0.48)";
+      ctx.strokeStyle = col;
       ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = sr.type === "resistance" ? "#ff6b7b" : "#4ade80";
+      ctx.fillText(`${sr.type === "resistance" ? "Opór" : "Wsparcie"} ${fmtPrice(sr.price)}${sr.touches ? ` (${sr.touches}×)` : ""}`, w - padR - 116, y - 3);
     });
     ctx.restore();
   }
@@ -2068,7 +2488,33 @@ function drawTaCharts(crossIdx = null, crossY = null) {
     ctx.stroke();
     ctx.restore();
   };
-  if (showBb && ser.bbUpper) { drawLine(ser.bbUpper, "rgba(166,166,178,0.42)", 1); drawLine(ser.bbLower, "rgba(166,166,178,0.42)", 1); }
+  if (showBb && ser.bbUpper && ser.bbLower) {
+    ctx.save();
+    ctx.beginPath();
+    let fillStarted = false;
+    ser.bbUpper.forEach((v, idx) => {
+      if (v == null) return;
+      const val = nonNegPrices ? Math.max(0, v) : v;
+      const x = xOf(idx), y = yOf(val);
+      if (!fillStarted) { ctx.moveTo(x, y); fillStarted = true; } else ctx.lineTo(x, y);
+    });
+    let lowerStarted = false;
+    for (let idx = ser.bbLower.length - 1; idx >= 0; idx--) {
+      const v = ser.bbLower[idx];
+      if (v == null) continue;
+      const val = nonNegPrices ? Math.max(0, v) : v;
+      const x = xOf(idx), y = yOf(val);
+      if (!fillStarted && !lowerStarted) { ctx.moveTo(x, y); fillStarted = true; lowerStarted = true; }
+      else if (lowerStarted) ctx.lineTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(148,163,184,0.09)";
+    ctx.fill();
+    ctx.restore();
+    drawLine(ser.bbUpper, "rgba(166,166,178,0.42)", 1);
+    drawLine(ser.bbLower, "rgba(166,166,178,0.42)", 1);
+  } else if (showBb && ser.bbUpper) { drawLine(ser.bbUpper, "rgba(166,166,178,0.42)", 1); drawLine(ser.bbLower, "rgba(166,166,178,0.42)", 1); }
 
   // Wolumen
   if (hasVol) {
@@ -2466,17 +2912,36 @@ async function runAiAnalysis(symbol, btnEl) {
   const old = btnEl.textContent; btnEl.disabled = true; btnEl.textContent = "Analizuję...";
   try {
     const rel = state.news.filter(n => (n.symbols || []).includes(symbol)).slice(0, 5);
-    const sys = `Jesteś ostrożnym analitykiem giełdowym (wyłącznie szacunek, nie porada). Zwróć WYŁĄCZNIE poprawny JSON po polsku: {"stance":"Warto rozważyć"|"Obserwuj"|"Ostrożność","chance":15..82,"rr":0.4..4.0,"prof":10..95,"risk":"Niskie"|"Średnie"|"Wysokie","justification":"2-3 zdania","risks":["r1","r2"]}`;
-    const usr = `Instrument: ${inst.name} (${inst.xtb}), cena: ${inst.price} ${inst.cur}, zmiana: ${inst.chg}%, newsy:\n${rel.map(n => `- [${n.sent}] ${n.title}`).join("\n") || "Brak"}`;
+    const base = baselineAnalysis(inst);
+    const ta = taForSymbol(symbol);
+    const chartText = ta ? describeChart(ta) : "";
+    const ti = ta?.indicators || {};
+    const sys = `Jesteś ostrożnym analitykiem giełdowym (wyłącznie szacunek, nie porada inwestycyjna). Na końcu musisz dać jasny werdykt TAK (warto rozważyć inwestycję) albo NIE (na razie odpuść). Zwróć WYŁĄCZNIE poprawny JSON po polsku: {"verdict":"TAK"|"NIE","stance":"Warto rozważyć"|"Obserwuj"|"Ostrożność","chance":15..82,"riskPct":5..95,"rr":0.4..4.0,"prof":10..95,"risk":"Niskie"|"Średnie"|"Wysokie","justification":"2-3 zdania z konkretnymi liczbami","risks":["ryzyko 1","ryzyko 2"],"threats":["konkretne zagrożenie dla tej pozycji 1","zagrożenie 2"]}. Zasady: verdict="TAK" tylko gdy bilans argumentów technicznych, ryzyka i newsów jest wyraźnie korzystny; w przeciwnym razie "NIE". riskPct to procentowe ryzyko pozycji (5=niskie, 95=bardzo wysokie). threats to konkretne zagrożenia (np. opór, RSI, wysoka zmienność ATR, negatywne newsy, ryzyko walutowe, luka cenowa).`;
+    const usr = `Instrument: ${inst.name} (${inst.xtb}), cena: ${inst.price} ${inst.cur}, zmiana: ${inst.chg}%${ti.rsi14 != null ? `\nWskaźniki TA: trend ${ti.trend || "b.d."}, konfluencja ${ti.confluenceScore ?? "b.d."}/100, RSI ${ti.rsi14}, MACD ${ti.macd ?? "b.d."}/${ti.macdSignal ?? "b.d."}, SMA20 ${ti.sma20 ?? "b.d."}, SMA50 ${ti.sma50 ?? "b.d."}, ATR% ${ti.atrPct ?? "b.d."}, ryzyko zmienności ${ti.riskLevel || "b.d."}` : ""}${chartText ? `\nCo mówi wykres: ${chartText}` : ""}\nNewsy:\n${rel.map(n => `- [${n.sent}] ${n.title}`).join("\n") || "Brak"}`;
     const reply = await callAi(cfg, sys, usr);
     const s = reply.indexOf("{"), e = reply.lastIndexOf("}");
     const p = JSON.parse(s >= 0 && e > s ? reply.slice(s, e + 1) : reply);
+    const chance = Math.max(15, Math.min(82, Number(p.chance) || 55));
+    const risk = ["Niskie", "Średnie", "Wysokie"].includes(p.risk) ? p.risk : (p.risk || "Średnie");
+    const verdictRaw = String(p.verdict || "").trim().toUpperCase();
+    const verdict = verdictRaw.startsWith("TAK") ? "TAK" : verdictRaw.startsWith("NIE") ? "NIE" : (String(p.stance || "").toLowerCase().includes("warto") ? "TAK" : "NIE");
+    const riskPctRaw = Number(p.riskPct);
+    const riskPct = Number.isFinite(riskPctRaw) && riskPctRaw > 0
+      ? Math.max(5, Math.min(95, Math.round(riskPctRaw)))
+      : estimateRiskPct({ chance, risk, ta, inst });
+    const rawRisks = Array.isArray(p.risks) ? p.risks.map(String).filter(Boolean) : [];
+    const rawThreats = Array.isArray(p.threats) ? p.threats.map(String).filter(Boolean) : [];
+    const risks = Array.from(new Set([].concat(rawRisks, rawThreats))).slice(0, 7);
+    if (!risks.length) risks.push("Zmienność rynkowa", "Brak gwarancji realizacji scenariusza");
+    const threats = rawThreats.length ? rawThreats.slice(0, 6) : risks.slice(0, 6);
     state.analyses[symbol] = {
-      stance: p.stance || "Obserwuj", chance: Math.max(15, Math.min(82, Number(p.chance) || 55)),
-      rr: Number(p.rr) || 1.4, prof: Math.max(10, Math.min(95, Number(p.prof) || 58)),
-      risk: p.risk || "Średnie", sent: rel[0]?.sent || "Neutralny",
+      isAi: true, verdict, verdictScore: null,
+      confidenceLabel: verdict === "TAK" ? (chance >= 65 ? "Umiarkowane TAK" : "Ostrożne TAK") : (chance >= 48 ? "Blisko progu (NIE)" : "Wyraźne NIE"),
+      stance: p.stance || (verdict === "TAK" ? "Warto rozważyć" : "Obserwuj"), chance, riskPct,
+      rr: Number(p.rr) || base.rr || 1.4, prof: Math.max(10, Math.min(95, Number(p.prof) || base.prof || 58)),
+      risk, sent: rel[0]?.sent || base.sent || "Neutralny",
       justification: p.justification || "Szacunek modelu AI.",
-      risks: Array.isArray(p.risks) ? p.risks : ["Zmienność rynkowa", "Brak gwarancji"],
+      chartText, risks, threats,
       provider: `${cfg.name} (${cfg.model})`
     };
     const aiLog = JSON.parse(localStorage.getItem("xtb_ai_log") || "[]");
@@ -2534,6 +2999,10 @@ async function refreshMarket() {
     marketProgress = `Zaktualizowano ${ok}/${total} · ${new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}`;
   } finally {
     marketLoading = false;
+    state.instruments.forEach(inst => {
+      const current = state.analyses[inst.symbol];
+      if (!current || !current.isAi) state.analyses[inst.symbol] = baselineAnalysis(inst);
+    });
     renderInstruments();
     if ($("heatmapBox") && $("heatmapBox").style.display !== "none") renderHeatmap();
     if (typeof checkPriceAlerts === "function") checkPriceAlerts();
@@ -2632,10 +3101,10 @@ function buildReportText() {
   let out = `RAPORT XTB ANALIZATOR PRO (${new Date().toLocaleString("pl-PL")})\n========================================\n\n`;
   if ($("emRecs").checked || $("emRisk").checked) {
     insts.forEach(i => {
-      const a = state.analyses[i.symbol] || baselineAnalysis(i);
+      const a = analysisFor(i);
       out += `• ${i.name} (${i.xtb}): ${fmtPrice(i.price)} ${i.cur} (${i.chg >= 0 ? "+" : ""}${i.chg.toFixed(2)}%)\n`;
-      if ($("emRecs").checked) out += `  Ocena: ${a.stance} | Szansa (szac.): ${a.chance}% | R:R: 1:${a.rr}\n`;
-      if ($("emRisk").checked) out += `  Ryzyko: ${a.risk} | Sentyment: ${a.sent}\n  Uzasadnienie: ${a.justification}\n`;
+      if ($("emRecs").checked) out += `  Werdykt: ${a.verdict || "b.d."} | Ocena: ${a.stance} | Szansa (szac.): ${a.chance}% | R:R: 1:${a.rr}\n`;
+      if ($("emRisk").checked) out += `  Ryzyko: ${a.risk}${a.riskPct ? ` (${a.riskPct}%)` : ""} | Sentyment: ${a.sent}\n  Uzasadnienie: ${a.justification}\n${(a.threats || a.risks || []).length ? `  Zagrożenia: ${(a.threats || a.risks).join("; ")}\n` : ""}`;
       out += "\n";
     });
   }
@@ -2703,7 +3172,7 @@ $("taIntervalChips").querySelectorAll("[data-int]").forEach(b => b.onclick = () 
   $("taIntervalChips").querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.taInterval = b.dataset.int; loadTaHistory();
 });
-["chkSma","chkEma","chkBb","chkFib","chkSr","chkPat","chkCandlePat","chkVol","taZoom"].forEach(id => { if ($(id)) $(id).onchange = () => drawTaCharts(); });
+["chkSma","chkEma","chkBb","chkFib","chkSr","chkPat","chkCandlePat","chkVol","taZoom"].forEach(id => { if ($(id)) $(id).onchange = () => { drawTaCharts(); if (state.expanded) renderInstruments(); }; });
 $("btnTaToCalc").onclick = () => {
   const d = state.taData; if (d?.indicators) {
     $("cEntry").value = d.indicators.lastClose;
@@ -4203,7 +4672,7 @@ function attachKpiHelp() {
 
 // === PRZECIĄGANIE (LEWITACJA + DYNDANIE NÓŻKAMI) & PŁYNNY SPACER BORYSKA (BEZ TELEPORTACJI) ===
 let isDraggingBull = false, dragMoved = false, dragOffX = 0, dragOffY = 0;
-let roamTimer = null, roamAnim = null;
+let roamTimer = null, roamAnim = null, roamStartTimer = null, lastBullPosSave = 0;
 const bullDock = $("mascotDock");
 
 function homeBullPos() {
@@ -4231,6 +4700,13 @@ function clampBullInViewport() {
   const r = bullDock.getBoundingClientRect();
   applyBullPos(r.left, r.top);
 }
+function saveBullPos() {
+  if (!bullDock) return;
+  const r = bullDock.getBoundingClientRect();
+  if (!Number.isFinite(r.left) || !Number.isFinite(r.top)) return;
+  lastBullPosSave = performance.now();
+  localStorage.setItem("xtb_bull_pos", JSON.stringify({ l: Math.round(r.left), t: Math.round(r.top) }));
+}
 function initBullPos() {
   const saved = JSON.parse(localStorage.getItem("xtb_bull_pos") || "null");
   if (saved && Number.isFinite(saved.l) && Number.isFinite(saved.t)) applyBullPos(saved.l, saved.t);
@@ -4240,6 +4716,8 @@ function initBullPos() {
   }
 }
 requestAnimationFrame(initBullPos);
+window.addEventListener("pagehide", saveBullPos);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveBullPos(); });
 
 $("mascotFab").addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
@@ -4247,6 +4725,7 @@ $("mascotFab").addEventListener("pointerdown", e => {
   isDraggingBull = true; dragMoved = false;
   dragOffX = e.clientX - r.left; dragOffY = e.clientY - r.top;
   if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
+  saveBullPos();
   $("mascotFab").classList.add("is-dragged");
   try { $("mascotFab").setPointerCapture(e.pointerId); } catch (_) {}
 });
@@ -4282,6 +4761,7 @@ $("mascotFab").onclick = () => {
 };
 
 function stopBullRoam() {
+  if (roamStartTimer) { clearTimeout(roamStartTimer); roamStartTimer = null; }
   if (roamTimer) { clearInterval(roamTimer); roamTimer = null; }
   if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
 }
@@ -4301,10 +4781,11 @@ function walkBullTo(targetL, targetT, onDone = null) {
   const t0 = performance.now();
   setMascotState("walk", "Spaceruję po ekranie...");
   const step = now => {
-    if (isDraggingBull || $("mascotPanel")?.classList.contains("open")) { roamAnim = null; return; }
+    if (isDraggingBull || $("mascotPanel")?.classList.contains("open")) { roamAnim = null; saveBullPos(); return; }
     const p = Math.min(1, (now - t0) / dur);
     const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
     applyBullPos(startL + dx * e, startT + dy * e);
+    if (now - lastBullPosSave > 450) saveBullPos();
     if (p < 1) { roamAnim = requestAnimationFrame(step); }
     else {
       roamAnim = null;
@@ -4335,11 +4816,15 @@ function triggerRandomBullWalk() {
 }
 function startBullRoam() {
   stopBullRoam();
-  setTimeout(() => { if ($("cfgBullRoam")?.checked && !roamAnim && !isDraggingBull) triggerRandomBullWalk(); }, 1800);
+  if (!$("cfgBullRoam")?.checked) return;
+  roamStartTimer = setTimeout(() => {
+    roamStartTimer = null;
+    if ($("cfgBullRoam")?.checked && !roamAnim && !isDraggingBull && !$("mascotPanel")?.classList.contains("open")) triggerRandomBullWalk();
+  }, 350);
   roamTimer = setInterval(() => {
     if (!$("cfgBullRoam")?.checked || isDraggingBull || $("mascotPanel")?.classList.contains("open") || document.hidden || roamAnim) return;
     triggerRandomBullWalk();
-  }, 10500);
+  }, 2400);
 }
 const roamSaved = localStorage.getItem("xtb_bull_roam") === "1";
 if ($("cfgBullRoam")) {
@@ -4347,7 +4832,7 @@ if ($("cfgBullRoam")) {
   $("cfgBullRoam").onchange = e => {
     localStorage.setItem("xtb_bull_roam", e.target.checked ? "1" : "0");
     if (e.target.checked) { startBullRoam(); toast("Borysek będzie teraz swobodnie spacerował po ekranie!"); }
-    else { stopBullRoam(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Boryska."); }
+    else { saveBullPos(); stopBullRoam(); saveBullPos(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Boryska — zostaje w tym miejscu."); }
   };
 }
 if ($("btnBullWalkNow")) $("btnBullWalkNow").onclick = () => {
@@ -4447,6 +4932,10 @@ async function init() {
     } catch (_) {}
   }
   renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry(); renderPriceAlerts(); renderGuide(); attachHelpBadges();
+  if (state.expanded && state.hasProxy) {
+    const expandedInst = state.instruments.find(i => i.symbol === state.expanded);
+    if (expandedInst) { state.taSymbol = expandedInst.symbol; if ($("taSymbolSelect")) $("taSymbolSelect").value = expandedInst.symbol; loadTaHistory().then(() => renderInstruments()); }
+  }
   if (state.hasProxy) {
     try {
       const sr = await fetch("/api/mega/saved-ops", { cache: "no-store" });

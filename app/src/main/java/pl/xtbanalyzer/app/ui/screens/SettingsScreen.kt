@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pl.xtbanalyzer.app.domain.model.AiProviderConfig
 import pl.xtbanalyzer.app.domain.model.AiProviderStatus
 import pl.xtbanalyzer.app.domain.model.AiProviderType
@@ -66,7 +67,11 @@ fun SettingsScreen(
     onClearTestMessage: () -> Unit,
     onSaveMarketData: (String?, String?, Boolean, Boolean) -> Unit,
     onSaveEmailSettings: (String, EmailDeliveryMode, String, String, String?) -> Unit,
-    onOpenDisclaimer: () -> Unit
+    onOpenDisclaimer: () -> Unit,
+    borysekRoamEnabled: Boolean = false,
+    onBorysekRoamChanged: (Boolean) -> Unit = {},
+    onBorysekWalkNow: () -> Unit = {},
+    onBorysekReset: () -> Unit = {}
 ) {
     var editingProvider by remember { mutableStateOf<AiProviderType?>(null) }
 
@@ -327,7 +332,57 @@ fun SettingsScreen(
             }
         }
 
-        // Section 4: Security & Legal
+        // Section 4: Maskotka Borysek
+        item {
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Maskotka Borysek (Twój Byczek AI)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Złap byczka palcem i przesuń w dowolne miejsce — lewituje i macha nóżkami. Dotknij go, żeby zobaczyć, jak się zastanawia.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = XtbColors.Surface,
+                border = BorderStroke(1.dp, XtbColors.Border),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SimpleSwitchRow(
+                        label = "Swobodny spacer po ekranie",
+                        checked = borysekRoamEnabled,
+                        onCheckedChange = onBorysekRoamChanged
+                    )
+                    Text(
+                        "Borysek sam spaceruje po ekranie, zatrzymuje się i udaje, że analizuje rynek. Zawsze możesz go złapać i przenieść.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = XtbColors.TextSecondary
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Button(
+                            onClick = onBorysekWalkNow,
+                            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red, contentColor = Color.White),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Niech się przejdzie teraz", fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = onBorysekReset,
+                            border = BorderStroke(1.dp, XtbColors.Border),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Wróć do rogu", color = XtbColors.TextPrimary, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+
+        // Section 5: Security & Legal
         item {
             Surface(
                 shape = RoundedCornerShape(16.dp),

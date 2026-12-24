@@ -1,5 +1,6 @@
 package pl.xtbanalyzer.app
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,11 +42,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pl.xtbanalyzer.app.ui.MainViewModel
+import pl.xtbanalyzer.app.ui.components.BorysekMascot
+import pl.xtbanalyzer.app.ui.components.BorysekState
 import pl.xtbanalyzer.app.ui.components.EmailComposerSheet
 import pl.xtbanalyzer.app.ui.components.FullDisclaimerDialog
 import pl.xtbanalyzer.app.ui.screens.AlertsScreen
@@ -84,6 +88,10 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
     var emailSheetSymbols by remember { mutableStateOf<List<String>?>(null) }
     var showEmailSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val appContext = LocalContext.current.applicationContext
+    val borysek = remember {
+        BorysekState(appContext.getSharedPreferences("borysek_prefs", Context.MODE_PRIVATE))
+    }
 
     LaunchedEffect(uiState.userBannerMessage) {
         val msg = uiState.userBannerMessage
@@ -93,6 +101,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = XtbColors.Background,
         snackbarHost = {
@@ -155,6 +164,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         onSearchChanged = vm::setSearchQuery,
                         onToggleWatched = vm::toggleWatched,
                         onAnalyzeAi = vm::analyzeWithActiveAi,
+                        onLoadChart = { symbol, interval -> vm.loadChart(symbol, interval, force = true) },
                         onOpenEmailReport = { symbols ->
                             emailSheetSymbols = symbols
                             showEmailSheet = true
@@ -173,7 +183,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         }
                     )
 
-                    AppTab.SUITE -> MegaSuiteScreen()
+                    AppTab.SUITE -> MegaSuiteScreen(uiState)
 
                     AppTab.ALERTS -> AlertsScreen(
                         uiState = uiState,
@@ -191,11 +201,21 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         onClearTestMessage = vm::clearProviderTestMessage,
                         onSaveMarketData = vm::saveMarketDataSettings,
                         onSaveEmailSettings = vm::saveEmailSettings,
-                        onOpenDisclaimer = { showDisclaimer = true }
+                        onOpenDisclaimer = { showDisclaimer = true },
+                        borysekRoamEnabled = borysek.roamEnabled,
+                        onBorysekRoamChanged = { borysek.setRoam(it) },
+                        onBorysekWalkNow = { borysek.requestWalkNow() },
+                        onBorysekReset = { borysek.requestReset() }
                     )
                 }
             }
         }
+    }
+
+    BorysekMascot(
+        state = borysek,
+        symbols = uiState.instruments.map { it.symbol }.ifEmpty { listOf("NVDA", "XTB.PL", "EURUSD", "CDR.PL", "BTC") }
+    )
     }
 
     if (showEmailSheet) {
