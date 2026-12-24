@@ -71,6 +71,7 @@ SECRET_PATTERNS = [
 ]
 
 CATALOG = [
+    # GPW (Polska)
     {"symbol": "XTB.PL", "xtb": "XTB.PL", "name": "XTB S.A.", "cat": "GPW", "cur": "PLN", "stooq": "xtb", "yahoo": "XTB.WA"},
     {"symbol": "CDR.PL", "xtb": "CDR.PL", "name": "CD PROJEKT S.A.", "cat": "GPW", "cur": "PLN", "stooq": "cdr", "yahoo": "CDR.WA"},
     {"symbol": "PKO.PL", "xtb": "PKO.PL", "name": "PKO Bank Polski", "cat": "GPW", "cur": "PLN", "stooq": "pko", "yahoo": "PKO.WA"},
@@ -79,6 +80,14 @@ CATALOG = [
     {"symbol": "KGH.PL", "xtb": "KGH.PL", "name": "KGHM Polska Miedź", "cat": "GPW", "cur": "PLN", "stooq": "kgh", "yahoo": "KGH.WA"},
     {"symbol": "PZU.PL", "xtb": "PZU.PL", "name": "PZU S.A.", "cat": "GPW", "cur": "PLN", "stooq": "pzu", "yahoo": "PZU.WA"},
     {"symbol": "PEO.PL", "xtb": "PEO.PL", "name": "Bank Pekao S.A.", "cat": "GPW", "cur": "PLN", "stooq": "peo", "yahoo": "PEO.WA"},
+    {"symbol": "LPP.PL", "xtb": "LPP.PL", "name": "LPP S.A.", "cat": "GPW", "cur": "PLN", "stooq": "lpp", "yahoo": "LPP.WA"},
+    {"symbol": "ALE.PL", "xtb": "ALE.PL", "name": "Allegro.eu S.A.", "cat": "GPW", "cur": "PLN", "stooq": "ale", "yahoo": "ALE.WA"},
+    {"symbol": "SPL.PL", "xtb": "SPL.PL", "name": "Santander Bank Polska", "cat": "GPW", "cur": "PLN", "stooq": "spl", "yahoo": "SPL.WA"},
+    {"symbol": "MBK.PL", "xtb": "MBK.PL", "name": "mBank S.A.", "cat": "GPW", "cur": "PLN", "stooq": "mbk", "yahoo": "MBK.WA"},
+    {"symbol": "BDX.PL", "xtb": "BDX.PL", "name": "Budimex S.A.", "cat": "GPW", "cur": "PLN", "stooq": "bdx", "yahoo": "BDX.WA"},
+    {"symbol": "JSW.PL", "xtb": "JSW.PL", "name": "JSW S.A.", "cat": "GPW", "cur": "PLN", "stooq": "jsw", "yahoo": "JSW.WA"},
+    {"symbol": "CPS.PL", "xtb": "CPS.PL", "name": "Cyfrowy Polsat", "cat": "GPW", "cur": "PLN", "stooq": "cps", "yahoo": "CPS.WA"},
+    # USA
     {"symbol": "NVDA", "xtb": "NVDA.US", "name": "NVIDIA Corp.", "cat": "USA", "cur": "USD", "stooq": "nvda.us", "yahoo": "NVDA"},
     {"symbol": "AAPL", "xtb": "AAPL.US", "name": "Apple Inc.", "cat": "USA", "cur": "USD", "stooq": "aapl.us", "yahoo": "AAPL"},
     {"symbol": "MSFT", "xtb": "MSFT.US", "name": "Microsoft Corp.", "cat": "USA", "cur": "USD", "stooq": "msft.us", "yahoo": "MSFT"},
@@ -88,15 +97,44 @@ CATALOG = [
     {"symbol": "GOOGL", "xtb": "GOOGL.US", "name": "Alphabet Inc.", "cat": "USA", "cur": "USD", "stooq": "googl.us", "yahoo": "GOOGL"},
     {"symbol": "AMD", "xtb": "AMD.US", "name": "Advanced Micro Devices", "cat": "USA", "cur": "USD", "stooq": "amd.us", "yahoo": "AMD"},
     {"symbol": "PLTR", "xtb": "PLTR.US", "name": "Palantir Technologies", "cat": "USA", "cur": "USD", "stooq": "pltr.us", "yahoo": "PLTR"},
+    {"symbol": "NFLX", "xtb": "NFLX.US", "name": "Netflix Inc.", "cat": "USA", "cur": "USD", "stooq": "nflx.us", "yahoo": "NFLX"},
+    {"symbol": "AVGO", "xtb": "AVGO.US", "name": "Broadcom Inc.", "cat": "USA", "cur": "USD", "stooq": "avgo.us", "yahoo": "AVGO"},
+    {"symbol": "INTC", "xtb": "INTC.US", "name": "Intel Corp.", "cat": "USA", "cur": "USD", "stooq": "intc.us", "yahoo": "INTC"},
+    {"symbol": "JPM", "xtb": "JPM.US", "name": "JPMorgan Chase & Co.", "cat": "USA", "cur": "USD", "stooq": "jpm.us", "yahoo": "JPM"},
+    {"symbol": "V", "xtb": "V.US", "name": "Visa Inc.", "cat": "USA", "cur": "USD", "stooq": "v.us", "yahoo": "V"},
+    {"symbol": "KO", "xtb": "KO.US", "name": "Coca-Cola Co.", "cat": "USA", "cur": "USD", "stooq": "ko.us", "yahoo": "KO"},
+    {"symbol": "BRK-B", "xtb": "BRKB.US", "name": "Berkshire Hathaway B", "cat": "USA", "cur": "USD", "stooq": "brk-b.us", "yahoo": "BRK-B"},
+    # Europa i Indeksy
+    {"symbol": "^GSPC", "xtb": "US500", "name": "S&P 500 (Indeks USA)", "cat": "Europa / Indeksy", "cur": "USD", "stooq": "^spx", "yahoo": "^GSPC"},
+    {"symbol": "^NDX", "xtb": "US100", "name": "NASDAQ 100 (Indeks USA)", "cat": "Europa / Indeksy", "cur": "USD", "stooq": "^ndq", "yahoo": "^NDX"},
+    {"symbol": "^GDAXI", "xtb": "DE40", "name": "DAX 40 (Indeks Niemcy)", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "^dax", "yahoo": "^GDAXI"},
+    {"symbol": "^WIG20", "xtb": "W20", "name": "WIG20 (Indeks GPW)", "cat": "Europa / Indeksy", "cur": "PLN", "stooq": "wig20", "yahoo": "^WIG20"},
+    {"symbol": "^FTSE", "xtb": "UK100", "name": "FTSE 100 (Wielka Brytania)", "cat": "Europa / Indeksy", "cur": "GBP", "stooq": "^ukx", "yahoo": "^FTSE"},
+    {"symbol": "^N225", "xtb": "JAP225", "name": "Nikkei 225 (Japonia)", "cat": "Europa / Indeksy", "cur": "JPY", "stooq": "^nkx", "yahoo": "^N225"},
+    {"symbol": "ASML.AS", "xtb": "ASML.NL", "name": "ASML Holding N.V.", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "asml.nl", "yahoo": "ASML.AS"},
+    {"symbol": "SAP.DE", "xtb": "SAP.DE", "name": "SAP SE", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "sap.de", "yahoo": "SAP.DE"},
+    {"symbol": "MC.PA", "xtb": "MC.FR", "name": "LVMH Moët Hennessy", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "mc.fr", "yahoo": "MC.PA"},
+    {"symbol": "BMW.DE", "xtb": "BMW.DE", "name": "BMW AG", "cat": "Europa / Indeksy", "cur": "EUR", "stooq": "bmw.de", "yahoo": "BMW.DE"},
+    # ETF / Surowce
     {"symbol": "CSPX.UK", "xtb": "CSPX.UK", "name": "iShares Core S&P 500 UCITS ETF", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cspx.uk", "yahoo": "CSPX.L"},
     {"symbol": "EUNL.DE", "xtb": "EUNL.DE", "name": "iShares Core MSCI World UCITS ETF", "cat": "ETF / Surowce", "cur": "EUR", "stooq": "eunl.de", "yahoo": "EUNL.DE"},
-    {"symbol": "GLD", "xtb": "GOLD", "name": "Złoto (SPDR Gold / XAUUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xauusd", "yahoo": "GC=F"},
-    {"symbol": "SLV", "xtb": "SILVER", "name": "Srebro (XAGUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xagusd", "yahoo": "SI=F"},
+    {"symbol": "VWCE.DE", "xtb": "VWCE.DE", "name": "Vanguard FTSE All-World UCITS ETF", "cat": "ETF / Surowce", "cur": "EUR", "stooq": "vwce.de", "yahoo": "VWCE.DE"},
+    {"symbol": "GLD", "xtb": "GOLD", "name": "Złoto (Futures / XAUUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xauusd", "yahoo": "GC=F"},
+    {"symbol": "SLV", "xtb": "SILVER", "name": "Srebro (Futures / XAGUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xagusd", "yahoo": "SI=F"},
     {"symbol": "OIL", "xtb": "OIL.WTI", "name": "Ropa WTI (Crude Oil)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cl.f", "yahoo": "CL=F"},
+    {"symbol": "NATGAS", "xtb": "NATGAS", "name": "Gaz ziemny (Henry Hub)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "ng.f", "yahoo": "NG=F"},
+    {"symbol": "COPPER", "xtb": "COPPER", "name": "Miedź (Futures)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "hg.f", "yahoo": "HG=F"},
+    # Forex / Krypto
     {"symbol": "EURPLN", "xtb": "EURPLN", "name": "EUR / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "eurpln", "yahoo": "EURPLN=X"},
     {"symbol": "USDPLN", "xtb": "USDPLN", "name": "USD / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "usdpln", "yahoo": "USDPLN=X"},
+    {"symbol": "GBPPLN", "xtb": "GBPPLN", "name": "GBP / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "gbppln", "yahoo": "GBPPLN=X"},
+    {"symbol": "CHFPLN", "xtb": "CHFPLN", "name": "CHF / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "chfpln", "yahoo": "CHFPLN=X"},
     {"symbol": "EURUSD", "xtb": "EURUSD", "name": "EUR / USD (Forex)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "eurusd", "yahoo": "EURUSD=X"},
+    {"symbol": "GBPUSD", "xtb": "GBPUSD", "name": "GBP / USD (Forex)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "gbpusd", "yahoo": "GBPUSD=X"},
+    {"symbol": "USDJPY", "xtb": "USDJPY", "name": "USD / JPY (Forex)", "cat": "Forex / Krypto", "cur": "JPY", "stooq": "usdjpy", "yahoo": "USDJPY=X"},
     {"symbol": "BTC", "xtb": "BITCOIN", "name": "Bitcoin (BTC / USD)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "btc.v", "yahoo": "BTC-USD"},
+    {"symbol": "ETH", "xtb": "ETHEREUM", "name": "Ethereum (ETH / USD)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "eth.v", "yahoo": "ETH-USD"},
+    {"symbol": "SOL", "xtb": "SOLANA", "name": "Solana (SOL / USD)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "sol.v", "yahoo": "SOL-USD"},
 ]
 
 POS_WORDS = (
@@ -439,10 +477,26 @@ def fetch_stooq_quote(code: str) -> dict | None:
     }
 
 
-def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 120) -> dict:
+YAHOO_RANGE_MAP = {
+    "1d": ("1d", "5m", True, 120),
+    "5d": ("5d", "15m", True, 180),
+    "1mo": ("1mo", "1h", True, 220),
+    "3mo": ("3mo", "1d", False, 120),
+    "6mo": ("6mo", "1d", False, 180),
+    "d": ("6mo", "1d", False, 180),
+    "1y": ("1y", "1d", False, 260),
+    "2y": ("2y", "1wk", False, 150),
+    "w": ("2y", "1wk", False, 150),
+    "5y": ("5y", "1mo", False, 120),
+    "m": ("5y", "1mo", False, 120),
+    "max": ("max", "1mo", False, 480),
+}
+
+
+def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180) -> dict:
     if not yahoo_sym or not re.match(r"^[A-Za-z0-9._=^-]{1,20}$", yahoo_sym):
         raise ValueError("Brak poprawnego symbolu Yahoo.")
-    rng, y_int = ("6mo", "1d") if interval == "d" else ("2y", "1wk") if interval == "w" else ("5y", "1mo")
+    rng, y_int, is_intraday, default_lim = YAHOO_RANGE_MAP.get(interval.lower(), ("6mo", "1d", False, 180))
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(yahoo_sym)}?range={rng}&interval={y_int}"
     raw = fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore")
     data = json.loads(raw)
@@ -450,6 +504,7 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 120) -
     if not result:
         raise ValueError("Yahoo Finance nie zwróciło danych dla tego symbolu.")
     r0 = result[0]
+    meta = r0.get("meta") or {}
     timestamps = r0.get("timestamp") or []
     quote = ((r0.get("indicators") or {}).get("quote") or [{}])[0]
     opens = quote.get("open") or []
@@ -459,10 +514,11 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 120) -
     vols = quote.get("volume") or []
 
     candles = []
+    dt_fmt = "%Y-%m-%d %H:%M" if is_intraday else "%Y-%m-%d"
     for i, ts in enumerate(timestamps):
         if i >= len(closes) or closes[i] is None or opens[i] is None or highs[i] is None or lows[i] is None:
             continue
-        dt_str = time.strftime("%Y-%m-%d", time.gmtime(ts))
+        dt_str = time.strftime(dt_fmt, time.localtime(ts))
         candles.append({
             "date": dt_str,
             "open": round(float(opens[i]), 4),
@@ -471,11 +527,25 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 120) -
             "close": round(float(closes[i]), 4),
             "volume": int(vols[i] or 0) if i < len(vols) else 0,
         })
-    if len(candles) < 10:
+    if len(candles) < 5:
         raise ValueError("Za mało świec z Yahoo Finance.")
-    candles = candles[-max(30, min(260, limit)):]
+    eff_limit = max(20, min(500, max(limit, default_lim) if interval.lower() in ("max", "1y", "1mo", "5d") else limit))
+    candles = candles[-eff_limit:]
     indicators = compute_indicators(candles)
-    return {"code": yahoo_sym, "interval": interval, "candles": candles, "indicators": indicators, "source": "Yahoo Finance"}
+    return {
+        "code": yahoo_sym,
+        "interval": interval,
+        "rangeUsed": rng,
+        "barInterval": y_int,
+        "exchange": meta.get("exchangeName") or meta.get("fullExchangeName") or "",
+        "currency": meta.get("currency") or "",
+        "regularMarketPrice": meta.get("regularMarketPrice"),
+        "firstDate": candles[0]["date"],
+        "lastDate": candles[-1]["date"],
+        "candles": candles,
+        "indicators": indicators,
+        "source": "Yahoo Finance",
+    }
 
 
 def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:

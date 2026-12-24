@@ -75,13 +75,27 @@ private val SUITE_TICKERS = listOf(
     Triple("AAPL", "AAPL", "aapl.us"),
     Triple("MSFT", "MSFT", "msft.us"),
     Triple("TSLA", "TSLA", "tsla.us"),
+    Triple("META", "META", "meta.us"),
+    Triple("AMZN", "AMZN", "amzn.us"),
     Triple("XTB.PL", "XTB.WA", "xtb"),
     Triple("CDR.PL", "CDR.WA", "cdr"),
     Triple("PKO.PL", "PKO.WA", "pko"),
+    Triple("PKN.PL", "PKN.WA", "pkn"),
+    Triple("LPP.PL", "LPP.WA", "lpp"),
+    Triple("ALE.PL", "ALE.WA", "ale"),
+    Triple("US500", "^GSPC", "^spx"),
+    Triple("US100", "^NDX", "^ndq"),
+    Triple("DE40", "^GDAXI", "^dax"),
+    Triple("WIG20", "^WIG20", "wig20"),
     Triple("GOLD", "GC=F", "xauusd"),
+    Triple("SILVER", "SI=F", "xagusd"),
+    Triple("OIL", "CL=F", "cl.f"),
     Triple("CSPX.UK", "CSPX.L", "cspx.uk"),
+    Triple("EUNL.DE", "EUNL.DE", "eunl.de"),
+    Triple("EURPLN", "EURPLN=X", "eurpln"),
     Triple("EURUSD", "EURUSD=X", "eurusd"),
-    Triple("BTC", "BTC-USD", "btc.v")
+    Triple("BTC", "BTC-USD", "btc.v"),
+    Triple("ETH", "ETH-USD", "eth.v")
 )
 
 @Composable
@@ -220,11 +234,13 @@ fun MegaSuiteScreen() {
 private fun ChartModuleCard(repo: MarketDataRepository) {
     val scope = rememberCoroutineScope()
     var selectedIdx by remember { mutableStateOf(0) }
+    var selectedRange by remember { mutableStateOf("6mo") }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
-    var status by remember { mutableStateOf("Wybierz instrument i pobierz świece.") }
+    var status by remember { mutableStateOf("Wybierz instrument oraz zakres i pobierz świece.") }
     var loading by remember { mutableStateOf(false) }
+    val ranges = listOf("1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M", "6mo" to "6M", "1y" to "1R", "5y" to "5L", "max" to "MAX")
 
-    ModuleCard("Wykres świecowy i wskaźniki", "Dane z Yahoo Finance (fallback: Stooq CSV).") {
+    ModuleCard("Wykres świecowy i wskaźniki", "Dane rzeczywiste z Yahoo Finance (fallback: Stooq CSV).") {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             SUITE_TICKERS.forEachIndexed { idx, (label, _, _) ->
                 FilterChip(
@@ -234,22 +250,32 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
                 )
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            ranges.forEach { (id, lbl) ->
+                FilterChip(
+                    selected = selectedRange == id,
+                    onClick = { selectedRange = id },
+                    label = { Text(lbl) }
+                )
+            }
+        }
         Button(
             onClick = {
                 val (label, ySym, sSym) = SUITE_TICKERS[selectedIdx]
                 loading = true
-                status = "Pobieram świece $label..."
+                status = "Pobieram świece $label ($selectedRange)..."
                 scope.launch {
-                    val (list, src) = repo.fetchCandleHistory(ySym, sSym, "d", 80)
+                    val (list, src) = repo.fetchCandleHistory(ySym, sSym, selectedRange, if (selectedRange == "max") 400 else 180)
                     candles = list
                     loading = false
                     status = if (list.isEmpty()) {
                         "Nie udało się pobrać świec dla $label."
                     } else {
                         val snap = TechnicalIndicators.calculate(list)
+                        val span = "${list.first().date} — ${list.last().date}"
                         if (snap != null) {
-                            "Źródło: $src (${list.size}) | Cena: ${snap.lastClose} | RSI14: ${snap.rsi14 ?: "-"} | MACD: ${snap.macd ?: "-"} | S/R: ${snap.support20}/${snap.resistance20} | Trend: ${snap.trendLabel}"
-                        } else "Źródło: $src (${list.size} świec)"
+                            "Rynek rzeczywisty: $src (${list.size} św., $span) | Cena: ${snap.lastClose} | RSI14: ${snap.rsi14 ?: "-"} | MACD: ${snap.macd ?: "-"} | S/R: ${snap.support20}/${snap.resistance20} | Trend: ${snap.trendLabel}"
+                        } else "Rynek rzeczywisty: $src (${list.size} św., $span)"
                     }
                 }
             },

@@ -220,15 +220,16 @@ class MarketDataRepository(
         interval: String = "d",
         limit: Int = 110
     ): Pair<List<Candle>, String> = withContext(Dispatchers.IO) {
-        val rng = when (interval) {
-            "w" -> "2y"
-            "m" -> "5y"
-            else -> "6mo"
-        }
-        val yInt = when (interval) {
-            "w" -> "1wk"
-            "m" -> "1mo"
-            else -> "1d"
+        val (rng, yInt, isIntraday) = when (interval.lowercase()) {
+            "1d" -> Triple("1d", "5m", true)
+            "5d" -> Triple("5d", "15m", true)
+            "1mo" -> Triple("1mo", "1h", true)
+            "3mo" -> Triple("3mo", "1d", false)
+            "1y" -> Triple("1y", "1d", false)
+            "2y", "w" -> Triple("2y", "1wk", false)
+            "5y", "m" -> Triple("5y", "1mo", false)
+            "max" -> Triple("max", "1mo", false)
+            else -> Triple("6mo", "1d", false)
         }
         val yahooCandles = runCatching {
             val enc = URLEncoder.encode(yahooSymbol, "UTF-8")
@@ -259,13 +260,14 @@ class MarketDataRepository(
                     val l = (lArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
                     val c = (cArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
                     val ts = (tsArr[i] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L
-                    val dStr = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+                    val zdt = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC)
+                    val dStr = if (isIntraday) zdt.toLocalDateTime().toString().replace('T', ' ').take(16) else zdt.toLocalDate().toString()
                     out.add(Candle(dStr, o, h, l, c))
                 }
-                out.takeLast(limit.coerceIn(30, 260))
+                out.takeLast(limit.coerceIn(20, 480))
             }
         }.getOrDefault(emptyList())
-        if (yahooCandles.size >= 15) return@withContext yahooCandles to "Yahoo Finance"
+        if (yahooCandles.size >= 5) return@withContext yahooCandles to "Yahoo Finance"
 
         if (!stooqCode.isNullOrBlank()) {
             val stooqCandles = runCatching {

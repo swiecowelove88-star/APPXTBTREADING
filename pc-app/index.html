@@ -402,22 +402,36 @@
   <!-- TERMINAL WYKRES & TA -->
   <section class="tab-panel" id="tab-terminal">
     <div class="panel-card">
-      <div class="toolbar" style="justify-content:space-between;">
+      <div class="toolbar" style="justify-content:space-between;gap:8px;">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select class="input" id="taSymbolSelect" style="min-width:210px;"></select>
-          <div class="chips" id="taIntervalChips">
-            <button class="chip active" data-int="d">1D</button>
-            <button class="chip" data-int="w">1W</button>
-            <button class="chip" data-int="m">1M</button>
-          </div>
-          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSma" checked /> SMA 20/50</label>
-          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkBb" checked /> Bollinger</label>
+          <select class="input" id="taSymbolSelect" style="min-width:220px;"></select>
+          <input class="input" id="taQuickSearch" placeholder="Dowolna spółka online (np. Ferrari, LPP, ETH)..." style="width:230px;" />
+          <button class="btn btn-outline btn-sm" id="btnTaQuickSearch">Szukaj</button>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-outline btn-sm" id="btnTaToCalc">Do kalkulatora</button>
           <button class="btn btn-sm" id="btnTaAi">Oceń wykres AI</button>
         </div>
       </div>
+      <div id="taSearchResults" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+      <div class="toolbar" style="justify-content:space-between;">
+        <div class="chips" id="taIntervalChips">
+          <button class="chip" data-int="1d">1D</button>
+          <button class="chip" data-int="5d">5D</button>
+          <button class="chip" data-int="1mo">1M</button>
+          <button class="chip" data-int="3mo">3M</button>
+          <button class="chip active" data-int="6mo">6M</button>
+          <button class="chip" data-int="1y">1R</button>
+          <button class="chip" data-int="2y">2L</button>
+          <button class="chip" data-int="5y">5L</button>
+          <button class="chip" data-int="max">MAX</button>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSma" checked /> SMA 20/50</label>
+          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkBb" checked /> Bollinger</label>
+        </div>
+      </div>
+      <div class="diag-bar" id="taSourceBanner" style="margin-bottom:8px;">Dane rzeczywiste: oczekiwanie na pobranie świec...</div>
 
       <div class="chart-wrap">
         <div id="chartStatus" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(6,6,8,.88);border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--text-sec);z-index:5;"></div>
@@ -981,7 +995,7 @@ const DEFAULT_CATALOG = [
 ];
 
 const HOT_TOPICS = ["XTB wyniki", "WIG20", "NVIDIA AI", "Fed stopy procentowe", "Złoto XAUUSD", "EUR/PLN", "Bitcoin", "Tesla"];
-const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "ETF / Surowce", "Forex / Krypto"];
+const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "Europa / Indeksy", "ETF / Surowce", "Forex / Krypto"];
 const SENTS = ["Wszystkie", "Pozytywny", "Neutralny", "Negatywny"];
 
 const customSaved = JSON.parse(localStorage.getItem("xtb_custom_syms") || "[]");
@@ -999,7 +1013,7 @@ const state = {
   analyses: {},
   news: [],
   taSymbol: "NVDA",
-  taInterval: "d",
+  taInterval: "6mo",
   taData: null,
   category: "Wszystkie",
   sentFilter: "Wszystkie",
@@ -1171,16 +1185,20 @@ async function loadTaHistory() {
   setChartStatus(`<span>Pobieram świece <b>${esc(inst.xtb)}</b> (Yahoo Finance / Stooq)...</span>`);
   $("taKpis").innerHTML = `<div class="kpi"><span>Ładowanie...</span><strong>Pobieram świece ${esc(inst.xtb)}</strong></div>`;
   try {
-    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${state.taInterval}&limit=110`;
+    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&limit=480`;
     const r = await fetch(url, { cache: "no-store" });
     const rawText = await r.text();
     let d;
     try { d = JSON.parse(rawText); } catch (_) {
-      throw new Error(`Serwer zwrócił HTTP ${r.status} zamiast JSON. Zamknij stare czarne okno Pythona i uruchom ponownie start-pc-app.bat!`);
+      throw new Error(`Serwer zwrócił HTTP ${r.status} zamiast JSON. Zamknij stare czarne okno Pythona i uruchom ponownie URUCHOM-WSZYSTKO.bat!`);
     }
     if (!r.ok) throw new Error(d.error || `HTTP ${r.status} — brak danych historycznych.`);
     state.taData = { ...d, inst };
     setChartStatus("");
+    const rngLabel = `${d.rangeUsed || state.taInterval} / świeca ${d.barInterval || "1d"}`;
+    const exch = d.exchange ? ` (${d.exchange})` : "";
+    const realPrice = d.regularMarketPrice != null ? ` · Ostatni kurs: ${fmtPrice(d.regularMarketPrice)} ${d.currency || inst.cur}` : "";
+    $("taSourceBanner").innerHTML = `<span><b>Rynek rzeczywisty:</b> ${esc(d.source || "Online")}${esc(exch)} · ${rngLabel} · ${esc(d.firstDate || d.candles[0]?.date || "")} — ${esc(d.lastDate || d.candles[d.candles.length - 1]?.date || "")} (${d.candles.length} świec)${esc(realPrice)}</span>`;
     requestAnimationFrame(() => { drawTaCharts(); renderTaPanel(); });
   } catch (err) {
     setChartStatus(`<b style="color:var(--red-bright);">Nie udało się pobrać wykresu</b><span>${esc(err.message)}</span><button class="btn btn-sm" onclick="loadTaHistory()">Spróbuj ponownie</button>`);
@@ -1686,6 +1704,29 @@ $("btnNewsAiBrief").onclick = async () => {
 };
 
 $("taSymbolSelect").onchange = e => { state.taSymbol = e.target.value; loadTaHistory(); };
+$("btnTaQuickSearch").onclick = async () => {
+  const q = $("taQuickSearch").value.trim();
+  if (q.length < 2) { toast("Wpisz min. 2 znaki."); return; }
+  const box = $("taSearchResults"); box.style.display = "flex"; box.innerHTML = `<span style="font-size:11px;color:var(--text-muted);">Szukam w Yahoo Finance...</span>`;
+  try {
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&online=1`);
+    const j = await r.json();
+    if (!j.items?.length) { box.innerHTML = `<span style="font-size:11px;color:var(--text-muted);">Brak wyników.</span>`; return; }
+    box.innerHTML = j.items.slice(0, 8).map((it, idx) => `<button class="chip" data-qpick="${idx}">${esc(it.symbol)} — ${esc(it.name)}</button>`).join("");
+    box.querySelectorAll("[data-qpick]").forEach(btn => btn.onclick = () => {
+      const it = j.items[Number(btn.dataset.qpick)];
+      if (!state.instruments.some(x => x.symbol.toUpperCase() === it.symbol.toUpperCase())) {
+        state.instruments.unshift({ ...it, price: 0, chg: 0, src: "Yahoo" });
+        renderTaSelect(); renderInstruments();
+      }
+      state.taSymbol = it.symbol;
+      $("taSymbolSelect").value = it.symbol;
+      box.style.display = "none";
+      loadTaHistory();
+    });
+  } catch (err) { box.innerHTML = `<span class="warn-text">Błąd: ${esc(err.message)}</span>`; }
+};
+$("taQuickSearch").onkeydown = e => { if (e.key === "Enter") $("btnTaQuickSearch").click(); };
 $("taIntervalChips").querySelectorAll("[data-int]").forEach(b => b.onclick = () => {
   $("taIntervalChips").querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.taInterval = b.dataset.int; loadTaHistory();
@@ -2319,6 +2360,23 @@ async function init() {
       toast("Uwaga: działa stary server.py! Uruchom URUCHOM-WSZYSTKO.bat (Enter).");
     }
   } catch (_) { state.hasProxy = false; }
+  if (state.hasProxy) {
+    try {
+      const cr = await fetch("/api/catalog", { cache: "no-store" });
+      if (cr.ok) {
+        const cj = await cr.json();
+        if (Array.isArray(cj.items) && cj.items.length) {
+          const seen = new Set();
+          const merged = [];
+          [...customSaved, ...cj.items].forEach(it => {
+            const k = String(it.symbol || "").toUpperCase();
+            if (k && !seen.has(k)) { seen.add(k); merged.push({ ...it, price: it.price || 0, chg: it.chg || 0, src: "Yahoo / Stooq" }); }
+          });
+          state.instruments = merged;
+        }
+      }
+    } catch (_) {}
+  }
   renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal(); renderBondRegistry();
   setInterval(renderSessions, 30000);
   if (state.hasProxy || state.finnhubKey) { await refreshMarket(); await searchNews(); } else { renderNews(); }
