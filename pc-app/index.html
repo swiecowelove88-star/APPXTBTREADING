@@ -702,7 +702,7 @@
         <div class="chart-tooltip" id="chartTooltip"></div>
       </div>
       <div class="chart-wrap" style="padding:8px 10px;">
-        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">RSI (14) — wykupienie &gt;70 / wyprzedanie &lt;30</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">RSI (14): wykupienie &gt;70 / wyprzedanie &lt;30</div>
         <canvas class="ta-canvas" id="rsiCanvas" height="82"></canvas>
       </div>
       <div class="chart-wrap" style="padding:8px 10px;">
@@ -710,7 +710,7 @@
         <canvas class="ta-canvas" id="macdCanvas" height="72"></canvas>
       </div>
       <div class="chart-wrap" style="padding:8px 10px;">
-        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">Slow Stochastic (14, 3, 3) — %K (pomarańczowa) / %D (szara) · strefy 20 / 80</div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">Slow Stochastic (14, 3, 3): %K (pomarańczowa) / %D (szara) · strefy 20 / 80</div>
         <canvas class="ta-canvas" id="stochCanvas" height="76"></canvas>
       </div>
 
@@ -724,7 +724,7 @@
   <section class="tab-panel" id="tab-suite">
     <div class="panel-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div>
-        <h2>XTB Mega Suite — Scalone 14 projektów GitHub</h2>
+        <h2>XTB Mega Suite | 14 projektów GitHub</h2>
         <p class="sub" style="margin-bottom:0;">Backtester, K1NGBOT Telegram/Trailing SL, BullsAndBears Makro, Rebalancing 5/25, Obligacje Skarbowe, XTB Margin/Profit i eksport Wealthfolio CSV.</p>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
@@ -817,7 +817,7 @@ TP3: 2660</textarea></div>
     </div>
 
     <div id="suite-macro" class="panel-card" style="display:none;">
-      <h2>BullsAndBears — Analiza Kalendarza Makro (XTB-autoTrader)</h2>
+      <h2>BullsAndBears: Analiza Kalendarza Makro (XTB-autoTrader)</h2>
       <p class="sub">Wyznacza silne (Bull) i słabe (Bear) waluty na podstawie publikacji vs prognoz oraz sugeruje kierunek par.</p>
       <div class="field"><textarea class="input" id="macroInput" rows="5">[
   {"title":"NFP USA","currency":"USD","direction":"Better Up","actual":250,"forecast":180},
@@ -894,7 +894,7 @@ TP3: 2660</textarea></div>
         <button class="btn btn-outline" id="btnDlBondIcs">Kalendarz .ics</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 10px;padding-top:10px;border-top:1px solid var(--border);">
-        <div class="field"><label>Swap — stara seria</label><select class="input" id="bdOldType"><option>EDO</option><option>COI</option><option>TOS</option><option>DOR</option><option>ROR</option><option>OTS</option></select></div>
+        <div class="field"><label>Swap: stara seria</label><select class="input" id="bdOldType"><option>EDO</option><option>COI</option><option>TOS</option><option>DOR</option><option>ROR</option><option>OTS</option></select></div>
         <div class="field"><label>Stara: 1. okres %</label><input class="input" type="number" id="bdOldR1" value="5.0" step="0.05" /></div>
         <div class="field"><label>Stara: marża %</label><input class="input" type="number" id="bdOldM" value="1.25" step="0.05" /></div>
         <div class="field"><label>Stara: posiadane mies.</label><input class="input" type="number" id="bdOldMonths" value="24" /></div>
@@ -1078,7 +1078,7 @@ TP3: 2660</textarea></div>
   <!-- PRZEWODNIK / TUTORIAL -->
   <section class="tab-panel" id="tab-guide">
     <div class="panel-card">
-      <h2>Przewodnik po XTB Terminal — co czym jest i jak tego używać</h2>
+      <h2>Przewodnik po XTB Terminal: co czym jest i jak tego używać</h2>
       <p class="sub">Kompletna instrukcja bez żargonu: każda zakładka, każdy wskaźnik, wszystkie moduły i ograniczenia danych.</p>
       <input type="search" class="input" id="guideSearch" autocomplete="off" data-lpignore="true" placeholder="Szukaj pojęcia (np. RSI, PIT-38, 5/25, Sharpe, Trailing SL, Coinbase, EDO)..." style="width:100%;" />
     </div>
@@ -1098,28 +1098,28 @@ TP3: 2660</textarea></div>
       <p class="sub">XTB zamknęło publiczne xAPI (14.03.2025). Aplikacja korzysta ze Stooq CSV, Google News PL/EN, Yahoo Finance RSS oraz opcjonalnie Finnhub.</p>
       <div class="form-grid">
         <div class="field">
-          <label>Klucz Finnhub API (opcjonalny — notowania USA i newsy spółkowe)</label>
+          <label>Klucz Finnhub API (opcjonalny: notowania USA i newsy spółkowe)</label>
           <div class="pw-wrap">
             <input class="input" type="password" id="cfgFinnhub" name="xtb_finnhub_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Finnhub..." />
             <button class="pw-toggle" type="button" data-toggle="cfgFinnhub">Pokaż</button>
           </div>
         </div>
         <div class="field">
-          <label>Klucz Twelve Data API (opcjonalny — świece USA/ETF/FX/Krypto, 800/dzień)</label>
+          <label>Klucz Twelve Data API (opcjonalny: świece USA/ETF/FX/Krypto, 800/dzień)</label>
           <div class="pw-wrap">
             <input class="input" type="password" id="cfgTwelveData" name="xtb_twelvedata_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Twelve Data..." />
             <button class="pw-toggle" type="button" data-toggle="cfgTwelveData">Pokaż</button>
           </div>
         </div>
         <div class="field">
-          <label>Klucz Alpha Vantage API (opcjonalny — świece USA/ETF, 25/dzień)</label>
+          <label>Klucz Alpha Vantage API (opcjonalny: świece USA/ETF, 25/dzień)</label>
           <div class="pw-wrap">
             <input class="input" type="password" id="cfgAlphaVantage" name="xtb_alphavantage_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Alpha Vantage..." />
             <button class="pw-toggle" type="button" data-toggle="cfgAlphaVantage">Pokaż</button>
           </div>
         </div>
         <div class="field">
-          <label>Klucz Tiingo API (opcjonalny — 30+ lat historii USA EOD, 1000/dzień)</label>
+          <label>Klucz Tiingo API (opcjonalny: 30+ lat historii USA EOD, 1000/dzień)</label>
           <div class="pw-wrap">
             <input class="input" type="password" id="cfgTiingo" name="xtb_tiingo_key" autocomplete="new-password" data-lpignore="true" placeholder="Wklej klucz Tiingo..." />
             <button class="pw-toggle" type="button" data-toggle="cfgTiingo">Pokaż</button>
@@ -1137,7 +1137,7 @@ TP3: 2660</textarea></div>
         <div class="field">
           <label>Tryb wysyłki</label>
           <select class="input" id="cfgEmailMode">
-            <option value="smtp">SMTP — Gmail / Onet / WP / Interia / własny (zalecane)</option>
+            <option value="smtp">SMTP: Gmail / Onet / WP / Interia / własny (zalecane)</option>
             <option value="webhook">Bezpośrednio przez API / Webhook (np. Resend)</option>
             <option value="intent">Program pocztowy w Windows (mailto:) / Gmail Web</option>
           </select>
@@ -1165,7 +1165,7 @@ TP3: 2660</textarea></div>
         </div>
         <div id="webhookFields" style="display:none;gap:10px;" class="form-grid">
           <div class="field"><label>Adres HTTPS API / Webhook</label><input class="input" id="cfgWebhookUrl" autocomplete="off" value="https://api.resend.com/emails" /></div>
-          <div class="field"><label>Nadawca (From) — w Resend bez domeny tylko własny adres konta</label><input class="input" id="cfgEmailFrom" autocomplete="off" data-lpignore="true" value="XTB Analizator <onboarding@resend.dev>" /></div>
+          <div class="field"><label>Nadawca (From). W Resend bez domeny tylko własny adres konta</label><input class="input" id="cfgEmailFrom" autocomplete="off" data-lpignore="true" value="XTB Analizator <onboarding@resend.dev>" /></div>
           <div class="field">
             <label>Klucz API e-mail (Bearer)</label>
             <div class="pw-wrap">
@@ -1182,13 +1182,13 @@ TP3: 2660</textarea></div>
       </div>
     </div>
     <div class="panel-card">
-      <h2>Maskotka Byk AI</h2>
+      <h2>Maskotka Borysek (Twój Byczek AI)</h2>
       <div class="switch-row">
-        <div>Swobodny spacer po ekranie<small>Byk sam spaceruje, zatrzymuje się przy spółkach i udaje, że analizuje rynek. Zawsze możesz go złapać myszką i przenieść w dowolne miejsce.</small></div>
+        <div>Swobodny spacer po ekranie<small>Borysek sam spaceruje, zatrzymuje się przy spółkach i udaje, że analizuje rynek. Zawsze możesz go złapać myszką i przenieść w dowolne miejsce.</small></div>
         <input type="checkbox" id="cfgBullRoam" />
       </div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-outline btn-sm" type="button" id="btnBullResetPos">Wróć Byka do prawego dolnego rogu</button>
+        <button class="btn btn-outline btn-sm" type="button" id="btnBullResetPos">Wróć Boryska do prawego dolnego rogu</button>
       </div>
     </div>
   </section>
@@ -1317,9 +1317,9 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
 
 <div class="toast" id="toast"></div>
 
-<!-- MASKOTKA BYK AI + CHAT POMOCY -->
+<!-- MASKOTKA BORYSEK + CHAT POMOCY -->
 <div class="mascot-dock" id="mascotDock">
-  <div class="mascot-panel" id="mascotPanel" aria-label="Czat z maskotką Byk AI">
+  <div class="mascot-panel" id="mascotPanel" aria-label="Czat z maskotką Borysek">
     <div class="mascot-head">
       <div class="mascot-avatar-sm">
         <svg viewBox="0 0 64 64" width="100%" height="100%">
@@ -1340,7 +1340,7 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
         </svg>
       </div>
       <div class="mascot-head-title">
-        <strong>Byk AI · Przewodnik</strong>
+        <strong>Borysek · Twój Byczek AI</strong>
         <span id="mascotStatus">Gotowy · kliknij ? przy dowolnej funkcji</span>
       </div>
       <button class="close-btn" id="mascotClear" title="Wyczyść czat" style="font-size:13px;padding:2px 6px;">Wyczyść</button>
@@ -1349,17 +1349,17 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
     <div class="mascot-msgs" id="mascotMsgs"></div>
     <div class="mascot-chips" id="mascotChips"></div>
     <div class="mascot-input-row">
-      <input class="input" id="mascotInput" autocomplete="off" placeholder="Zapytaj Byka o wskaźnik, wykres lub moduł..." style="flex:1;padding:7px 9px;font-size:12px;" />
+      <input class="input" id="mascotInput" autocomplete="off" placeholder="Zapytaj Boryska o wskaźnik, wykres lub moduł..." style="flex:1;padding:7px 9px;font-size:12px;" />
       <button class="btn btn-sm" id="mascotSend">Wyślij</button>
     </div>
   </div>
 
   <div class="mascot-tip" id="mascotTip">
-    <strong>Byk AI</strong>
-    <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę!</span>
+    <strong>Borysek</strong>
+    <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku, a podświetlę go i wytłumaczę!</span>
   </div>
 
-  <button type="button" class="mascot-fab" id="mascotFab" title="Kliknij Byka AI, żeby otworzyć czat!">
+  <button type="button" class="mascot-fab" id="mascotFab" title="Kliknij Boryska, żeby otworzyć czat!">
     <svg class="bull-svg" viewBox="0 0 156 142" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="cbFur" cx="45%" cy="32%" r="72%">
@@ -1586,7 +1586,7 @@ const maskKey = k => !k ? "" : k.length <= 6 ? "••••••••" : "•
 const sanitize = s => String(s || "").replace(/Bearer\s+\S+/gi, "[UKRYTO]").replace(/(nvapi|sk|gsk|re)[-_][A-Za-z0-9\-_]{10,}/g, "[UKRYTO]").slice(0, 220);
 
 function fmtPrice(p) {
-  if (p == null || Number.isNaN(p)) return "—";
+  if (p == null || Number.isNaN(p)) return "b.d.";
   if (p < 10) return Number(p).toFixed(4);
   return Number(p).toFixed(2);
 }
@@ -1645,7 +1645,7 @@ function baselineAnalysis(inst) {
   return {
     stance, chance, rr: Number(rr.toFixed(2)), prof, risk, sent,
     justification: `Wstępny szacunek heurystyczny na podstawie zmiany (${inst.chg >= 0 ? "+" : ""}${inst.chg.toFixed(2)}%) i sentymentu: ${sent.toLowerCase()}. Otwórz „Wykres & TA” dla pełnych wskaźników RSI/MACD/Bollinger albo kliknij „Analizuj AI”.`,
-    risks: ["Zmienność rynkowa i ryzyko walutowe (USD/EUR względem PLN)", "Brak gwarancji realizacji scenariusza — wyłącznie szacunek modelu"],
+    risks: ["Zmienność rynkowa i ryzyko walutowe (USD/EUR względem PLN)", "Brak gwarancji realizacji scenariusza (wyłącznie szacunek modelu)"],
     provider: "Szacunek lokalny"
   };
 }
@@ -1666,7 +1666,7 @@ function renderInstruments() {
     const qm = !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.xtb.toLowerCase().includes(q);
     return cm && qm;
   });
-  if (!rows.length) { list.innerHTML = `<div class="panel-card">Brak wyników — użyj przycisku <b>+ Dodaj ticker</b>, aby dodać dowolną spółkę!</div>`; return; }
+  if (!rows.length) { list.innerHTML = `<div class="panel-card">Brak wyników. Użyj przycisku <b>+ Dodaj ticker</b>, aby dodać dowolną spółkę!</div>`; return; }
 
   list.innerHTML = rows.map(i => {
     const a = state.analyses[i.symbol] || (state.analyses[i.symbol] = baselineAnalysis(i));
@@ -1697,7 +1697,7 @@ function renderInstruments() {
             <div style="font-size:11px;color:var(--text-muted);">Indeks: ${a.prof}/100 · model: ${esc(a.provider)}</div>
           </div>
         </div>
-        <div class="just-box"><h4>Uzasadnienie (szacunek modelu — nie gwarancja)</h4><p>${esc(a.justification)}</p><ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
+        <div class="just-box"><h4>Uzasadnienie (szacunek modelu, nie gwarancja)</h4><p>${esc(a.justification)}</p><ul>${a.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>
         <div class="detail-actions">
           <button class="btn btn-sm" data-ai="${esc(i.symbol)}">Analizuj AI</button>
           <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">Wykres</button>
@@ -1722,7 +1722,7 @@ function renderInstruments() {
 }
 
 function renderTaSelect() {
-  $("taSymbolSelect").innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}" ${i.symbol === state.taSymbol ? "selected" : ""}>${esc(i.xtb)} — ${esc(i.name)}</option>`).join("");
+  $("taSymbolSelect").innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}" ${i.symbol === state.taSymbol ? "selected" : ""}>${esc(i.xtb)} | ${esc(i.name)}</option>`).join("");
 }
 
 // === WYKRES ŚWIECOWY + RSI + MACD ===
@@ -1756,17 +1756,17 @@ async function loadTaHistory() {
     try { d = JSON.parse(rawText); } catch (_) {
       throw new Error(`Serwer zwrócił HTTP ${r.status} zamiast JSON. Zamknij stare czarne okno Pythona i uruchom ponownie URUCHOM-WSZYSTKO.bat!`);
     }
-    if (!r.ok) throw new Error(d.error || `HTTP ${r.status} — brak danych historycznych.`);
+    if (!r.ok) throw new Error(d.error || `HTTP ${r.status}: brak danych historycznych.`);
     state.taData = { ...d, inst };
     setChartStatus("");
     const rngLabel = `${d.rangeUsed || state.taInterval} / świeca ${d.barInterval || "1d"}`;
     const exch = d.exchange ? ` (${d.exchange})` : "";
     const realPrice = d.regularMarketPrice != null ? ` · Ostatni kurs: ${fmtPrice(d.regularMarketPrice)} ${d.currency || inst.cur}` : "";
-    $("taSourceBanner").innerHTML = `<span><b>Rynek rzeczywisty:</b> ${esc(d.source || "Online")}${esc(exch)} · ${rngLabel} · ${esc(d.firstDate || d.candles[0]?.date || "")} — ${esc(d.lastDate || d.candles[d.candles.length - 1]?.date || "")} (${d.candles.length} świec)${esc(realPrice)}</span>`;
+    $("taSourceBanner").innerHTML = `<span><b>Rynek rzeczywisty:</b> ${esc(d.source || "Online")}${esc(exch)} · ${rngLabel} · ${esc(d.firstDate || d.candles[0]?.date || "")} do ${esc(d.lastDate || d.candles[d.candles.length - 1]?.date || "")} (${d.candles.length} świec)${esc(realPrice)}</span>`;
     requestAnimationFrame(() => { drawTaCharts(); renderTaPanel(); });
   } catch (err) {
     state.taData = null;
-    $("taSourceBanner").innerHTML = `<span style="color:var(--red-bright);">Brak danych dla ${esc(inst.xtb)} ze źródła <b>${esc(src)}</b> — wybierz inne źródło lub Auto.</span>`;
+    $("taSourceBanner").innerHTML = `<span style="color:var(--red-bright);">Brak danych dla ${esc(inst.xtb)} ze źródła <b>${esc(src)}</b>. Wybierz inne źródło lub Auto.</span>`;
     ["candleCanvas","rsiCanvas","macdCanvas","stochCanvas"].forEach(id => { const c = $(id); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); });
     if ($("taPatternsBox")) { $("taPatternsBox").style.display = "none"; $("taPatternsBox").innerHTML = ""; }
     setChartStatus(`<b style="color:var(--red-bright);">Nie udało się pobrać wykresu</b><span>${esc(err.message)}</span><button class="btn btn-sm" onclick="loadTaHistory()">Spróbuj ponownie</button>`);
@@ -1782,19 +1782,19 @@ function renderTaPanel() {
   const fibLevels = ind.fibonacci?.levels || [];
   const fib618 = fibLevels.find(x => Math.abs(x.ratio - 0.618) < 0.01)?.price;
   const fib382 = fibLevels.find(x => Math.abs(x.ratio - 0.382) < 0.01)?.price;
-  const adxLbl = ind.adx14 == null ? "—" : (ind.adx14 >= 25 ? `${ind.adx14} (silny trend)` : `${ind.adx14} (słaby / boczny)`);
+  const adxLbl = ind.adx14 == null ? "b.d." : (ind.adx14 >= 25 ? `${ind.adx14} (silny trend)` : `${ind.adx14} (słaby / boczny)`);
   $("taKpis").innerHTML = `
     <div class="kpi"><span>Źródło świec</span><strong>${esc(d.source || "Online")} (${d.candles.length})</strong></div>
     <div class="kpi"><span>Confluence Score (szac.)</span><strong style="color:${scoreColor}">${ind.confluenceScore}/100 · ${esc(ind.trend)}</strong></div>
-    <div class="kpi"><span>RSI (14)</span><strong style="color:${ind.rsi14 > 70 ? "var(--red-bright)" : ind.rsi14 < 30 ? "var(--green)" : "var(--text)"}">${ind.rsi14 ?? "—"}</strong></div>
-    <div class="kpi"><span>MACD / Sygnał</span><strong>${ind.macd ?? "—"} / ${ind.macdSignal ?? "—"}</strong></div>
-    <div class="kpi"><span>EMA 9 / EMA 21</span><strong>${ind.ema9 != null ? fmtPrice(ind.ema9) : "—"} / ${ind.ema21 != null ? fmtPrice(ind.ema21) : "—"}</strong></div>
-    <div class="kpi"><span>Stochastic %K / %D</span><strong>${ind.stochK ?? "—"} / ${ind.stochD ?? "—"}</strong></div>
+    <div class="kpi"><span>RSI (14)</span><strong style="color:${ind.rsi14 > 70 ? "var(--red-bright)" : ind.rsi14 < 30 ? "var(--green)" : "var(--text)"}">${ind.rsi14 ?? "b.d."}</strong></div>
+    <div class="kpi"><span>MACD / Sygnał</span><strong>${ind.macd ?? "b.d."} / ${ind.macdSignal ?? "b.d."}</strong></div>
+    <div class="kpi"><span>EMA 9 / EMA 21</span><strong>${ind.ema9 != null ? fmtPrice(ind.ema9) : "b.d."} / ${ind.ema21 != null ? fmtPrice(ind.ema21) : "b.d."}</strong></div>
+    <div class="kpi"><span>Stochastic %K / %D</span><strong>${ind.stochK ?? "b.d."} / ${ind.stochD ?? "b.d."}</strong></div>
     <div class="kpi"><span>ADX (14) / Siła trendu</span><strong>${esc(adxLbl)}</strong></div>
-    <div class="kpi"><span>BB szerokość / Squeeze</span><strong>${ind.bbWidthPct ?? "—"}%${ind.bbSqueeze ? " · SQUEEZE" : ""}</strong></div>
+    <div class="kpi"><span>BB szerokość / Squeeze</span><strong>${ind.bbWidthPct ?? "b.d."}%${ind.bbSqueeze ? " · SQUEEZE" : ""}</strong></div>
     <div class="kpi"><span>ATR (14) / Zmienność</span><strong>${ind.atr14} (${ind.atrPct}%)</strong></div>
     <div class="kpi"><span>Wsparcie / Opór (20)</span><strong>${fmtPrice(ind.support20)} / ${fmtPrice(ind.resistance20)} ${esc(cur)}</strong></div>
-    <div class="kpi"><span>Fib 38.2% / 61.8%</span><strong>${fib382 != null ? fmtPrice(fib382) : "—"} / ${fib618 != null ? fmtPrice(fib618) : "—"}</strong></div>
+    <div class="kpi"><span>Fib 38.2% / 61.8%</span><strong>${fib382 != null ? fmtPrice(fib382) : "b.d."} / ${fib618 != null ? fmtPrice(fib618) : "b.d."}</strong></div>
     <div class="kpi"><span>Poziom ryzyka (ATR)</span><strong><span class="pill ${riskCls(ind.riskLevel)}">${esc(ind.riskLevel)}</span></strong></div>`;
 
   const pBox = $("taPatternsBox");
@@ -2162,7 +2162,7 @@ async function searchNews(yahooSymbol = "") {
       if (d.riskReport) riskReport = d.riskReport;
     } catch (err) { errors.push("Proxy RSS: " + sanitize(err.message)); }
   } else {
-    errors.push("Brak lokalnego proxy — uruchom przez URUCHOM-WSZYSTKO.bat z Pythonem 3.");
+    errors.push("Brak lokalnego proxy. Uruchom przez URUCHOM-WSZYSTKO.bat z Pythonem 3.");
   }
 
   if (state.finnhubKey) {
@@ -2475,7 +2475,7 @@ function switchTab(name) {
   if (name === "suite") {
     const sel = $("btSymbol");
     const prev = sel.value;
-    sel.innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}">${esc(i.xtb)} — ${esc(i.name)}</option>`).join("");
+    sel.innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}">${esc(i.xtb)} | ${esc(i.name)}</option>`).join("");
     if (prev) sel.value = prev;
     if (!lastBtResult) {
       setTimeout(async () => {
@@ -2568,7 +2568,7 @@ $("btnTaQuickSearch").onclick = async () => {
     const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&online=1`);
     const j = await r.json();
     if (!j.items?.length) { box.innerHTML = `<span style="font-size:11px;color:var(--text-muted);">Brak wyników.</span>`; return; }
-    box.innerHTML = j.items.slice(0, 8).map((it, idx) => `<button class="chip" data-qpick="${idx}">${esc(it.symbol)} — ${esc(it.name)}</button>`).join("");
+    box.innerHTML = j.items.slice(0, 8).map((it, idx) => `<button class="chip" data-qpick="${idx}">${esc(it.symbol)} | ${esc(it.name)}</button>`).join("");
     box.querySelectorAll("[data-qpick]").forEach(btn => btn.onclick = () => {
       const it = j.items[Number(btn.dataset.qpick)];
       if (!state.instruments.some(x => x.symbol.toUpperCase() === it.symbol.toUpperCase())) {
@@ -2632,7 +2632,7 @@ $("btnSearchOnline").onclick = async () => {
     const j = await r.json();
     if (!j.items?.length) { $("onlineSearchOut").innerHTML = `<div style="font-size:11px;color:var(--text-muted);">Brak wyników${j.remoteError ? ": " + esc(j.remoteError) : "."}</div>`; return; }
     $("onlineSearchOut").innerHTML = j.items.slice(0, 8).map((it, idx) =>
-      `<button class="btn btn-outline btn-sm" data-pick="${idx}" style="justify-content:space-between;display:flex;text-align:left;"><span><b>${esc(it.symbol)}</b> — ${esc(it.name)}</span><span style="color:var(--text-muted);">${esc(it.cur)}</span></button>`
+      `<button class="btn btn-outline btn-sm" data-pick="${idx}" style="justify-content:space-between;display:flex;text-align:left;"><span><b>${esc(it.symbol)}</b> · ${esc(it.name)}</span><span style="color:var(--text-muted);">${esc(it.cur)}</span></button>`
     ).join("");
     $("onlineSearchOut").querySelectorAll("[data-pick]").forEach(btn => btn.onclick = () => {
       const it = j.items[Number(btn.dataset.pick)];
@@ -2686,7 +2686,7 @@ $("pmFetchModels").onclick = async () => {
     $("pmModelSearch").value = "";
     renderModelList();
     $("pmTestMsg").style.color = "var(--green)";
-    $("pmTestMsg").textContent = fetchedModels.length ? `Pobrano ${fetchedModels.length} modeli. Wybierz 1 z listy powyżej.` : "API nie zwróciło modeli — wpisz nazwę ręcznie.";
+    $("pmTestMsg").textContent = fetchedModels.length ? `Pobrano ${fetchedModels.length} modeli. Wybierz 1 z listy powyżej.` : "API nie zwróciło modeli. Wpisz nazwę ręcznie.";
   } catch (err) {
     $("pmTestMsg").style.color = "var(--red-bright)";
     $("pmTestMsg").textContent = "Błąd pobierania modeli: " + sanitize(err.message);
@@ -2807,7 +2807,7 @@ async function dispatchEmail(to, subject, text, statusEl) {
       return false;
     }
   } else {
-    const shortBody = text.length > 1600 ? text.slice(0, 1600) + "\n\n[Skrócono dla mailto: — użyj „Otwórz w Gmail Web” lub „Kopiuj treść raportu”]" : text;
+    const shortBody = text.length > 1600 ? text.slice(0, 1600) + "\n\n[Skrócono dla mailto: użyj „Otwórz w Gmail Web” lub „Kopiuj treść raportu”]" : text;
     window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortBody)}`;
     show("Otwarto domyślny program pocztowy. Jeśli nic się nie otworzyło, kliknij „Otwórz w Gmail Web” albo skonfiguruj SMTP w Ustawieniach.", true);
     return false;
@@ -2830,7 +2830,7 @@ $("emSend").onclick = async () => {
 };
 $("emOpenGmail").onclick = () => {
   const to = $("emTo").value.trim(), subject = $("emSubject").value.trim(), body = buildReportText();
-  const shortBody = body.length > 1700 ? body.slice(0, 1700) + "\n[Skrócono — pełna treść pod przyciskiem Kopiuj]" : body;
+  const shortBody = body.length > 1700 ? body.slice(0, 1700) + "\n[Skrócono, pełna treść pod przyciskiem Kopiuj]" : body;
   window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortBody)}`, "_blank", "noopener");
 };
 $("emCopyBody").onclick = () => {
@@ -2902,7 +2902,7 @@ $("btnRunScan").onclick = async () => {
     $("scanHolidayPill").textContent = res.holiday.reason;
     lastScanText = res.items.map(x => x.signal === "ERROR"
       ? `[ERR] ${x.symbol}: ${x.error}`
-      : `[${x.signal}] ${x.symbol} | Cena: ${fmtPrice(x.price)} | RSI: ${x.rsi14 ?? "—"} | Stoch%K: ${x.slowStochK ?? "—"} | S/R tydz.: ${fmtPrice(x.weeklySupport)} / ${fmtPrice(x.weeklyResistance)}`).join("\n");
+      : `[${x.signal}] ${x.symbol} | Cena: ${fmtPrice(x.price)} | RSI: ${x.rsi14 ?? "b.d."} | Stoch%K: ${x.slowStochK ?? "b.d."} | S/R tydz.: ${fmtPrice(x.weeklySupport)} / ${fmtPrice(x.weeklyResistance)}`).join("\n");
     $("scanOut").textContent = lastScanText;
   } catch (err) { $("scanOut").textContent = "Błąd skanera: " + err.message; }
 };
@@ -2994,7 +2994,7 @@ function drawEquityCurve(res) {
     const idx = Math.max(0, Math.min(strat.length - 1, Math.round((relX / pw) * (strat.length - 1))));
     const tt = $("eqTooltip");
     const pt = res.equityCurve[idx];
-    const bhVal = bh[idx] != null ? bh[idx].toFixed(2) : "—";
+    const bhVal = bh[idx] != null ? bh[idx].toFixed(2) : "b.d.";
     tt.style.display = "block";
     tt.innerHTML = `<b style="color:var(--text)">${esc(pt.date)}</b> · Strategia: <b>${Number(pt.equity).toFixed(2)}</b> · B&amp;H: ${bhVal} · DD: -${Number(pt.ddPct || 0).toFixed(2)}%`;
   };
@@ -3027,10 +3027,10 @@ $("btnRunBt").onclick = async () => {
       <div class="kpi"><span>Zwrot strategii</span><strong class="${res.totalReturnPct >= 0 ? "up" : "down"}">${res.totalReturnPct >= 0 ? "+" : ""}${res.totalReturnPct}% (${res.finalEquity})</strong></div>
       <div class="kpi"><span>Buy &amp; Hold</span><strong class="${res.buyAndHoldPct >= 0 ? "up" : "down"}">${res.buyAndHoldPct >= 0 ? "+" : ""}${res.buyAndHoldPct}%</strong></div>
       <div class="kpi"><span>Max Drawdown</span><strong class="down">-${res.maxDrawdownPct}%</strong></div>
-      <div class="kpi"><span>Sharpe (roczny)</span><strong>${res.sharpeRatio ?? "—"}</strong></div>
-      <div class="kpi"><span>Profit Factor / Ekspozycja</span><strong>${res.profitFactor ?? "—"} / ${res.exposurePct ?? 0}%</strong></div>
+      <div class="kpi"><span>Sharpe (roczny)</span><strong>${res.sharpeRatio ?? "b.d."}</strong></div>
+      <div class="kpi"><span>Profit Factor / Ekspozycja</span><strong>${res.profitFactor ?? "b.d."} / ${res.exposurePct ?? 0}%</strong></div>
       <div class="kpi"><span>Win Rate / Transakcje</span><strong>${res.winRatePct}% (${res.tradesCount}${res.openPosition ? "+1 otw." : ""})</strong></div>
-      <div class="kpi"><span>SlowStoch %K / %D</span><strong>${res.slowStoch?.k ?? "—"} / ${res.slowStoch?.d ?? "—"}</strong></div>
+      <div class="kpi"><span>SlowStoch %K / %D</span><strong>${res.slowStoch?.k ?? "b.d."} / ${res.slowStoch?.d ?? "b.d."}</strong></div>
       <div class="kpi"><span>Źródło</span><strong>${esc(res.source)}</strong></div>`;
     $("btStatus").style.display = "none";
     requestAnimationFrame(() => drawEquityCurve(res));
@@ -3323,7 +3323,7 @@ function renderHeatmap() {
     const c = Number(i.chg) || 0;
     let bg = "rgba(40,40,52,0.55)";
     let pctText = i.loadErr ? "Brak danych" : "Ładowanie...";
-    let pxText = "—";
+    let pxText = "b.d.";
     if (hasPrice) {
       const inten = Math.min(0.68, 0.14 + Math.abs(c) * 0.1);
       bg = c >= 0 ? `rgba(22,163,74,${inten.toFixed(2)})` : `rgba(217,28,43,${inten.toFixed(2)})`;
@@ -3363,7 +3363,7 @@ $("btnCheckAiAcc").onclick = () => {
   if (!show) return;
   const log = JSON.parse(localStorage.getItem("xtb_ai_log") || "[]");
   if (!log.length) {
-    box.textContent = "Brak zapisanych analiz AI. Kliknij „Analizuj AI” na wybranej spółce — aplikacja zapisze cenę z momentu oceny, aby później sprawdzić skuteczność kierunku.";
+    box.textContent = "Brak zapisanych analiz AI. Kliknij „Analizuj AI” na wybranej spółce. Aplikacja zapisze cenę z momentu oceny, aby później sprawdzić skuteczność kierunku.";
     return;
   }
   let evaluated = 0, hits = 0;
@@ -3407,7 +3407,7 @@ function checkPriceAlerts() {
       a.triggered = true; changed = true;
       const msg = `Alert cenowy: ${inst.xtb} osiągnął ${fmtPrice(inst.price)} ${inst.cur} (${a.cond === "above" ? ">=" : "<="} ${fmtPrice(a.price)}).`;
       toast(msg);
-      if ("Notification" in window && Notification.permission === "granted") { new Notification("XTB Terminal — Alert cenowy", { body: msg }); }
+      if ("Notification" in window && Notification.permission === "granted") { new Notification("XTB Terminal: Alert cenowy", { body: msg }); }
     }
   });
   if (changed) { localStorage.setItem("xtb_price_alerts", JSON.stringify(priceAlerts)); renderPriceAlerts(); }
@@ -3445,14 +3445,14 @@ $("btnExportHtml").onclick = () => {
   const riskTxt = $("newsRiskCard")?.style.display !== "none" ? $("newsRiskCard").innerText : "Brak raportu ryzyka z mediów (wyszukaj spółkę w zakładce Wiadomości).";
   const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Raport ${esc(d.inst.xtb)}</title>
   <style>body{font-family:Segoe UI,Arial,sans-serif;background:#fff;color:#111;max-width:960px;margin:24px auto;padding:0 16px;line-height:1.5;}h1{border-bottom:3px solid #d91c2b;padding-bottom:8px;}table{border-collapse:collapse;width:100%;margin:12px 0;}td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;}.warn{background:#fff1f2;border:1px solid #fda4af;padding:10px;margin-top:18px;font-size:12px;}img{max-width:100%;border:1px solid #222;background:#08080a;border-radius:6px;}</style></head>
-  <body><h1>Raport analityczny: ${esc(d.inst.xtb)} — ${esc(d.inst.name)}</h1>
+  <body><h1>Raport analityczny: ${esc(d.inst.xtb)} | ${esc(d.inst.name)}</h1>
   <p>Data wygenerowania: ${new Date().toLocaleString("pl-PL")} · Źródło świec: ${esc(d.source || "Online")} (${esc(d.rangeUsed || state.taInterval)}, ${d.candles.length} świec)</p>
   ${chartImg ? `<img src="${chartImg}" alt="Wykres świecowy" />` : ""}
   <h2>Wskaźniki techniczne</h2><table>
-  <tr><th>Confluence Score</th><td>${ind.confluenceScore ?? "—"}/100 (${esc(ind.trend || "")})</td><th>RSI (14)</th><td>${ind.rsi14 ?? "—"}</td></tr>
-  <tr><th>MACD / Sygnał</th><td>${ind.macd ?? "—"} / ${ind.macdSignal ?? "—"}</td><th>ATR (14)</th><td>${ind.atr14 ?? "—"} (${ind.atrPct ?? "—"}%)</td></tr>
+  <tr><th>Confluence Score</th><td>${ind.confluenceScore ?? "b.d."}/100 (${esc(ind.trend || "")})</td><th>RSI (14)</th><td>${ind.rsi14 ?? "b.d."}</td></tr>
+  <tr><th>MACD / Sygnał</th><td>${ind.macd ?? "b.d."} / ${ind.macdSignal ?? "b.d."}</td><th>ATR (14)</th><td>${ind.atr14 ?? "b.d."} (${ind.atrPct ?? "b.d."}%)</td></tr>
   <tr><th>Wsparcie (20)</th><td>${fmtPrice(ind.support20)}</td><th>Opór (20)</th><td>${fmtPrice(ind.resistance20)}</td></tr>
-  <tr><th>Poziom ryzyka (ATR)</th><td>${esc(ind.riskLevel || "—")}</td><th>Ostatnie zamknięcie</th><td>${fmtPrice(ind.lastClose)} ${esc(d.inst.cur)}</td></tr>
+  <tr><th>Poziom ryzyka (ATR)</th><td>${esc(ind.riskLevel || "b.d.")}</td><th>Ostatnie zamknięcie</th><td>${fmtPrice(ind.lastClose)} ${esc(d.inst.cur)}</td></tr>
   </table>
   <h2>Sygnały techniczne</h2><ul>${(ind.signals || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
   <h2>Ocena ryzyka z mediów</h2><pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;padding:10px;border:1px solid #e2e8f0;">${esc(riskTxt)}</pre>
@@ -3539,9 +3539,9 @@ $("btnCmpStrats").onclick = async () => {
       stopLossPct: Number($("btSl").value) || 0, takeProfitPct: Number($("btTp").value) || 0
     });
     const rows = (res.ranking || []).map((r, idx) =>
-      `${idx + 1}. ${r.strategy.padEnd(11)} | Zwrot: ${(r.totalReturnPct >= 0 ? "+" : "") + r.totalReturnPct}% | IS(70%): ${r.inSampleReturnPct ?? "—"}% | OOS(30%): ${r.outOfSampleReturnPct ?? "—"}% | Sharpe: ${r.sharpeRatio} | DD: -${r.maxDrawdownPct}% | PF: ${r.profitFactor} | Eksp.: ${r.exposurePct}% | Tr.: ${r.tradesCount} (${r.winRatePct}%)`
+      `${idx + 1}. ${r.strategy.padEnd(11)} | Zwrot: ${(r.totalReturnPct >= 0 ? "+" : "") + r.totalReturnPct}% | IS(70%): ${r.inSampleReturnPct ?? "b.d."}% | OOS(30%): ${r.outOfSampleReturnPct ?? "b.d."}% | Sharpe: ${r.sharpeRatio} | DD: -${r.maxDrawdownPct}% | PF: ${r.profitFactor} | Eksp.: ${r.exposurePct}% | Tr.: ${r.tradesCount} (${r.winRatePct}%)`
     ).join("\n");
-    box.textContent = `RANKING STRATEGII — ${inst.xtb} (źródło: ${res.source}, podział OOS: ${res.oosAvailable ? "tak" : "za mało świec"})\n${rows}\nBuy & Hold: ${(res.ranking?.[0]?.buyAndHoldPct ?? 0) >= 0 ? "+" : ""}${res.ranking?.[0]?.buyAndHoldPct ?? 0}%\n\nUwaga: jeśli wynik IS (70%) jest wysoki, a OOS (30%) mocno ujemny, strategia prawdopodobnie cierpi na przeuczenie (overfitting).`;
+    box.textContent = `RANKING STRATEGII: ${inst.xtb} (źródło: ${res.source}, podział OOS: ${res.oosAvailable ? "tak" : "za mało świec"})\n${rows}\nBuy & Hold: ${(res.ranking?.[0]?.buyAndHoldPct ?? 0) >= 0 ? "+" : ""}${res.ranking?.[0]?.buyAndHoldPct ?? 0}%\n\nUwaga: jeśli wynik IS (70%) jest wysoki, a OOS (30%) mocno ujemny, strategia prawdopodobnie cierpi na przeuczenie (overfitting).`;
     requestAnimationFrame(() => drawMultiEquityCurves(res.ranking, cap));
   } catch (err) { box.textContent = "Błąd porównania strategii: " + sanitize(err.message); }
 };
@@ -3565,7 +3565,7 @@ $("btnPit38").onclick = async () => {
     const trades = (r.closedTrades || []).slice(-12).map(t =>
       `• ${t.date} | ${t.ticker} (${t.qty}) | przychód ${t.revenuePln} zł | koszt ${t.costPln} zł | wynik ${t.profitPln >= 0 ? "+" : ""}${t.profitPln} zł`
     ).join("\n");
-    const fxWarn = (r.fallbackFxUsed || []).length ? `\nUwaga — użyto kursu zapasowego dla walut: ${r.fallbackFxUsed.join(", ")}` : "";
+    const fxWarn = (r.fallbackFxUsed || []).length ? `\nUwaga, użyto kursu zapasowego dla walut: ${r.fallbackFxUsed.join(", ")}` : "";
     $("xcOut").textContent = `SZACUNEK PIT-38 (FIFO, PLN, 19% Belka)\nPrzychód: ${r.revenuePln} PLN | Koszt (z prowizjami): ${r.costPln} PLN | Dochód/Strata: ${r.incomePln} PLN\nSzacowany podatek PIT-38 (kapitałowe): ${r.taxDuePit38Pln} PLN\nDywidendy brutto: ${r.dividendsGrossPln} PLN | Podatek u źródła: ${r.withholdingTaxPaidPln} PLN | Do dopłaty w PL: ${r.dividendsTaxDiffPln} PLN\nZamknięte transakcje: ${r.closedTradesCount}${fxWarn}\n\n${trades || "Brak zamkniętych transakcji."}\n\n${r.disclaimer}`;
   } catch (err) { $("xcOut").textContent = "Błąd PIT-38: " + sanitize(err.message); }
 };
@@ -3574,23 +3574,23 @@ $("btnPit38").onclick = async () => {
 const GUIDE_ITEMS = [
   {
     cat: "Start",
-    title: "Start w 3 minuty — od czego zacząć",
+    title: "Start w 3 minuty: od czego zacząć",
     body: "1. Wybierz spółkę w zakładce Rynek albo wpisz ją w zakładce Wykres (pole „Dowolna spółka online”). 2. Aby włączyć analizę AI, wejdź w Ustawienia → wybierz dostawcę (domyślnie Groq) → wklej klucz API → kliknij „Pobierz modele” i wskaż 1 model z listy (nie wpisujemy starych modeli na sztywno). 3. Jeśli masz historię z XTB, mBank eMakler albo Revolut, wgraj plik CSV w zakładce Narzędzia → XTB Konsola."
   },
   {
     cat: "Zakładki",
-    title: "Rynek — katalog, Heatmapa, Auto-odświeżanie, Trafność AI",
+    title: "Rynek: katalog, Heatmapa, Auto-odświeżanie, Trafność AI",
     body: "Lista 59 instrumentów (GPW, USA, Europa/Indeksy, ETF/Surowce, Forex/Krypto) ze statusem sesji GPW i NYSE/NASDAQ. Możesz filtrować po kategorii, dodać własny ticker online, włączyć Heatmapę (szybki podgląd wzrostów i spadków kafelkami), auto-odświeżanie co 60 sekund oraz dziennik Trafności AI (zapisuje cenę w momencie oceny AI i porównuje z bieżącą ceną)."
   },
   {
     cat: "Zakładki",
-    title: "Wykres — świece, źródła danych, Porównaj źródła, Raport HTML",
+    title: "Wykres: świece, źródła danych, Porównaj źródła, Raport HTML",
     body: "Pokazuje rzeczywiste świece OHLCV w zakresach 1D, 5D, 1M, 3M, 6M, 1R, 2L, 5L i MAX. Możesz przełączyć dostawcę (Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB oraz opcjonalnie Twelve Data, Alpha Vantage i Tiingo z własnym kluczem). Przycisk „Porównaj źródła” wylicza rozrzut cen między giełdami. „Raport HTML” pobiera gotowy plik z wykresem, wskaźnikami i oceną ryzyka do wydruku/PDF. „Druga opinia AI” pyta dwóch skonfigurowanych dostawców naraz."
   },
   {
     cat: "Wskaźniki",
-    title: "RSI (14) — siła względna",
-    body: "Wskaźnik pędu w skali 0–100. Wartość powyżej 70 oznacza silne wykupienie (ryzyko korekty w dół). Wartość poniżej 30 oznacza wyprzedanie (ryzyko odbicia w górę). W silnym trendzie wzrostowym RSI potrafi długo utrzymywać się powyżej 65, dlatego nie traktuj go jako samodzielnego sygnału kupna lub sprzedaży."
+    title: "RSI (14): siła względna",
+    body: "Wskaźnik pędu w skali 0 do 100. Wartość powyżej 70 oznacza silne wykupienie (ryzyko korekty w dół). Wartość poniżej 30 oznacza wyprzedanie (ryzyko odbicia w górę). W silnym trendzie wzrostowym RSI potrafi długo utrzymywać się powyżej 65, dlatego nie traktuj go jako samodzielnego sygnału kupna lub sprzedaży."
   },
   {
     cat: "Wskaźniki",
@@ -3610,12 +3610,12 @@ const GUIDE_ITEMS = [
   {
     cat: "Wskaźniki",
     title: "Slow Stochastic (%K / %D) i Confluence Score",
-    body: "Oscylator stochastyczny porównuje cenę zamknięcia z zakresem minimów i maksimów (po wygładzeniu). Pomaga wychwytywać przegrzanie (>80) i wyprzedanie (<20) w ruchu bocznym. Confluence Score (0–100) to syntetyczna suma zgodności sygnałów z trendu, RSI, MACD i Bollingera — powyżej 60 oznacza przewagę sygnałów wzrostowych, poniżej 40 przewagę spadkowych. Jest to wyłącznie ocena statystyczna."
+    body: "Oscylator stochastyczny porównuje cenę zamknięcia z zakresem minimów i maksimów (po wygładzeniu). Pomaga wychwytywać przegrzanie (>80) i wyprzedanie (<20) w ruchu bocznym. Confluence Score (0 do 100) to syntetyczna suma zgodności sygnałów z trendu, RSI, MACD i Bollingera. Powyżej 60 oznacza przewagę sygnałów wzrostowych, poniżej 40 przewagę spadkowych. Jest to wyłącznie ocena statystyczna."
   },
   {
     cat: "Wskaźniki",
     title: "Formacje cenowe (M, W, RGR, Trójkąt, Klin, Flaga) i świecowe",
-    body: "Formacje odwrócenia (Podwójny szczyt M, Podwójne dno W, Głowa z ramionami RGR / oRGR) ostrzegają przed możliwą zmianą trendu. Formacje kontynuacji (Trójkąt zwyżkujący/zniżkujący/symetryczny, Flaga byka/niedźwiedzia) i Kliny pokazują ściskanie zmienności przed kolejnym ruchem. Formacje świecowe (Doji, Młot, Spadająca gwiazda, Objęcie hossy/bessy, Gwiazda poranna/wieczorna) analizują pojedyncze 1–3 świece i są oznaczane kodem bezpośrednio na wykresie."
+    body: "Formacje odwrócenia (Podwójny szczyt M, Podwójne dno W, Głowa z ramionami RGR / oRGR) ostrzegają przed możliwą zmianą trendu. Formacje kontynuacji (Trójkąt zwyżkujący/zniżkujący/symetryczny, Flaga byka/niedźwiedzia) i Kliny pokazują ściskanie zmienności przed kolejnym ruchem. Formacje świecowe (Doji, Młot, Spadająca gwiazda, Objęcie hossy/bessy, Gwiazda poranna/wieczorna) analizują pojedyncze 1 do 3 świece i są oznaczane kodem bezpośrednio na wykresie."
   },
   {
     cat: "Wskaźniki",
@@ -3644,12 +3644,12 @@ const GUIDE_ITEMS = [
   },
   {
     cat: "Moduły",
-    title: "K1NGBOT — parser sygnałów, rodziny zleceń i Trailing SL",
+    title: "K1NGBOT: parser sygnałów, rodziny zleceń i Trailing SL",
     body: "Rozpoznaje format tekstowych sygnałów (symbol, kierunek BUY/SELL, wejście, SL, TP1/TP2/TP3). Funkcja „Trailing SL” po osiągnięciu TP1 przesuwa Stop Loss na próg opłacalności (Break-Even +0,03%), a po TP2+ przenosi go w połowę drogi do aktualnej ceny (+0,03%). „Grupuj rodziny zleceń” (getFamilyMaps) łączy cząstkowe pozycje z komentarzami TP1/TP2/TP3 w jedną grupę ryzyka."
   },
   {
     cat: "Moduły",
-    title: "BullsAndBears — kalendarz makro i filtr par unikalnych",
+    title: "BullsAndBears: kalendarz makro i filtr par unikalnych",
     body: "Porównuje publikację danych makroekonomicznych (actual) z prognozą (forecast). Jeśli wskaźnik ma kierunek „Better Up” (np. NFP, PKB) i wynik jest wyższy, waluta dostaje punkt BULL. Dla „Better Down” (np. bezrobocie, CPI w trybie walki z inflacją) wyższy wynik osłabia walutę (BEAR). Filtr „Pary unikalne” usuwa powtórzenia (np. nie proponuje jednocześnie EURUSD i EURPLN, by nie podwajać ryzyka na EUR). Słownik makro zawiera poprawione mapowanie krajów (RO → RON)."
   },
   {
@@ -3670,12 +3670,12 @@ const GUIDE_ITEMS = [
   {
     cat: "Podatki",
     title: "Szacunek PIT-38 (FIFO w PLN + kursy NBP tabela A)",
-    body: "Przelicza przychody i koszty zamkniętych transakcji na PLN według średnich kursów NBP (tabela A z dnia poprzedzającego — T-1). Liczy orientacyjny podatek 19% od zysku kapitałowego oraz różnicę do dopłaty od dywidend zagranicznych (19% minus podatek zapłacony u źródła). Wynik ma charakter wyłącznie pomocniczy — zawsze zweryfikuj go z dokumentem PIT-8C brokera lub doradcą podatkowym."
+    body: "Przelicza przychody i koszty zamkniętych transakcji na PLN według średnich kursów NBP (tabela A z dnia poprzedzającego T-1). Liczy orientacyjny podatek 19% od zysku kapitałowego oraz różnicę do dopłaty od dywidend zagranicznych (19% minus podatek zapłacony u źródła). Wynik ma charakter wyłącznie pomocniczy. Zawsze zweryfikuj go z dokumentem PIT-8C brokera lub doradcą podatkowym."
   },
   {
     cat: "Wiadomości",
     title: "Wyszukiwarka Multi-Source + ESPI/EBI + ocena ryzyka",
-    body: "Równolegle odpytuje Google News PL/EN, Bing News PL/EN, Yahoo News Search, Yahoo Finance RSS, komunikaty ESPI/EBI dla spółek GPW (Bankier, Infostrefa, Strefa Inwestorów) oraz opcjonalnie Finnhub. Automatycznie ocenia ryzyko informacyjne (10–95/100) w 4 kategoriach: prawne/regulacyjne, finansowe/zadłużenie, operacyjne/łańcuch dostaw i makro/rynkowe."
+    body: "Równolegle odpytuje Google News PL/EN, Bing News PL/EN, Yahoo News Search, Yahoo Finance RSS, komunikaty ESPI/EBI dla spółek GPW (Bankier, Infostrefa, Strefa Inwestorów) oraz opcjonalnie Finnhub. Automatycznie ocenia ryzyko informacyjne (10 do 95/100) w 4 kategoriach: prawne/regulacyjne, finansowe/zadłużenie, operacyjne/łańcuch dostaw i makro/rynkowe."
   },
   {
     cat: "Dane",
@@ -3685,7 +3685,7 @@ const GUIDE_ITEMS = [
   {
     cat: "Bezpieczeństwo",
     title: "Tryb DEMO/REAL, zamknięcie xAPI i lokalne klucze API",
-    body: "Publiczne detaliczne xAPI (ws.xtb.com) zostało wyłączone przez XTB 14 marca 2025 r. — dlatego aplikacja nie łączy się z rachunkiem maklerskim i nie składa żadnych zleceń. Przełącznik DEMO/REAL zmienia wyłącznie oznaczenie kalkulacji. Klucze API AI i źródeł danych są maskowane i trzymane wyłącznie w sessionStorage przeglądarki (na PC) lub szyfrowane przez AndroidKeyStore AES-256-GCM (na telefonie). Nigdy nie są zapisywane w kodzie źródłowym ani na GitHubie."
+    body: "Publiczne detaliczne xAPI (ws.xtb.com) zostało wyłączone przez XTB 14 marca 2025 r., dlatego aplikacja nie łączy się z rachunkiem maklerskim i nie składa żadnych zleceń. Przełącznik DEMO/REAL zmienia wyłącznie oznaczenie kalkulacji. Klucze API AI i źródeł danych są maskowane i trzymane wyłącznie w sessionStorage przeglądarki (na PC) lub szyfrowane przez AndroidKeyStore AES-256-GCM (na telefonie). Nigdy nie są zapisywane w kodzie źródłowym ani na GitHubie."
   }
 ];
 
@@ -3707,47 +3707,47 @@ if ($("guideSearch")) $("guideSearch").oninput = renderGuide;
 
 // === SYSTEM PODPOWIEDZI (?) + MASKOTKA „BYK AI” ===
 const HELP_TOPICS = {
-  sess: { title: "Status sesji GPW / NYSE", text: "Pokazuje, czy giełda w Warszawie (09:00–17:00 CET/CEST) lub w Nowym Jorku (09:30–16:00 ET) ma teraz otwartą sesję.", how: "Po zamknięciu sesji ceny stoją na ostatnim zamknięciu — spready i luki pojawiają się dopiero na otwarciu." },
+  sess: { title: "Status sesji GPW / NYSE", text: "Pokazuje, czy giełda w Warszawie (09:00 do 17:00 CET/CEST) lub w Nowym Jorku (09:30 do 16:00 ET) ma teraz otwartą sesję.", how: "Po zamknięciu sesji ceny stoją na ostatnim zamknięciu. Spready i luki pojawiają się dopiero na otwarciu." },
   heatmap: { title: "Heatmapa rynku", text: "Szybki podgląd dziennych zmian wszystkich spółek w postaci kolorowych kafelków (zieleń = wzrost, czerwień = spadek, szary = brak danych / ładowanie).", how: "Kliknij dowolny kafelek, żeby od razu otworzyć jego wykres świecowy i formacje." },
   autorefresh: { title: "Auto-odświeżanie 60s", text: "Automatycznie odświeża notowania wszystkich instrumentów co 60 sekund w paczkach równoległych i sprawdza Twoje alerty cenowe.", how: "Przydatne podczas otwartej sesji; na weekend możesz wyłączyć." },
-  aiacc: { title: "Trafność AI", text: "Zapisuje cenę w momencie, gdy klikasz „Analizuj AI”, i porównuje ją później z bieżącym kursem.", how: "Uczy pokory — widzisz czarno na białym, ile prognoz kierunkowych („Warto rozważyć” / „Ostrożność”) się sprawdziło." },
+  aiacc: { title: "Trafność AI", text: "Zapisuje cenę w momencie, gdy klikasz „Analizuj AI”, i porównuje ją później z bieżącym kursem.", how: "Uczy pokory: widzisz czarno na białym, ile prognoz kierunkowych („Warto rozważyć” / „Ostrożność”) się sprawdziło." },
   source: { title: "Źródło świec", text: "Wybiera giełdę lub dostawcę danych historycznych OHLCV (Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB + Twelve Data/Alpha Vantage/Tiingo).", how: "Różne giełdy mają lekkie różnice cen (np. Binance USDT vs Kraken USD, inna godzina zamknięcia doby D1)." },
   cmpsrc: { title: "Porównaj źródła", text: "Odpytuje równolegle kilka źródeł dla wybranego instrumentu i oblicza procentowy rozrzut (spread) ostatniej ceny.", how: "Jeśli rozrzut > 0.5%, sprawdź, czy nie porównujesz różnych par walutowych lub danych opóźnionych." },
   htmlrep: { title: "Raport HTML", text: "Generuje samodzielny plik .html z obrazem wykresu, wskaźnikami, sygnałami, oceną ryzyka z mediów i zastrzeżeniem prawnym.", how: "Możesz otworzyć go w przeglądarce i zapisać jako PDF (Ctrl+P)." },
   secondop: { title: "Druga opinia AI", text: "Pyta jednocześnie dwóch różnych skonfigurowanych dostawców AI (np. Groq + Gemini) o ten sam wykres.", how: "Gdy oba modele zgadzają się co do ryzyka i kluczowego poziomu, analiza jest bardziej zrównoważona." },
   sma: { title: "SMA 20 / SMA 50", text: "Proste średnie kroczące z 20 (krótki trend) i 50 (średni trend) ostatnich świec.", how: "Cena nad średnimi = przewaga popytu. SMA 20 > SMA 50 to struktura wzrostowa; przecięcia sygnalizują zmianę impetu." },
-  ema: { title: "EMA 9 / EMA 21", text: "Wykładnicze średnie kroczące — dają większą wagę najnowszym świecom, więc reagują szybciej niż SMA.", how: "Przecięcie EMA 9 nad EMA 21 potwierdza krótkie odbicie; pod spodem ostrzega przed słabością." },
+  ema: { title: "EMA 9 / EMA 21", text: "Wykładnicze średnie kroczące, które dają większą wagę najnowszym świecom i reagują szybciej niż SMA.", how: "Przecięcie EMA 9 nad EMA 21 potwierdza krótkie odbicie; pod spodem ostrzega przed słabością." },
   bb: { title: "Wstęgi Bollingera (20, 2)", text: "Kanał zbudowany z SMA 20 ± 2 odchylenia standardowe. Mierzy zmienność ceny.", how: "Dotknięcie dolnej/górnej wstęgi to krótkoterminowe ekstremum. Bardzo wąski korytarz (BB Squeeze) często poprzedza duże wybicie." },
   fib: { title: "Poziomy Fibonacciego", text: "Poziome linie korekty (23.6%, 38.2%, 50%, 61.8%, 78.6%) rozpięte między ostatnim dużym dołkiem a szczytem.", how: "Najczęściej obserwowane strefy odbicia/oporu to 38.2%, 50% oraz 61.8% („złoty podział”)." },
   sr: { title: "Wsparcia i Opory (S/R)", text: "Poziomy cenowe wyznaczone z klastrowania historycznych szczytów i dołków (z liczbą dotknięć).", how: "Wsparcie (zielone) = miejsce, gdzie popyt zatrzymywał spadki. Opór (czerwone) = miejsce, gdzie podaż zatrzymywała wzrosty." },
   pat: { title: "Formacje cenowe (Chart Patterns)", text: "Automatycznie wykrywa kształty na wykresie: Podwójny szczyt (M), Podwójne dno (W), RGR / oRGR, Trójkąty, Kliny i Flagi.", how: "Rysuje punkty zwrotne bezpośrednio na świecach. Traktuj formację jako hipotezę, czekając na potwierdzenie wybicia." },
-  cpat: { title: "Formacje świecowe", text: "Rozpoznaje wzorce z 1–3 świec: Doji (DJ), Młot (HM), Spadająca gwiazda (SS), Objęcie hossy/bessy (OB+/OB-), Gwiazdy (GP/GW).", how: "Najlepiej działają na ważnych poziomach wsparcia/oporu lub po dłuższym ruchu." },
+  cpat: { title: "Formacje świecowe", text: "Rozpoznaje wzorce z 1 do 3 świec: Doji (DJ), Młot (HM), Spadająca gwiazda (SS), Objęcie hossy/bessy (OB+/OB-), Gwiazdy (GP/GW).", how: "Najlepiej działają na ważnych poziomach wsparcia/oporu lub po dłuższym ruchu." },
   vol: { title: "Wolumen", text: "Liczba akcji/jednostek, które zmieniły właściciela w danej świecy.", how: "Wybicie lub spadek na wysokim wolumenie jest wiarygodniejsze niż ruch na małych obrotach." },
-  rsi: { title: "RSI (14)", text: "Wskaźnik siły względnej (0–100). Mierzy tempo ostatnich wzrostów względem spadków.", how: "Powyżej 70 = wykupienie (ryzyko korekty). Poniżej 30 = wyprzedanie (możliwe odbicie). W silnym trendzie używaj razem z ADX i SMA." },
+  rsi: { title: "RSI (14)", text: "Wskaźnik siły względnej (0 do 100). Mierzy tempo ostatnich wzrostów względem spadków.", how: "Powyżej 70 = wykupienie (ryzyko korekty). Poniżej 30 = wyprzedanie (możliwe odbicie). W silnym trendzie używaj razem z ADX i SMA." },
   macd: { title: "MACD (12, 26, 9)", text: "Różnica między EMA 12 i EMA 26 porównana z linią sygnału EMA 9. Histogram pokazuje siłę ruchu.", how: "Zielone słupki nad zerem = rosnące momentum wzrostowe. Czerwone pod zerem = przewaga podaży." },
-  stoch: { title: "Slow Stochastic (14, 3, 3)", text: "Porównuje zamknięcie świecy do jej pozycji w zakresie min–max z 14 okresów.", how: "Powyżej 80 = strefa wykupienia, poniżej 20 = strefa wyprzedania. Najlepiej działa w rynku bocznym." },
-  adx: { title: "ADX (14) — siła trendu", text: "Mierzy, jak silny jest trend, niezależnie od tego, czy cena rośnie, czy spada.", how: "Poniżej 20 = trend boczny/konsolidacja. 25+ = wyraźny trend (porównaj +DI z -DI, by sprawdzić kierunek)." },
-  bbsq: { title: "Szerokość BB i Squeeze", text: "Procentowa szerokość kanału Bollingera względem średniej.", how: "SQUEEZE oznacza skrajnie niską zmienność — rynek zbiera energię przed mocniejszym wybiciem." },
-  atr: { title: "ATR (14) — zmienność", text: "Średni zasięg wahań jednej świecy (wraz z lukami cenowymi). ATR% = ATR podzielone przez cenę.", how: "Im wyższy ATR%, tym większe ryzyko i tym dalszy powinien być Stop Loss (albo mniejsza pozycja)." },
-  confluence: { title: "Confluence Score (0–100)", text: "Syntetyczny wynik zgodności trendu (SMA/EMA), RSI, MACD i innych sygnałów.", how: "60+ = przewaga sygnałów wzrostowych, 40- = spadkowych, 41–59 = obraz mieszany. Wyłącznie szacunek matematyczny." },
-  bt: { title: "Backtester i test OOS 70/30", text: "Sprawdza historycznie 4 strategie (RSI+BB, RSI Cross, Contrarian, SMA 10/30) z prowizją, poślizgiem (Slippage), SL i TP.", how: "Test OOS dzieli dane: 70% In-Sample i 30% Out-of-Sample. Jeśli IS zarabia, a OOS mocno traci — strategia jest przeuczona." },
+  stoch: { title: "Slow Stochastic (14, 3, 3)", text: "Porównuje zamknięcie świecy do jej pozycji w zakresie min do max z 14 okresów.", how: "Powyżej 80 = strefa wykupienia, poniżej 20 = strefa wyprzedania. Najlepiej działa w rynku bocznym." },
+  adx: { title: "ADX (14): siła trendu", text: "Mierzy, jak silny jest trend, niezależnie od tego, czy cena rośnie, czy spada.", how: "Poniżej 20 = trend boczny/konsolidacja. 25+ = wyraźny trend (porównaj +DI z -DI, by sprawdzić kierunek)." },
+  bbsq: { title: "Szerokość BB i Squeeze", text: "Procentowa szerokość kanału Bollingera względem średniej.", how: "SQUEEZE oznacza skrajnie niską zmienność. Rynek zbiera energię przed mocniejszym wybiciem." },
+  atr: { title: "ATR (14): zmienność", text: "Średni zasięg wahań jednej świecy (wraz z lukami cenowymi). ATR% = ATR podzielone przez cenę.", how: "Im wyższy ATR%, tym większe ryzyko i tym dalszy powinien być Stop Loss (albo mniejsza pozycja)." },
+  confluence: { title: "Confluence Score (0 do 100)", text: "Syntetyczny wynik zgodności trendu (SMA/EMA), RSI, MACD i innych sygnałów.", how: "60+ = przewaga sygnałów wzrostowych, poniżej 40 = spadkowych, 41 do 59 = obraz mieszany. Wyłącznie szacunek matematyczny." },
+  bt: { title: "Backtester i test OOS 70/30", text: "Sprawdza historycznie 4 strategie (RSI+BB, RSI Cross, Contrarian, SMA 10/30) z prowizją, poślizgiem (Slippage), SL i TP.", how: "Test OOS dzieli dane: 70% In-Sample i 30% Out-of-Sample. Jeśli IS zarabia, a OOS mocno traci, strategia jest przeuczona." },
   scan: { title: "Skaner Multi-Ticker", text: "Przeszukuje katalog spółek i wskazuje RSI, SlowStoch oraz tygodniowe poziomy S/R wraz z kalendarzem świąt giełdowych USA.", how: "Użyj do wstępnej selekcji spółek, potem sprawdź wykres." },
   sig: { title: "K1NGBOT: Sygnały i Trailing SL", text: "Parsuje tekstowy sygnał handlowy, grupuje zlecenia TP1/TP2/TP3 w rodziny i liczy przesunięcie SL (Break-Even +0.03% po TP1).", how: "Zabezpiecza część zysku po trafieniu pierwszego celu." },
   macro: { title: "Makro BullsAndBears", text: "Porównuje publikacje makro (actual) z prognozą (forecast), dzieląc waluty na silne (BULL) i słabe (BEAR).", how: "Filtr par unikalnych usuwa podwójną ekspozycję na jedną walutę (np. nie dubluje EUR)." },
   reb: { title: "Rebalancing 5/25, XIRR i TWR", text: "Reguła 5/25 podpowiada, kiedy dokupić lub sprzedać klasę aktywów po odchyleniu od wagi docelowej.", how: "Tryb „buy” dokupuje tylko z nowej gotówki (bez podatku). XIRR liczy stopę z uwzględnieniem dat wpłat; TWR pozwala uczciwie porównać się z S&P 500." },
   bond: { title: "Obligacje Skarbowe", text: "Wylicza realny i nominalny zysk netto dla EDO, COI, TOS, DOR, ROR i OTS po opłacie za wcześniejszy wykup i podatku Belki 19% (lub 0% w IKE/IKZE).", how: "Sprawdź harmonogram rok po roku i porównaj opłacalność zamiany starej serii (Swap)." },
-  xtb: { title: "XTB Konto, FIFO, Wycena NBP i PIT-38", text: "Wgrywasz CSV z XTB, mBanku lub Revolut. Liczy zysk FIFO, Tax Drag dywidend, wycenę na żywo oraz pomocniczy szacunek PIT-38 po kursach NBP tabela A.", how: "Wynik PIT-38 ma charakter orientacyjny — zawsze porównaj go z rocznym PIT-8C." },
-  calc: { title: "Kalkulator wielkości pozycji i R:R", text: "Wylicza liczbę jednostek tak, by maksymalna strata przy Stop Loss nie przekroczyła wybranego % kapitału.", how: "R:R = 1:2 oznacza potencjalny zysk 2× większy niż ryzyko — wtedy próg Break-Even to 33.3% trafnych transakcji." },
-  newsrisk: { title: "Wyszukiwarka Multi-Source + ESPI/EBI", text: "Skanuje Google News PL/EN, Bing News PL/EN, Yahoo News, komunikaty ESPI/EBI GPW oraz opcjonalnie Finnhub i wylicza ryzyko spółki (10–95/100).", how: "Wysokie ryzyko oznacza dużo nagłówków prawnych, finansowych lub operacyjnych." },
+  xtb: { title: "XTB Konto, FIFO, Wycena NBP i PIT-38", text: "Wgrywasz CSV z XTB, mBanku lub Revolut. Liczy zysk FIFO, Tax Drag dywidend, wycenę na żywo oraz pomocniczy szacunek PIT-38 po kursach NBP tabela A.", how: "Wynik PIT-38 ma charakter orientacyjny. Zawsze porównaj go z rocznym PIT-8C." },
+  calc: { title: "Kalkulator wielkości pozycji i R:R", text: "Wylicza liczbę jednostek tak, by maksymalna strata przy Stop Loss nie przekroczyła wybranego % kapitału.", how: "R:R = 1:2 oznacza potencjalny zysk 2× większy niż ryzyko. Wtedy próg Break-Even to 33.3% trafnych transakcji." },
+  newsrisk: { title: "Wyszukiwarka Multi-Source + ESPI/EBI", text: "Skanuje Google News PL/EN, Bing News PL/EN, Yahoo News, komunikaty ESPI/EBI GPW oraz opcjonalnie Finnhub i wylicza ryzyko spółki (10 do 95/100).", how: "Wysokie ryzyko oznacza dużo nagłówków prawnych, finansowych lub operacyjnych." },
   providers: { title: "Dostawcy AI (11 platform)", text: "Pozwala podpiąć dowolnego z 11 dostawców AI. Tylko jeden jest aktywny naraz (domyślnie Groq). Klucze zostają w sessionStorage.", how: "Kliknij „Ustaw” → wklej klucz → kliknij „Pobierz modele” i wskaż 1 aktualny model z listy." }
 };
 
 const MASCOT_TIPS = [
-  "Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę po ludzku!",
+  "Kliknij ikonę <b>?</b> przy dowolnym wskaźniku, a podświetlę go i wytłumaczę po ludzku!",
   "Nie wiesz, co mówi obecny wykres? Otwórz mnie i kliknij <b>„Wyjaśnij ten wykres”</b>.",
-  "Pamiętaj: <b>RSI &gt; 70</b> nie zawsze oznacza natychmiastowy spadek — najpierw zerknij na <b>ADX</b>.",
+  "Pamiętaj: <b>RSI &gt; 70</b> nie zawsze oznacza natychmiastowy spadek. Najpierw zerknij na <b>ADX</b>.",
   "Sprawdź zakładkę <b>Narzędzia → Porównaj 4 strategie (OOS 70/30)</b>, żeby wykryć przeuczenie.",
-  "Wykres rysuje <b>M, W, RGR, Trójkąty i Kliny</b> — włącz lub wyłącz je checkboxami nad świecami."
+  "Wykres rysuje <b>M, W, RGR, Trójkąty i Kliny</b>. Włącz lub wyłącz je checkboxami nad świecami."
 ];
 
 let mascotHistory = [];
@@ -3800,7 +3800,7 @@ function openMascotPanel() {
   $("mascotPanel")?.classList.add("open");
   $("mascotTip")?.classList.remove("show");
   if (!$("mascotMsgs").children.length) {
-    addMascotMsg("bot", "Cześć! Jestem Byk AI — przewodnik po XTB Terminal.\nKliknij dowolny znak ? w aplikacji, żebym podświetlił element i wyjaśnił, co oznacza. Możesz też pytać mnie wprost!");
+    addMascotMsg("bot", "Cześć! Jestem Borysek, Twój Byczek AI w XTB Terminal.\nKliknij dowolny znak ? w aplikacji, żebym podświetlił element i wyjaśnił, co oznacza. Możesz też złapać mnie myszką i przenieść w dowolne miejsce!");
     setMascotState("happy", "Gotowy do pomocy");
     setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1200);
   }
@@ -3850,9 +3850,9 @@ async function askMascotAi(question) {
       || GUIDE_ITEMS.find(g => g.title.toLowerCase().includes(ql) || g.body.toLowerCase().includes(ql));
     setMascotState("talk", "Tryb offline (bez klucza AI)");
     if (hit) {
-      addMascotMsg("bot", `${hit.title}\n${hit.text || hit.body}${hit.how ? "\n\nJak to rozumieć: " + hit.how : ""}\n\n(Dodaj klucz i model w Ustawieniach, żeby Byk AI odpowiadał na żywo na podstawie wykresu.)`);
+      addMascotMsg("bot", `${hit.title}\n${hit.text || hit.body}${hit.how ? "\n\nJak to rozumieć: " + hit.how : ""}\n\n(Dodaj klucz i model w Ustawieniach, żeby Borysek odpowiadał na żywo na podstawie wykresu.)`);
     } else {
-      addMascotMsg("bot", `Nie mam jeszcze skonfigurowanego klucza i modelu AI dla ${cfg.name}. Wejdź w Ustawienia → Ustaw → wklej klucz → Pobierz modele i wybierz 1 model.\n\nDo tego czasu klikaj dowolną ikonę ? w aplikacji — każdą funkcję wytłumaczę od razu lokalnie!`);
+      addMascotMsg("bot", `Nie mam jeszcze skonfigurowanego klucza i modelu AI dla ${cfg.name}. Wejdź w Ustawienia → Ustaw → wklej klucz → Pobierz modele i wybierz 1 model.\n\nDo tego czasu klikaj dowolną ikonę ? w aplikacji. Każdą funkcję wytłumaczę od razu lokalnie!`);
     }
     setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1400);
     return;
@@ -3866,7 +3866,7 @@ async function askMascotAi(question) {
   setMascotState("think", `Myślę (${cfg.name})...`);
 
   try {
-    const sys = "Jesteś przyjaznym, ale rzeczowym asystentem „Byk AI” wewnątrz aplikacji XTB Terminal. Odpowiadasz po polsku, prosto, konkretnie, w 3–6 zdaniach (bez lania wody i bez obietnic zysku). Wyjaśniasz jak działają wskaźniki, wykres i moduły aplikacji. Zawsze zaznaczaj, że to szacunek analityczny, nie porada inwestycyjna.";
+    const sys = "Jesteś przyjaznym, ale rzeczowym asystentem „Borysek” (Byczek AI) wewnątrz aplikacji XTB Terminal. Odpowiadasz po polsku, prosto, konkretnie, w 3 do 6 zdaniach (bez lania wody, bez długich myślników i bez obietnic zysku). Wyjaśniasz jak działają wskaźniki, wykres i moduły aplikacji. Zawsze zaznaczaj, że to szacunek analityczny, nie porada inwestycyjna.";
     const ctx = getLiveAppContext();
     const reply = await callAi(cfg, sys, `${ctx}\n\nPytanie użytkownika: ${q}`);
     typingEl.remove();
@@ -3876,7 +3876,7 @@ async function askMascotAi(question) {
     setTimeout(() => setMascotState("", `Połączony z ${cfg.name}`), 1500);
   } catch (err) {
     typingEl.remove();
-    setMascotState("", "Błąd AI — sprawdź Ustawienia");
+    setMascotState("", "Błąd AI: sprawdź Ustawienia");
     addMascotMsg("bot", "Nie udało się zapytać AI: " + sanitize(err.message));
   }
 }
@@ -3895,7 +3895,7 @@ function spotlightAndExplain(topicKey, targetEl) {
   openMascotPanel();
   setMascotState("talk", `Tłumaczę: ${topic.title}`);
   addMascotMsg("bot", `${topic.title}\n\nCo to jest:\n${topic.text}\n\nJak to rozumieć:\n${topic.how}`, {
-    label: "Zapytaj Byka AI głębiej",
+    label: "Zapytaj Boryska głębiej",
     onClick: () => askMascotAi(`Wyjaśnij szczegółowo „${topic.title}” na przykładzie bieżących danych w aplikacji.`)
   });
   setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1800);
@@ -4101,7 +4101,7 @@ function walkBullTo(targetL, targetT) {
       setMascotState("scan", `Analizuję ${sym}...`);
       const tip = $("mascotTip"), txt = $("mascotTipText");
       if (tip && txt && !$("mascotPanel")?.classList.contains("open")) {
-        txt.innerHTML = `Sprawdzam <b>${esc(sym)}</b> — kliknij mnie lub <b>?</b>, żeby zobaczyć szczegóły!`;
+        txt.innerHTML = `Sprawdzam <b>${esc(sym)}</b>. Kliknij mnie lub <b>?</b>, żeby zobaczyć szczegóły!`;
         tip.classList.add("show");
         setTimeout(() => tip.classList.remove("show"), 3600);
       }
@@ -4124,11 +4124,11 @@ if ($("cfgBullRoam")) {
   $("cfgBullRoam").checked = roamSaved;
   $("cfgBullRoam").onchange = e => {
     localStorage.setItem("xtb_bull_roam", e.target.checked ? "1" : "0");
-    if (e.target.checked) { startBullRoam(); toast("Byk AI będzie teraz swobodnie spacerował po ekranie!"); }
-    else { stopBullRoam(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Byka AI."); }
+    if (e.target.checked) { startBullRoam(); toast("Borysek będzie teraz swobodnie spacerował po ekranie!"); }
+    else { stopBullRoam(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Boryska."); }
   };
 }
-if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => { stopBullRoam(); resetBullPos(); if ($("cfgBullRoam")?.checked) startBullRoam(); toast("Byk wrócił do rogu ekranu."); };
+if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => { stopBullRoam(); resetBullPos(); if ($("cfgBullRoam")?.checked) startBullRoam(); toast("Borysek wrócił do rogu ekranu."); };
 if (roamSaved) startBullRoam();
 $("mascotClose").onclick = () => $("mascotPanel").classList.remove("open");
 $("mascotClear").onclick = () => { $("mascotMsgs").innerHTML = ""; mascotHistory = []; openMascotPanel(); };

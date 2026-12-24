@@ -465,7 +465,7 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
             }
 
             // 2) RSI (14)
-            Text("RSI (14) — wykupienie >70 / wyprzedanie <30", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+            Text("RSI (14): wykupienie >70 / wyprzedanie <30", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
             Canvas(modifier = Modifier.fillMaxWidth().height(74.dp).background(XtbColors.Background, RoundedCornerShape(8.dp)).padding(6.dp)) {
                 val rsiS = sliceS(paFull?.rsiSeries)
                 fun yR(v: Double) = size.height * (1f - (v / 100.0).toFloat())
@@ -503,7 +503,7 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
             }
 
             // 4) Slow Stochastic (14, 3, 3)
-            Text("Slow Stochastic (14, 3, 3) — %K(żółta) / %D(szara) · strefy 20 / 80", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+            Text("Slow Stochastic (14, 3, 3): %K(żółta) / %D(szara) · strefy 20 / 80", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
             Canvas(modifier = Modifier.fillMaxWidth().height(68.dp).background(XtbColors.Background, RoundedCornerShape(8.dp)).padding(6.dp)) {
                 val sk = sliceS(paFull?.stochKSeries)
                 val sd = sliceS(paFull?.stochDSeries)
@@ -583,7 +583,7 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
             } else {
                 paFull!!.candlestickPatterns.reversed().take(6).forEach { p ->
                     val bCol = if (p.bias == "Bycza") Color(0xFF22C55E) else if (p.bias == "Niedźwiedzia") Color(0xFFFF384A) else XtbColors.TextSecondary
-                    Text("• [${p.bias}] ${p.name} — ${p.desc}", style = MaterialTheme.typography.bodySmall, color = bCol)
+                    Text("• [${p.bias}] ${p.name}: ${p.desc}", style = MaterialTheme.typography.bodySmall, color = bCol)
                 }
             }
 

@@ -656,11 +656,11 @@ def compute_indicators(candles: list[dict]) -> dict:
         lower_wick = min(o, c_px) - l
         dt_s = candles[i]["date"]
         if body / rng <= 0.11:
-            candle_patterns.append({"index": i, "date": dt_s, "code": "DJ", "name": "Doji", "bias": "neutral", "desc": "Niezdecydowanie — równowaga kupujących i sprzedających."})
+            candle_patterns.append({"index": i, "date": dt_s, "code": "DJ", "name": "Doji", "bias": "neutral", "desc": "Niezdecydowanie: równowaga kupujących i sprzedających."})
         elif lower_wick >= body * 2.1 and upper_wick <= max(body * 0.45, rng * 0.12) and body > 0:
-            candle_patterns.append({"index": i, "date": dt_s, "code": "HM", "name": "Młot (Hammer)", "bias": "bull", "desc": "Długi dolny cień — popyt odrzucił niższe ceny (możliwe odbicie)."})
+            candle_patterns.append({"index": i, "date": dt_s, "code": "HM", "name": "Młot (Hammer)", "bias": "bull", "desc": "Długi dolny cień: popyt odrzucił niższe ceny (możliwe odbicie)."})
         elif upper_wick >= body * 2.1 and lower_wick <= max(body * 0.45, rng * 0.12) and body > 0:
-            candle_patterns.append({"index": i, "date": dt_s, "code": "SS", "name": "Spadająca gwiazda", "bias": "bear", "desc": "Długi górny cień — podaż zepchnęła cenę z maksimum (ostrzeżenie przed korektą)."})
+            candle_patterns.append({"index": i, "date": dt_s, "code": "SS", "name": "Spadająca gwiazda", "bias": "bear", "desc": "Długi górny cień: podaż zepchnęła cenę z maksimum (ostrzeżenie przed korektą)."})
         if i >= 1:
             po, pc = candles[i - 1]["open"], candles[i - 1]["close"]
             pbody = abs(pc - po)
@@ -731,31 +731,31 @@ def compute_indicators(candles: list[dict]) -> dict:
         if abs(dh) < 0.018 and dl > 0.02:
             chart_patterns.append({
                 "name": "Trójkąt zwyżkujący", "type": "Kontynuacja", "bias": "bull", "confidence": 58,
-                "desc": "Płaski opór i coraz wyższe dołki — kupujący coraz wcześniej bronią ceny.",
+                "desc": "Płaski opór i coraz wyższe dołki: kupujący coraz wcześniej bronią ceny.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif abs(dl) < 0.018 and dh < -0.02:
             chart_patterns.append({
                 "name": "Trójkąt zniżkujący", "type": "Kontynuacja", "bias": "bear", "confidence": 58,
-                "desc": "Płaskie wsparcie i coraz niższe szczyty — narastająca presja sprzedających.",
+                "desc": "Płaskie wsparcie i coraz niższe szczyty: narastająca presja sprzedających.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh < -0.015 and dl > 0.015:
             chart_patterns.append({
                 "name": "Trójkąt symetryczny", "type": "Kontynuacja", "bias": "neutral", "confidence": 52,
-                "desc": "Zawężające się wahania — rynek zbiera energię przed wybiciem w jedną ze stron.",
+                "desc": "Zawężające się wahania: rynek zbiera energię przed wybiciem w jedną ze stron.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh > 0.015 and dl > dh * 1.15:
             chart_patterns.append({
                 "name": "Klin zwyżkujący (Rising Wedge)", "type": "Odwrócenie", "bias": "bear", "confidence": 55,
-                "desc": "Szczyty i dołki rosną, ale korytarz się zwęża — słabnące momentum wzrostowe.",
+                "desc": "Szczyty i dołki rosną, ale korytarz się zwęża: słabnące momentum wzrostowe.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh < -0.015 and dl < 0 and abs(dh) > abs(dl) * 1.15:
             chart_patterns.append({
                 "name": "Klin zniżkujący (Falling Wedge)", "type": "Odwrócenie", "bias": "bull", "confidence": 55,
-                "desc": "Kurs spada w coraz węższym korytarzu — często zapowiada odbicie w górę.",
+                "desc": "Kurs spada w coraz węższym korytarzu: często zapowiada odbicie w górę.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
     # Flaga (impuls + spokojna korekta w przeciwnym kierunku)
@@ -813,17 +813,17 @@ def compute_indicators(candles: list[dict]) -> dict:
     if last_e9 is not None and last_e21 is not None:
         if last_e9 > last_e21:
             score += 4
-            signals.append(f"EMA-9 ({last_e9:.2f}) > EMA-21 ({last_e21:.2f}) — krótkie momentum wzrostowe")
+            signals.append(f"EMA-9 ({last_e9:.2f}) > EMA-21 ({last_e21:.2f}): krótkie momentum wzrostowe")
         else:
             score -= 4
-            signals.append(f"EMA-9 ({last_e9:.2f}) < EMA-21 ({last_e21:.2f}) — krótkie momentum spadkowe")
+            signals.append(f"EMA-9 ({last_e9:.2f}) < EMA-21 ({last_e21:.2f}): krótkie momentum spadkowe")
     if last_rsi is not None:
         if last_rsi < 32:
             score += 10
-            signals.append(f"RSI-14 = {last_rsi:.1f} (wyprzedanie — możliwe odbicie)")
+            signals.append(f"RSI-14 = {last_rsi:.1f} (wyprzedanie, możliwe odbicie)")
         elif last_rsi > 70:
             score -= 10
-            signals.append(f"RSI-14 = {last_rsi:.1f} (wykupienie — ryzyko korekty)")
+            signals.append(f"RSI-14 = {last_rsi:.1f} (wykupienie, ryzyko korekty)")
         elif last_rsi >= 50:
             score += 5
             signals.append(f"RSI-14 = {last_rsi:.1f} (momentum lekko wzrostowe)")
@@ -843,9 +843,9 @@ def compute_indicators(candles: list[dict]) -> dict:
         else:
             signals.append(f"ADX-14 = {adx14} (słaby trend / konsolidacja boczna)")
     if bb_squeeze:
-        signals.append(f"Bollinger Squeeze ({bb_width_pct}% szerokości) — możliwe gwałtowne wybicie")
+        signals.append(f"Bollinger Squeeze ({bb_width_pct}% szerokości): możliwe gwałtowne wybicie")
     for cp in chart_patterns[:2]:
-        signals.append(f"Formacja cenowa: {cp['name']} ({cp['type']}) — {cp['desc']}")
+        signals.append(f"Formacja cenowa: {cp['name']} ({cp['type']}): {cp['desc']}")
 
     atr_pct = round((atr14 / last_c) * 100.0, 2) if last_c > 0 else 0.0
     score = max(12, min(88, int(round(score))))
@@ -2080,7 +2080,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         "mode": mode,
                         "command": cmd,
                         "simulated": True,
-                        "notice": "Publiczne retailowe xAPI (ws.xtb.com) wyłączone przez XTB 14.03.2025 — odpowiedź symulowana.",
+                        "notice": "Publiczne retailowe xAPI (ws.xtb.com) wyłączone przez XTB 14.03.2025, odpowiedź symulowana.",
                         "returnData": samples.get(cmd, {"status": "ok"}),
                     })
                 elif route == "backtest":
