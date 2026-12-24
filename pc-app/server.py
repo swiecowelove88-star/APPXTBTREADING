@@ -699,7 +699,18 @@ def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:
         return None
     meta = result[0].get("meta") or {}
     price = meta.get("regularMarketPrice")
-    prev = meta.get("chartPreviousClose") or meta.get("previousClose") or price
+    closes_raw = (((result[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+    valid_closes = [float(c) for c in closes_raw if c is not None]
+    prev = meta.get("previousClose")
+    if prev is None and len(valid_closes) >= 2:
+        # Przy range=5d chartPreviousClose to zamknięcie sprzed 5 dni — dla dziennej zmiany użyj przedostatniego close
+        last_c = valid_closes[-1]
+        if price is not None and abs(float(price) - last_c) / max(last_c, 1e-9) < 0.0005:
+            prev = valid_closes[-2]
+        else:
+            prev = last_c
+    if prev is None:
+        prev = meta.get("chartPreviousClose") or price
     if not price:
         return None
     pct = ((float(price) - float(prev)) / float(prev) * 100.0) if prev else 0.0

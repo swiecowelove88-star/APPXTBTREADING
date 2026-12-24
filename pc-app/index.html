@@ -1687,22 +1687,57 @@ async function runAiAnalysis(symbol, btnEl) {
   finally { btnEl.disabled = false; btnEl.textContent = old; }
 }
 
+let marketLoading = false;
+let marketProgress = "";
 async function refreshMarket() {
-  for (const inst of state.instruments) {
+  if (marketLoading) return;
+  marketLoading = true;
+  const total = state.instruments.length;
+  let done = 0;
+  let ok = 0;
+  const fetchOne = async inst => {
     try {
       if (state.hasProxy && (inst.yahoo || inst.stooq)) {
         const r = await fetch(`/api/stooq?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}`);
-        if (r.ok) { const d = await r.json(); inst.price = d.price; inst.chg = d.changePercent; inst.src = d.source || "Online"; continue; }
+        if (r.ok) {
+          const d = await r.json();
+          if (d.price > 0) {
+            inst.price = d.price; inst.chg = d.changePercent; inst.src = d.source || "Online"; inst.loadErr = false;
+            ok++; return;
+          }
+        }
       }
       if (state.finnhubKey && inst.cat === "USA") {
         const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(inst.symbol)}&token=${encodeURIComponent(state.finnhubKey)}`);
-        if (r.ok) { const d = await r.json(); if (d.c > 0) { inst.price = d.c; inst.chg = Number((d.dp || 0).toFixed(2)); inst.src = "Finnhub"; } }
+        if (r.ok) {
+          const d = await r.json();
+          if (d.c > 0) {
+            inst.price = d.c; inst.chg = Number((d.dp || 0).toFixed(2)); inst.src = "Finnhub"; inst.loadErr = false;
+            ok++; return;
+          }
+        }
       }
-    } catch (_) {}
+      if (!inst.price) inst.loadErr = true;
+    } catch (_) {
+      if (!inst.price) inst.loadErr = true;
+    } finally {
+      done++;
+    }
+  };
+  const batchSize = 8;
+  try {
+    for (let i = 0; i < state.instruments.length; i += batchSize) {
+      await Promise.allSettled(state.instruments.slice(i, i + batchSize).map(fetchOne));
+      marketProgress = `Ładowanie ${done}/${total} (pobrano ${ok})...`;
+      if ($("heatmapBox") && $("heatmapBox").style.display !== "none") renderHeatmap();
+    }
+    marketProgress = `Zaktualizowano ${ok}/${total} · ${new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}`;
+  } finally {
+    marketLoading = false;
+    renderInstruments();
+    if ($("heatmapBox") && $("heatmapBox").style.display !== "none") renderHeatmap();
+    if (typeof checkPriceAlerts === "function") checkPriceAlerts();
   }
-  renderInstruments();
-  if ($("heatmapBox") && $("heatmapBox").style.display !== "none") renderHeatmap();
-  if (typeof checkPriceAlerts === "function") checkPriceAlerts();
 }
 
 function renderProviders() {
@@ -2477,15 +2512,25 @@ $("btnDlPpA").onclick = async () => {
 let autoRefreshTimer = null;
 function renderHeatmap() {
   const grid = $("heatmapGrid"); if (!grid) return;
+  const h2 = $("heatmapBox")?.querySelector("h2");
+  if (h2) h2.innerHTML = `Heatmapa rynku (dzienna zmiana %)${marketProgress ? ` <span style="font-size:11px;font-weight:400;color:var(--text-muted);margin-left:8px;">${esc(marketProgress)}</span>` : ""}`;
   const rows = state.instruments.filter(i => state.category === "Wszystkie" || (state.category === "Obserwowane" ? state.watched.has(i.symbol) : i.cat === state.category));
   grid.innerHTML = rows.map(i => {
+    const hasPrice = Number(i.price) > 0;
     const c = Number(i.chg) || 0;
-    const inten = Math.min(0.68, 0.14 + Math.abs(c) * 0.1);
-    const bg = c >= 0 ? `rgba(22,163,74,${inten.toFixed(2)})` : `rgba(217,28,43,${inten.toFixed(2)})`;
+    let bg = "rgba(40,40,52,0.55)";
+    let pctText = i.loadErr ? "Brak danych" : "Ładowanie...";
+    let pxText = "—";
+    if (hasPrice) {
+      const inten = Math.min(0.68, 0.14 + Math.abs(c) * 0.1);
+      bg = c >= 0 ? `rgba(22,163,74,${inten.toFixed(2)})` : `rgba(217,28,43,${inten.toFixed(2)})`;
+      pctText = `${c >= 0 ? "+" : ""}${c.toFixed(2)}%`;
+      pxText = `${fmtPrice(i.price)} ${esc(i.cur)}`;
+    }
     return `<button type="button" data-hm="${esc(i.symbol)}" style="border:1px solid var(--border);border-radius:7px;background:${bg};color:var(--text);padding:10px 8px;cursor:pointer;text-align:left;font-family:var(--mono);">
       <div style="font-weight:700;font-size:12px;">${esc(i.xtb)}</div>
-      <div style="font-size:13px;font-weight:700;margin-top:2px;">${c >= 0 ? "+" : ""}${c.toFixed(2)}%</div>
-      <div style="font-size:10px;color:#e5e5ec;">${fmtPrice(i.price)} ${esc(i.cur)}</div>
+      <div style="font-size:${hasPrice ? "13px" : "11px"};font-weight:${hasPrice ? "700" : "500"};color:${hasPrice ? "var(--text)" : "var(--text-muted)"};margin-top:2px;">${pctText}</div>
+      <div style="font-size:10px;color:${hasPrice ? "#e5e5ec" : "var(--text-muted)"};">${pxText}</div>
     </button>`;
   }).join("");
   grid.querySelectorAll("[data-hm]").forEach(btn => btn.onclick = () => {
