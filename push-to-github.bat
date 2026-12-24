@@ -4,10 +4,8 @@ setlocal EnableDelayedExpansion
 
 set "REPO_URL=https://github.com/swiecowelove88-star/APPXTBTREADING.git"
 set "ACTIONS_URL=https://github.com/swiecowelove88-star/APPXTBTREADING/actions"
-set "LOG_FILE=%~dp0git-push-log.txt"
 
 cd /d "%~dp0"
-echo === Start %DATE% %TIME% === > "%LOG_FILE%"
 
 echo ==================================================
 echo   XTB Analizator - Wysylanie projektu na GitHub
@@ -18,37 +16,23 @@ echo.
 where git >nul 2>nul
 if errorlevel 1 (
     echo [BLAD] Nie znaleziono programu Git.
-    echo Pobierz i zainstaluj Git dla Windows: https://git-scm.com/download/win
-    echo Brak Git >> "%LOG_FILE%"
+    echo Pobierz Git dla Windows: https://git-scm.com/download/win
     pause
     exit /b 1
 )
 
-for /f "delims=" %%v in ('git --version') do echo [INFO] %%v
-for /f "delims=" %%v in ('git --version') do echo %%v >> "%LOG_FILE%"
-
 if not exist ".git" (
     echo [INFO] Inicjalizuje lokalne repozytorium Git...
-    git init >> "%LOG_FILE%" 2>&1
-    git branch -M main >> "%LOG_FILE%" 2>&1
+    git init
+    git branch -M main
 )
 
-REM Dane autora (wymagane do commita)
 git config user.name >nul 2>nul
-if errorlevel 1 (
-    set /p "GIT_NAME=Podaj nazwe autora Git (np. Twoj login GitHub): "
-    if "!GIT_NAME!"=="" set "GIT_NAME=swiecowelove88-star"
-    git config user.name "!GIT_NAME!"
-)
+if errorlevel 1 git config user.name "swiecowelove88-star"
 
 git config user.email >nul 2>nul
-if errorlevel 1 (
-    set /p "GIT_EMAIL=Podaj e-mail GitHub (np. twoj@email.pl): "
-    if "!GIT_EMAIL!"=="" set "GIT_EMAIL=user@users.noreply.github.com"
-    git config user.email "!GIT_EMAIL!"
-)
+if errorlevel 1 git config user.email "swiecowelove88-star@users.noreply.github.com"
 
-REM Ustaw lub zaktualizuj origin
 git remote get-url origin >nul 2>nul
 if errorlevel 1 (
     git remote add origin "%REPO_URL%"
@@ -58,80 +42,62 @@ if errorlevel 1 (
 
 git branch -M main
 
-echo.
 echo [INFO] Dodaje pliki projektu...
-git add -A >> "%LOG_FILE%" 2>&1
+git add -A
 
 git diff --cached --quiet
 if errorlevel 1 (
     echo [INFO] Tworze commit...
-    git commit -m "XTB Analizator Android + PC + GitHub Actions" >> "%LOG_FILE%" 2>&1
-    if errorlevel 1 (
-        echo [BLAD] Nie udalo sie utworzyc commita. Szczegoly:
-        type "%LOG_FILE%"
-        pause
-        exit /b 1
-    )
+    git commit -m "XTB Analizator Android + PC + GitHub Actions"
+    if errorlevel 1 goto :FAILED
 ) else (
-    echo [INFO] Brak nowych zmian - wypycham istniejace commity.
+    echo [INFO] Brak nowych zmian - wypycham istniejacy commit.
 )
 
 echo.
-echo [INFO] Sprawdzam polaczenie z GitHub i wypycham na galaz main...
-echo [WSKAZOWKA] Jesli wyskoczy okno logowania, wybierz "Sign in with your browser".
+echo [INFO] Logowanie przez kod urzadzenia GitHub:
+echo        1. Ponizej pojawi sie krotki kod np. ABCD-1234
+echo        2. Otworz w przegladarce: https://github.com/login/device
+echo        3. Wpisz kod i zatwierdz dostep
 echo.
 
-git push -u origin main >> "%LOG_FILE%" 2>&1
-set "PUSH_CODE=!ERRORLEVEL!"
-type "%LOG_FILE%"
+git -c credential.githubAuthModes=device push -u origin main
+if not errorlevel 1 goto :SUCCESS
 
-if not "!PUSH_CODE!"=="0" (
-    echo.
-    echo ==================================================
-    echo [BLAD] Push nie udal sie (kod !PUSH_CODE!).
-    echo.
-    echo Najczestsze przyczyny:
-    echo   1. TOKEN bez uprawnienia "Workflows: Read and write"!
-    echo      Plik .github/workflows/build-apk.yml wymaga tego uprawnienia
-    echo      w Fine-grained Token (albo zakresu "workflow" w Classic Token).
-    echo   2. Zapisane stare/bledne logowanie w Windows:
-    echo      Otworz Panel Sterowania -> Menedzer poswiadczen -> Poswiadczenia systemu Windows
-    echo      -> usun wpis "git:https://github.com" i uruchom ponownie ten plik.
-    echo   3. Repozytorium na GitHubie nie jest puste (ma README/LICENSE):
-    echo      Nacisnij T ponizej, aby sprobowac pobrac zmiany i wypchnac jeszcze raz.
-    echo   4. Repozytorium pod tym adresem nie istnieje albo brak uprawnien.
-    echo.
-    echo Pelny log zapisany w: git-push-log.txt
-    echo ==================================================
-    echo.
-    set "RETRY_PULL="
-    set /p "RETRY_PULL=Czy sprobowac git pull --rebase --allow-unrelated-histories i wypchnac ponownie? [T/N]: "
-    if /i "!RETRY_PULL!"=="T" (
-        echo [INFO] Pobieram zmiany z GitHub...
-        git pull origin main --rebase --allow-unrelated-histories >> "%LOG_FILE%" 2>&1
-        echo [INFO] Ponawiam git push...
-        git push -u origin main >> "%LOG_FILE%" 2>&1
-        set "PUSH_CODE=!ERRORLEVEL!"
-        type "%LOG_FILE%"
-        if not "!PUSH_CODE!"=="0" (
-            echo [BLAD] Nadal sie nie udalo. Otworz git-push-log.txt i wklej tresc bledu.
-            pause
-            exit /b 1
-        )
-    ) else (
-        pause
-        exit /b 1
-    )
+echo.
+echo [INFO] Logowanie kodem nie przeszlo - probuje standardowe git push...
+echo        Jesli poprosi o Username wpisz: swiecowelove88-star
+echo        Jesli poprosi o Password wklej NOWY token z uprawnieniem repo + workflow
+echo.
+
+git push -u origin main
+if not errorlevel 1 goto :SUCCESS
+
+echo.
+echo [INFO] Jesli repo na GitHubie ma juz README/LICENSE, nacisnij T aby pobrac i polaczyc.
+set "RETRY_PULL="
+set /p "RETRY_PULL=Sprobowac git pull --rebase --allow-unrelated-histories i push? [T/N]: "
+if /i "!RETRY_PULL!"=="T" (
+    git pull origin main --rebase --allow-unrelated-histories
+    git push -u origin main
+    if not errorlevel 1 goto :SUCCESS
 )
 
+:FAILED
 echo.
-echo [SUKCES] Projekt zostal wypchniety na GitHub!
+echo ==================================================
+echo [BLAD] Nie udalo sie wypchnac projektu.
+echo Najczestsza przyczyna: brak uprawnienia repo + workflow w tokenie
+echo albo bledny wpis w Menedzerze poswiadczen Windows.
+echo ==================================================
+pause
+exit /b 1
+
+:SUCCESS
+echo.
+echo ==================================================
+echo [SUKCES] Projekt wyslany na GitHub!
 echo GitHub Actions buduje teraz XTB-Analizator.apk i XTB-Analizator-PC.zip.
-echo Sprawdz: %ACTIONS_URL%
-echo.
-
-set "OPEN_BROWSER="
-set /p "OPEN_BROWSER=Otworzyc zakladke Actions w przegladarce? [T/N]: "
-if /i "!OPEN_BROWSER!"=="T" start "" "%ACTIONS_URL%"
-
+echo Otworz w przegladarce: %ACTIONS_URL%
+echo ==================================================
 pause
