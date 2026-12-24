@@ -226,4 +226,23 @@ class MegaTradingEngineTest {
         assertEquals(1.6, pit.dividendsTaxDiffPln, 0.01)
         assertTrue(pit.fallbackFxUsed.isEmpty())
     }
+
+    @Test
+    fun chartPatternsAndFibonacciDetection() {
+        var base = 100.0
+        val candles = (0 until 50).map { i ->
+            val drift = if (i < 15) -1.2 else if (i < 30) 1.5 else -1.0
+            val o = base
+            val c = (o + drift).coerceAtLeast(30.0)
+            base = c
+            Candle("2026-0${(i / 28) + 1}-${((i % 28) + 1).toString().padStart(2, '0')}", o, maxOf(o, c) + 1.0, minOf(o, c) - 1.0, c)
+        } + Candle("2026-03-10", base, base + 1.1, base - 6.0, base + 1.0)
+
+        val pa = MegaTradingEngine.analyzeChartPatterns(candles)
+        assertNotNull(pa)
+        assertNotNull(pa!!.ema9)
+        assertNotNull(pa.ema21)
+        assertNotNull(pa.fib618)
+        assertTrue(pa.candlestickPatterns.any { it.name.contains("Młot") })
+    }
 }

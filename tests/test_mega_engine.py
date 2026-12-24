@@ -236,6 +236,41 @@ class TestMegaEngine(unittest.TestCase):
         self.assertAlmostEqual(pit["dividendsTaxDiffPln"], 1.6, places=2)
         self.assertEqual(pit["fallbackFxUsed"], [])
 
+    def test_server_compute_indicators_patterns_fib_and_adx(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "xtb_server",
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pc-app", "server.py"),
+        )
+        srv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(srv)
+
+        candles = []
+        base = 100.0
+        for i in range(60):
+            drift = -1.2 if i < 15 else (1.5 if i < 30 else (-1.2 if i < 42 else 1.4))
+            o = base
+            c = max(30.0, o + drift)
+            candles.append({
+                "date": f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}",
+                "open": o,
+                "high": max(o, c) + 1.0,
+                "low": min(o, c) - 1.0,
+                "close": c,
+                "volume": 1000 + i * 20,
+            })
+            base = c
+        # Append a clear Hammer bar (body/rng=1.0/7.1=0.141 > 0.11, lower wick 6.0 >= 2.1)
+        candles.append({"date": "2026-03-10", "open": base, "high": base + 1.1, "low": base - 6.0, "close": base + 1.0, "volume": 2500})
+        ind = srv.compute_indicators(candles)
+        self.assertIsNotNone(ind.get("ema9"))
+        self.assertIsNotNone(ind.get("ema21"))
+        self.assertIsNotNone(ind.get("adx14"))
+        self.assertEqual(len(ind["fibonacci"]["levels"]), 7)
+        self.assertTrue(any(p["code"] == "HM" for p in ind["candlestickPatterns"]))
+        self.assertIn("chartPatterns", ind)
+        self.assertIn("stochK", ind["series"])
+
 
 if __name__ == "__main__":
     unittest.main()

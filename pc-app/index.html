@@ -459,9 +459,21 @@
           <button class="chip" data-int="5y">5L</button>
           <button class="chip" data-int="max">MAX</button>
         </div>
-        <div style="display:flex;gap:10px;align-items:center;">
-          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSma" checked /> SMA 20/50</label>
-          <label style="font-size:12px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkBb" checked /> Bollinger</label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSma" checked /> SMA 20/50</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkEma" checked /> EMA 9/21</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkBb" checked /> Bollinger</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkFib" checked /> Fibonacci</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSr" checked /> Wsparcia/Opory</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkPat" checked /> Formacje</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkCandlePat" checked /> Świecowe</label>
+          <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkVol" checked /> Wolumen</label>
+          <select class="input" id="taZoom" style="padding:3px 6px;font-size:11px;width:96px;" title="Liczba widocznych świec">
+            <option value="0">Wszystkie</option>
+            <option value="60">Ostatnie 60</option>
+            <option value="120">Ostatnie 120</option>
+            <option value="240">Ostatnie 240</option>
+          </select>
         </div>
       </div>
       <div class="diag-bar" id="taSourceBanner" style="margin-bottom:8px;">Dane rzeczywiste: oczekiwanie na pobranie świec...</div>
@@ -469,7 +481,7 @@
 
       <div class="chart-wrap">
         <div id="chartStatus" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(6,6,8,.88);border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--text-sec);z-index:5;"></div>
-        <canvas class="ta-canvas" id="candleCanvas" height="300"></canvas>
+        <canvas class="ta-canvas" id="candleCanvas" height="360"></canvas>
         <div class="chart-tooltip" id="chartTooltip"></div>
       </div>
       <div class="chart-wrap" style="padding:8px 10px;">
@@ -480,8 +492,13 @@
         <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">MACD Histogram (12, 26, 9)</div>
         <canvas class="ta-canvas" id="macdCanvas" height="72"></canvas>
       </div>
+      <div class="chart-wrap" style="padding:8px 10px;">
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:3px;">Slow Stochastic (14, 3, 3) — %K (pomarańczowa) / %D (szara) · strefy 20 / 80</div>
+        <canvas class="ta-canvas" id="stochCanvas" height="76"></canvas>
+      </div>
 
       <div class="ta-kpis" id="taKpis"></div>
+      <div id="taPatternsBox" style="display:none;margin-top:10px;gap:8px;"></div>
       <div class="signal-list" id="taSignals"></div>
     </div>
   </section>
@@ -1269,6 +1286,7 @@ async function loadTaHistory() {
     return;
   }
   const src = $("taSourceSelect")?.value || "auto";
+  if ($("srcCompareOut")) { $("srcCompareOut").style.display = "none"; $("srcCompareOut").textContent = ""; }
   $("taSourceBanner").innerHTML = `<span>Ładowanie danych: <b>${esc(inst.xtb)}</b> (źródło: ${esc(src)}, zakres: ${esc(state.taInterval)})...</span>`;
   setChartStatus(`<span>Pobieram świece <b>${esc(inst.xtb)}</b> (źródło: ${esc(src)})...</span>`);
   $("taKpis").innerHTML = `<div class="kpi"><span>Ładowanie...</span><strong>Pobieram świece ${esc(inst.xtb)}</strong></div>`;
@@ -1293,7 +1311,8 @@ async function loadTaHistory() {
   } catch (err) {
     state.taData = null;
     $("taSourceBanner").innerHTML = `<span style="color:var(--red-bright);">Brak danych dla ${esc(inst.xtb)} ze źródła <b>${esc(src)}</b> — wybierz inne źródło lub Auto.</span>`;
-    ["candleCanvas","rsiCanvas","macdCanvas"].forEach(id => { const c = $(id); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); });
+    ["candleCanvas","rsiCanvas","macdCanvas","stochCanvas"].forEach(id => { const c = $(id); if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height); });
+    if ($("taPatternsBox")) { $("taPatternsBox").style.display = "none"; $("taPatternsBox").innerHTML = ""; }
     setChartStatus(`<b style="color:var(--red-bright);">Nie udało się pobrać wykresu</b><span>${esc(err.message)}</span><button class="btn btn-sm" onclick="loadTaHistory()">Spróbuj ponownie</button>`);
     $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd danych</span><strong class="down">${esc(err.message)}</strong></div>`;
   }
@@ -1304,14 +1323,52 @@ function renderTaPanel() {
   const ind = d.indicators;
   const cur = d.inst.cur;
   const scoreColor = ind.confluenceScore >= 60 ? "var(--green)" : ind.confluenceScore <= 40 ? "var(--red-bright)" : "var(--amber)";
+  const fibLevels = ind.fibonacci?.levels || [];
+  const fib618 = fibLevels.find(x => Math.abs(x.ratio - 0.618) < 0.01)?.price;
+  const fib382 = fibLevels.find(x => Math.abs(x.ratio - 0.382) < 0.01)?.price;
+  const adxLbl = ind.adx14 == null ? "—" : (ind.adx14 >= 25 ? `${ind.adx14} (silny trend)` : `${ind.adx14} (słaby / boczny)`);
   $("taKpis").innerHTML = `
     <div class="kpi"><span>Źródło świec</span><strong>${esc(d.source || "Online")} (${d.candles.length})</strong></div>
     <div class="kpi"><span>Confluence Score (szac.)</span><strong style="color:${scoreColor}">${ind.confluenceScore}/100 · ${esc(ind.trend)}</strong></div>
     <div class="kpi"><span>RSI (14)</span><strong style="color:${ind.rsi14 > 70 ? "var(--red-bright)" : ind.rsi14 < 30 ? "var(--green)" : "var(--text)"}">${ind.rsi14 ?? "—"}</strong></div>
     <div class="kpi"><span>MACD / Sygnał</span><strong>${ind.macd ?? "—"} / ${ind.macdSignal ?? "—"}</strong></div>
+    <div class="kpi"><span>EMA 9 / EMA 21</span><strong>${ind.ema9 != null ? fmtPrice(ind.ema9) : "—"} / ${ind.ema21 != null ? fmtPrice(ind.ema21) : "—"}</strong></div>
+    <div class="kpi"><span>Stochastic %K / %D</span><strong>${ind.stochK ?? "—"} / ${ind.stochD ?? "—"}</strong></div>
+    <div class="kpi"><span>ADX (14) / Siła trendu</span><strong>${esc(adxLbl)}</strong></div>
+    <div class="kpi"><span>BB szerokość / Squeeze</span><strong>${ind.bbWidthPct ?? "—"}%${ind.bbSqueeze ? " · SQUEEZE" : ""}</strong></div>
     <div class="kpi"><span>ATR (14) / Zmienność</span><strong>${ind.atr14} (${ind.atrPct}%)</strong></div>
-    <div class="kpi"><span>Wsparcie / Opór (20 sesji)</span><strong>${fmtPrice(ind.support20)} / ${fmtPrice(ind.resistance20)} ${esc(cur)}</strong></div>
+    <div class="kpi"><span>Wsparcie / Opór (20)</span><strong>${fmtPrice(ind.support20)} / ${fmtPrice(ind.resistance20)} ${esc(cur)}</strong></div>
+    <div class="kpi"><span>Fib 38.2% / 61.8%</span><strong>${fib382 != null ? fmtPrice(fib382) : "—"} / ${fib618 != null ? fmtPrice(fib618) : "—"}</strong></div>
     <div class="kpi"><span>Poziom ryzyka (ATR)</span><strong><span class="pill ${riskCls(ind.riskLevel)}">${esc(ind.riskLevel)}</span></strong></div>`;
+
+  const pBox = $("taPatternsBox");
+  if (pBox) {
+    const chPats = ind.chartPatterns || [];
+    const cdPats = (ind.candlestickPatterns || []).slice().reverse().slice(0, 8);
+    const biasPill = b => b === "bull" ? `<span class="pill pill-green">Bycza</span>` : b === "bear" ? `<span class="pill pill-neg">Niedźwiedzia</span>` : `<span class="pill pill-muted">Neutralna</span>`;
+    const srRows = (ind.srLevels || []).map(s => `<span class="pill ${s.type === "resistance" ? "pill-neg" : "pill-green"}">${s.type === "resistance" ? "Opór" : "Wsparcie"} ${fmtPrice(s.price)} (${s.touches}×)</span>`).join(" ");
+    pBox.style.display = "grid";
+    pBox.innerHTML = `
+      <div class="panel-card" style="padding:12px 14px;background:var(--bg);">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Wykryte formacje cenowe (Chart Patterns: M, W, RGR, Trójkąt, Klin, Flaga)</div>
+        ${chPats.length
+          ? chPats.map(p => `<div class="signal-item" style="margin-bottom:5px;border-left:3px solid ${p.bias === "bull" ? "var(--green)" : p.bias === "bear" ? "var(--red-bright)" : "var(--amber)"};">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>${esc(p.name)}</b>${biasPill(p.bias)}<span class="pill pill-muted">${esc(p.type)} · szac. ${p.confidence}%</span></div>
+              <div style="font-size:11.5px;color:var(--text-sec);margin-top:2px;">${esc(p.desc)}</div>
+            </div>`).join("")
+          : `<div style="font-size:11.5px;color:var(--text-muted);">Brak wyraźnej formacji cenowej na bieżącym oknie świec. Spróbuj zakresu 3M, 6M albo 1R.</div>`}
+      </div>
+      <div class="panel-card" style="padding:12px 14px;background:var(--bg);">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Ostatnie formacje świecowe (Doji, Młot, Spadająca gwiazda, Objęcia, Gwiazdy)</div>
+        ${cdPats.length
+          ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;">${cdPats.map(p => `<div class="signal-item" style="padding:7px 9px;">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="pill pill-red-soft">${esc(p.code)}</span><b>${esc(p.name)}</b>${biasPill(p.bias)}<span style="margin-left:auto;font-size:10px;color:var(--text-muted);">${esc(p.date)}</span></div>
+              <div style="font-size:11px;color:var(--text-sec);margin-top:2px;">${esc(p.desc)}</div>
+            </div>`).join("")}</div>`
+          : `<div style="font-size:11.5px;color:var(--text-muted);">Brak charakterystycznych świec w ostatnich 90 słupkach.</div>`}
+      </div>
+      ${srRows ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:11px;color:var(--text-muted);">Klastrowane poziomy S/R:</span>${srRows}</div>` : ""}`;
+  }
   $("taSignals").innerHTML = (ind.signals || []).map(s => `<div class="signal-item">• ${esc(s)}</div>`).join("") || `<div class="signal-item">Za mało danych do sygnałów.</div>`;
 }
 
@@ -1328,45 +1385,128 @@ function prepCanvas(canvas, cssHeight) {
   return { ctx, w, h: cssHeight };
 }
 
-function drawTaCharts() {
+function drawTaCharts(crossIdx = null, crossY = null) {
   const d = state.taData; if (!d || !d.candles?.length) return;
-  const candles = d.candles, ser = d.indicators.series || {};
-  const showSma = $("chkSma").checked, showBb = $("chkBb").checked;
+  const allCandles = d.candles, fullSer = d.indicators.series || {};
+  const zoomN = Number($("taZoom")?.value || 0);
+  const startOff = (zoomN > 0 && allCandles.length > zoomN) ? allCandles.length - zoomN : 0;
+  const candles = allCandles.slice(startOff);
+  const sliceArr = arr => Array.isArray(arr) ? arr.slice(startOff) : [];
+  const ser = {
+    sma20: sliceArr(fullSer.sma20),
+    sma50: sliceArr(fullSer.sma50),
+    ema9: sliceArr(fullSer.ema9),
+    ema21: sliceArr(fullSer.ema21),
+    bbUpper: sliceArr(fullSer.bbUpper),
+    bbLower: sliceArr(fullSer.bbLower),
+    rsi14: sliceArr(fullSer.rsi14),
+    macdHist: sliceArr(fullSer.macdHist),
+    stochK: sliceArr(fullSer.stochK),
+    stochD: sliceArr(fullSer.stochD)
+  };
+  const showSma = $("chkSma").checked, showEma = $("chkEma")?.checked, showBb = $("chkBb").checked;
+  const showFib = $("chkFib")?.checked, showSr = $("chkSr")?.checked, showPat = $("chkPat")?.checked;
+  const showCandlePat = $("chkCandlePat")?.checked, showVol = $("chkVol")?.checked;
 
-  // 1) świece
+  // 1) świece + wolumen + Fibonacci + S/R + formacje + krzyż
   const c1 = $("candleCanvas");
-  const { ctx, w, h } = prepCanvas(c1, 300);
+  const { ctx, w, h } = prepCanvas(c1, 360);
   ctx.clearRect(0, 0, w, h);
-  const padL = 10, padR = 64, padT = 16, padB = 22;
+  const padL = 10, padR = 72, padT = 18, padB = 26;
   const pw = w - padL - padR, ph = h - padT - padB;
+  const hasVol = showVol && candles.some(c => (c.volume || 0) > 0);
+  const pricePh = hasVol ? ph * 0.8 : ph;
+  const volTop = padT + pricePh + 6, volH = hasVol ? ph * 0.18 : 0;
+
+  const nonNegPrices = candles.every(c => c.low >= 0);
   let minP = Infinity, maxP = -Infinity;
   candles.forEach((c, idx) => {
     minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high);
-    if (showBb && ser.bbLower?.[idx] != null) minP = Math.min(minP, ser.bbLower[idx]);
+    if (showBb && ser.bbLower?.[idx] != null) minP = Math.min(minP, nonNegPrices ? Math.max(0, ser.bbLower[idx]) : ser.bbLower[idx]);
     if (showBb && ser.bbUpper?.[idx] != null) maxP = Math.max(maxP, ser.bbUpper[idx]);
   });
   const span = (maxP - minP) || 1;
-  minP -= span * 0.05; maxP += span * 0.05;
-  const yOf = p => padT + ph * (1 - (p - minP) / (maxP - minP));
+  minP = nonNegPrices ? Math.max(0, minP - span * 0.05) : minP - span * 0.05;
+  maxP += span * 0.06;
+  const yOf = p => padT + pricePh * (1 - (p - minP) / (maxP - minP));
+  const pOf = y => minP + (maxP - minP) * (1 - (y - padT) / pricePh);
   const step = pw / candles.length;
   const xOf = idx => padL + idx * step + step / 2;
 
-  // siatka + oś cen
-  ctx.strokeStyle = "#1d1d28"; ctx.lineWidth = 1; ctx.fillStyle = "#70707f"; ctx.font = "10px Segoe UI";
-  for (let i = 0; i <= 4; i++) {
-    const p = minP + (maxP - minP) * (i / 4), y = yOf(p);
+  // siatka + oś cen Y
+  ctx.strokeStyle = "#1d1d28"; ctx.lineWidth = 1; ctx.fillStyle = "#7f7f90"; ctx.font = "10px monospace";
+  for (let i = 0; i <= 5; i++) {
+    const p = minP + (maxP - minP) * (i / 5), y = yOf(p);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
     ctx.fillText(fmtPrice(p), w - padR + 6, y + 3);
   }
+  // oś dat X
+  const xTicks = Math.min(6, candles.length);
+  for (let t = 0; t < xTicks; t++) {
+    const idx = Math.round((t / Math.max(1, xTicks - 1)) * (candles.length - 1));
+    ctx.fillStyle = "#70707f";
+    ctx.fillText(String(candles[idx].date || "").slice(0, 10), Math.max(padL, Math.min(w - padR - 62, xOf(idx) - 26)), h - 7);
+  }
 
-  // Bollinger
-  const drawLine = (arr, color, lw = 1.4) => {
+  // Fibonacci retracement
+  if (showFib && d.indicators.fibonacci?.levels?.length) {
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.font = "9.5px monospace";
+    d.indicators.fibonacci.levels.forEach(lv => {
+      if (lv.price < minP || lv.price > maxP) return;
+      const y = yOf(lv.price);
+      const isKey = Math.abs(lv.ratio - 0.618) < 0.01 || Math.abs(lv.ratio - 0.382) < 0.01 || Math.abs(lv.ratio - 0.5) < 0.01;
+      ctx.strokeStyle = isKey ? "rgba(245,158,11,0.55)" : "rgba(148,163,184,0.28)";
+      ctx.lineWidth = isKey ? 1.1 : 0.8;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = isKey ? "#fbbf24" : "#94a3b8";
+      ctx.fillText(`Fib ${lv.label} (${fmtPrice(lv.price)})`, padL + 4, y - 2);
+    });
+    ctx.restore();
+  }
+
+  // Klastrowane wsparcia i opory
+  if (showSr && d.indicators.srLevels?.length) {
+    ctx.save();
+    ctx.setLineDash([2, 3]);
+    d.indicators.srLevels.forEach(sr => {
+      if (sr.price < minP || sr.price > maxP) return;
+      const y = yOf(sr.price);
+      ctx.strokeStyle = sr.type === "resistance" ? "rgba(239,35,60,0.48)" : "rgba(34,197,94,0.48)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Bollinger + wypełnienie
+  const drawLine = (arr, color, lw = 1.4, dash = null) => {
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
     let started = false;
-    arr.forEach((v, idx) => { if (v == null) return; const x = xOf(idx), y = yOf(v); if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); });
+    arr.forEach((v, idx) => {
+      if (v == null) return;
+      const val = nonNegPrices ? Math.max(0, v) : v;
+      const x = xOf(idx), y = yOf(val);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    });
     ctx.stroke();
+    ctx.restore();
   };
-  if (showBb && ser.bbUpper) { drawLine(ser.bbUpper, "rgba(166,166,178,0.4)", 1); drawLine(ser.bbLower, "rgba(166,166,178,0.4)", 1); }
+  if (showBb && ser.bbUpper) { drawLine(ser.bbUpper, "rgba(166,166,178,0.42)", 1); drawLine(ser.bbLower, "rgba(166,166,178,0.42)", 1); }
+
+  // Wolumen
+  if (hasVol) {
+    const maxV = Math.max(1, ...candles.map(c => c.volume || 0));
+    const bw = Math.max(1.5, step * 0.62);
+    candles.forEach((c, idx) => {
+      const vh = ((c.volume || 0) / maxV) * volH;
+      ctx.fillStyle = c.close >= c.open ? "rgba(34,197,94,0.35)" : "rgba(225,29,46,0.35)";
+      ctx.fillRect(xOf(idx) - bw / 2, volTop + volH - vh, bw, vh);
+    });
+  }
 
   // świece OHLC
   const bodyW = Math.max(2, step * 0.62);
@@ -1379,16 +1519,86 @@ function drawTaCharts() {
   });
 
   if (showSma && ser.sma20) { drawLine(ser.sma20, "#f59e0b", 1.5); drawLine(ser.sma50, "#38bdf8", 1.5); }
+  if (showEma && ser.ema9) { drawLine(ser.ema9, "#a78bfa", 1.3); drawLine(ser.ema21, "#ec4899", 1.3); }
 
-  // hover tooltip
+  // Nakładka formacji cenowych (M, W, RGR, Trójkąt, Klin, Flaga)
+  if (showPat && d.indicators.chartPatterns?.length) {
+    d.indicators.chartPatterns.forEach(pat => {
+      const pts = (pat.points || []).map(p => ({ idx: p.index - startOff, price: p.price })).filter(p => p.idx >= 0 && p.idx < candles.length);
+      if (pts.length < 2) return;
+      ctx.save();
+      const col = pat.bias === "bull" ? "#22c55e" : pat.bias === "bear" ? "#ff384a" : "#fbbf24";
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      pts.forEach((p, k) => { const x = xOf(p.idx), y = yOf(p.price); if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+      pts.forEach(p => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xOf(p.idx), yOf(p.price), 3.5, 0, Math.PI * 2); ctx.fill(); });
+      const lp = pts[pts.length - 1];
+      ctx.fillStyle = col; ctx.font = "bold 10px Segoe UI";
+      ctx.fillText(pat.name, Math.max(padL, Math.min(w - padR - 120, xOf(lp.idx) - 40)), Math.max(padT + 10, yOf(lp.price) - 8));
+      ctx.restore();
+    });
+  }
+
+  // Znaczniki formacji świecowych na wykresie
+  if (showCandlePat && d.indicators.candlestickPatterns?.length) {
+    ctx.font = "bold 8.5px monospace";
+    d.indicators.candlestickPatterns.forEach(cp => {
+      const idx = cp.index - startOff;
+      if (idx < 0 || idx >= candles.length) return;
+      const c = candles[idx], x = xOf(idx);
+      const isBull = cp.bias === "bull", isBear = cp.bias === "bear";
+      ctx.fillStyle = isBull ? "#22c55e" : isBear ? "#ff384a" : "#94a3b8";
+      const y = isBull ? Math.min(padT + pricePh - 4, yOf(c.low) + 12) : Math.max(padT + 10, yOf(c.high) - 5);
+      ctx.fillText(cp.code, x - 7, y);
+    });
+  }
+
+  // Linia bieżącej ceny po prawej
+  const lastPx = candles[candles.length - 1].close;
+  const yLast = yOf(lastPx);
+  ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.beginPath(); ctx.moveTo(padL, yLast); ctx.lineTo(w - padR, yLast); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#d91c2b"; ctx.fillRect(w - padR + 2, yLast - 8, padR - 4, 16);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 9.5px monospace"; ctx.fillText(fmtPrice(lastPx), w - padR + 6, yLast + 3);
+
+  // Interaktywny krzyż (crosshair)
+  if (crossIdx != null && crossIdx >= 0 && crossIdx < candles.length) {
+    const cx = xOf(crossIdx);
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+    if (crossY != null && crossY >= padT && crossY <= padT + pricePh) {
+      ctx.beginPath(); ctx.moveTo(padL, crossY); ctx.lineTo(w - padR, crossY); ctx.stroke();
+      const cp = pOf(crossY);
+      ctx.fillStyle = "#334155"; ctx.fillRect(w - padR + 2, crossY - 8, padR - 4, 16);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "9.5px monospace"; ctx.fillText(fmtPrice(cp), w - padR + 6, crossY + 3);
+    }
+    ctx.restore();
+  }
+
+  // legenda kolorów
+  ctx.font = "10px Segoe UI";
+  ctx.fillStyle = "#94a3b8";
+  const leg = [];
+  if (showSma) leg.push("SMA20(żółta) SMA50(błękit)");
+  if (showEma) leg.push("EMA9(fiolet) EMA21(róż)");
+  if (showBb) leg.push("BB(szara)");
+  if (showFib) leg.push("Fib(złota)");
+  ctx.fillText(leg.join(" · "), padL, 12);
+
+  // hover crosshair + tooltip
   c1.onmousemove = e => {
     const rect = c1.getBoundingClientRect();
+    const my = e.clientY - rect.top;
     const idx = Math.max(0, Math.min(candles.length - 1, Math.floor((e.clientX - rect.left - padL) / step)));
     const c = candles[idx], tt = $("chartTooltip");
+    const rVal = ser.rsi14?.[idx] != null ? ` · RSI: ${ser.rsi14[idx]}` : "";
+    const vVal = c.volume ? ` · Wol: ${Number(c.volume).toLocaleString("pl-PL")}` : "";
     tt.style.display = "block";
-    tt.innerHTML = `<b style="color:var(--text)">${c.date}</b> · O: ${fmtPrice(c.open)} · H: ${fmtPrice(c.high)} · L: ${fmtPrice(c.low)} · <b style="color:${c.close >= c.open ? "#22c55e" : "#ff384a"}">C: ${fmtPrice(c.close)}</b>`;
+    tt.innerHTML = `<b style="color:var(--text)">${c.date}</b> · O: ${fmtPrice(c.open)} · H: ${fmtPrice(c.high)} · L: ${fmtPrice(c.low)} · <b style="color:${c.close >= c.open ? "#22c55e" : "#ff384a"}">C: ${fmtPrice(c.close)}</b>${vVal}${rVal}`;
+    drawTaCharts(idx, my);
   };
-  c1.onmouseleave = () => { $("chartTooltip").style.display = "none"; };
+  c1.onmouseleave = () => { $("chartTooltip").style.display = "none"; drawTaCharts(); };
 
   // 2) RSI
   const r2 = prepCanvas($("rsiCanvas"), 82);
@@ -1415,6 +1625,23 @@ function drawTaCharts() {
     mc.fillStyle = v >= 0 ? "rgba(34,197,94,.8)" : "rgba(225,29,46,.85)";
     mc.fillRect(x, v >= 0 ? midY - barH : midY, Math.max(2, step * 0.6), Math.abs(barH));
   });
+
+  // 4) Slow Stochastic (14, 3, 3)
+  const stC = $("stochCanvas");
+  if (stC) {
+    const s4 = prepCanvas(stC, 76);
+    const sc = s4.ctx; sc.clearRect(0, 0, s4.w, s4.h);
+    const yS = v => 6 + (s4.h - 12) * (1 - v / 100);
+    sc.strokeStyle = "rgba(225,29,46,.32)"; sc.beginPath(); sc.moveTo(padL, yS(80)); sc.lineTo(s4.w - padR, yS(80)); sc.stroke();
+    sc.strokeStyle = "rgba(34,197,94,.32)"; sc.beginPath(); sc.moveTo(padL, yS(20)); sc.lineTo(s4.w - padR, yS(20)); sc.stroke();
+    const plotOsc = (arr, col, lw) => {
+      sc.strokeStyle = col; sc.lineWidth = lw; sc.beginPath(); let st = false;
+      (arr || []).forEach((v, idx) => { if (v == null) return; const x = padL + idx * ((s4.w - padL - padR) / candles.length) + step / 2; if (!st) { sc.moveTo(x, yS(v)); st = true; } else sc.lineTo(x, yS(v)); });
+      sc.stroke();
+    };
+    plotOsc(ser.stochK, "#f59e0b", 1.5);
+    plotOsc(ser.stochD, "#94a3b8", 1.2);
+  }
 }
 
 // === KALKULATOR POZYCJI ===
@@ -1892,7 +2119,7 @@ $("taIntervalChips").querySelectorAll("[data-int]").forEach(b => b.onclick = () 
   $("taIntervalChips").querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.taInterval = b.dataset.int; loadTaHistory();
 });
-$("chkSma").onchange = drawTaCharts; $("chkBb").onchange = drawTaCharts;
+["chkSma","chkEma","chkBb","chkFib","chkSr","chkPat","chkCandlePat","chkVol","taZoom"].forEach(id => { if ($(id)) $(id).onchange = () => drawTaCharts(); });
 $("btnTaToCalc").onclick = () => {
   const d = state.taData; if (d?.indicators) {
     $("cEntry").value = d.indicators.lastClose;
@@ -1908,8 +2135,11 @@ $("btnTaAi").onclick = async () => {
   const ind = d.indicators;
   try {
     toast(`Analizuję wykres ${d.inst.xtb}...`);
-    const reply = await callAi(cfg, "Jesteś analitykiem technicznym. Krótko (3-4 zdania po polsku) oceń sytuację wykresu, wsparcia/opory i główne ryzyko. Nie gwarantuj zysku.",
-      `${d.inst.xtb} (${state.taInterval}): close=${ind.lastClose}, RSI14=${ind.rsi14}, MACD=${ind.macd}/${ind.macdSignal}, SMA20=${ind.sma20}, SMA50=${ind.sma50}, ATR=${ind.atrPct}%, S/R=${ind.support20}/${ind.resistance20}, Confluence=${ind.confluenceScore}/100`);
+    const pats = (ind.chartPatterns || []).map(p => p.name).join(", ") || "brak";
+    const cpats = (ind.candlestickPatterns || []).slice(-3).map(p => `${p.name} (${p.date})`).join(", ") || "brak";
+    const fibs = (ind.fibonacci?.levels || []).filter(x => [0.382,0.5,0.618].some(k => Math.abs(x.ratio-k)<0.01)).map(x => `${x.label}=${x.price}`).join(", ");
+    const reply = await callAi(cfg, "Jesteś analitykiem technicznym. Krótko (4-5 zdań po polsku) oceń strukturę wykresu, wykryte formacje cenowe i świecowe, poziomy Fibonacciego, wsparcia/opory, ADX i główne ryzyko. Nie gwarantuj zysku.",
+      `${d.inst.xtb} (${state.taInterval}): close=${ind.lastClose}, RSI14=${ind.rsi14}, MACD=${ind.macd}/${ind.macdSignal}, EMA9/21=${ind.ema9}/${ind.ema21}, SMA20=${ind.sma20}, SMA50=${ind.sma50}, Stoch=${ind.stochK}/${ind.stochD}, ADX14=${ind.adx14}, BB_squeeze=${ind.bbSqueeze}, ATR=${ind.atrPct}%, S/R=${ind.support20}/${ind.resistance20}, Fib=[${fibs}], Formacje=[${pats}], Świecowe=[${cpats}], Confluence=${ind.confluenceScore}/100`);
     $("taSignals").innerHTML = `<div class="signal-item" style="border-color:var(--red);"><b>Ocena AI (${esc(cfg.name)}):</b> ${esc(reply)}</div>` + $("taSignals").innerHTML;
   } catch (err) { toast("Błąd AI: " + sanitize(err.message)); }
 };
@@ -2808,6 +3038,16 @@ const GUIDE_ITEMS = [
     cat: "Wskaźniki",
     title: "Slow Stochastic (%K / %D) i Confluence Score",
     body: "Oscylator stochastyczny porównuje cenę zamknięcia z zakresem minimów i maksimów (po wygładzeniu). Pomaga wychwytywać przegrzanie (>80) i wyprzedanie (<20) w ruchu bocznym. Confluence Score (0–100) to syntetyczna suma zgodności sygnałów z trendu, RSI, MACD i Bollingera — powyżej 60 oznacza przewagę sygnałów wzrostowych, poniżej 40 przewagę spadkowych. Jest to wyłącznie ocena statystyczna."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "Formacje cenowe (M, W, RGR, Trójkąt, Klin, Flaga) i świecowe",
+    body: "Formacje odwrócenia (Podwójny szczyt M, Podwójne dno W, Głowa z ramionami RGR / oRGR) ostrzegają przed możliwą zmianą trendu. Formacje kontynuacji (Trójkąt zwyżkujący/zniżkujący/symetryczny, Flaga byka/niedźwiedzia) i Kliny pokazują ściskanie zmienności przed kolejnym ruchem. Formacje świecowe (Doji, Młot, Spadająca gwiazda, Objęcie hossy/bessy, Gwiazda poranna/wieczorna) analizują pojedyncze 1–3 świece i są oznaczane kodem bezpośrednio na wykresie."
+  },
+  {
+    cat: "Wskaźniki",
+    title: "Fibonacci (38.2% / 50% / 61.8%), EMA 9/21, ADX i Bollinger Squeeze",
+    body: "Poziomy Fibonacciego wyznaczają strefy korekty między ostatnim dużym dołkiem i szczytem (najczęściej obserwowane: 38.2%, 50%, 61.8%). EMA 9/21 reagują szybciej od SMA 20/50. ADX (14) mierzy siłę trendu niezależnie od kierunku: poniżej 20 to rynek boczny, powyżej 25 wyraźny trend. Bollinger Squeeze (wąski korytarz wstęg) sygnalizuje spadek zmienności, po którym często następuje mocniejsze wybicie."
   },
   {
     cat: "Wskaźniki",

@@ -492,16 +492,264 @@ def compute_indicators(candles: list[dict]) -> dict:
         trs.append(tr)
     atr14 = round(sum(trs[-14:]) / min(14, len(trs)), 4) if trs else 0.0
 
-    # Support / Resistance (ostatnie 20 sesji)
+    # EMA 9 / 21
+    ema9 = ema_series(closes, 9)
+    ema21 = ema_series(closes, 21)
+
+    # Slow Stochastic (14, 3, 3)
+    raw_k: list[float | None] = [None] * n
+    for i in range(13, n):
+        lo14 = min(lows[i - 13:i + 1])
+        hi14 = max(highs[i - 13:i + 1])
+        raw_k[i] = round(((closes[i] - lo14) / (hi14 - lo14)) * 100.0, 2) if hi14 > lo14 else 50.0
+    stoch_k: list[float | None] = [None] * n
+    for i in range(15, n):
+        win = [raw_k[j] for j in range(i - 2, i + 1) if raw_k[j] is not None]
+        if len(win) == 3:
+            stoch_k[i] = round(sum(win) / 3.0, 2)
+    stoch_d: list[float | None] = [None] * n
+    for i in range(17, n):
+        win = [stoch_k[j] for j in range(i - 2, i + 1) if stoch_k[j] is not None]
+        if len(win) == 3:
+            stoch_d[i] = round(sum(win) / 3.0, 2)
+
+    # ADX-14 (siła trendu) + DI+/DI-
+    adx14 = None
+    plus_di = None
+    minus_di = None
+    if n >= 29:
+        pdm, mdm = [], []
+        for i in range(1, n):
+            up = highs[i] - highs[i - 1]
+            dn = lows[i - 1] - lows[i]
+            pdm.append(up if (up > dn and up > 0) else 0.0)
+            mdm.append(dn if (dn > up and dn > 0) else 0.0)
+        atr_s = sum(trs[:14])
+        p_s = sum(pdm[:14])
+        m_s = sum(mdm[:14])
+        dx_vals = []
+        for i in range(14, len(trs)):
+            atr_s = atr_s - atr_s / 14.0 + trs[i]
+            p_s = p_s - p_s / 14.0 + pdm[i]
+            m_s = m_s - m_s / 14.0 + mdm[i]
+            pdi = (100.0 * p_s / atr_s) if atr_s > 0 else 0.0
+            mdi = (100.0 * m_s / atr_s) if atr_s > 0 else 0.0
+            dx = (100.0 * abs(pdi - mdi) / (pdi + mdi)) if (pdi + mdi) > 0 else 0.0
+            dx_vals.append((dx, pdi, mdi))
+        if dx_vals:
+            adx_v = sum(x[0] for x in dx_vals[:14]) / min(14, len(dx_vals))
+            for dx, _, _ in dx_vals[14:]:
+                adx_v = (adx_v * 13.0 + dx) / 14.0
+            adx14 = round(adx_v, 1)
+            plus_di = round(dx_vals[-1][1], 1)
+            minus_di = round(dx_vals[-1][2], 1)
+
+    # BB Width % & Squeeze (niska zmienność = potencjalne wybicie)
+    bb_widths: list[float] = []
+    for i in range(n):
+        if bb_upper[i] is not None and bb_lower[i] is not None and sma20[i]:
+            bb_widths.append((bb_upper[i] - bb_lower[i]) / sma20[i] * 100.0)
+    bb_width_pct = round(bb_widths[-1], 2) if bb_widths else None
+    bb_squeeze = False
+    if len(bb_widths) >= 25 and bb_width_pct is not None:
+        recent_w = sorted(bb_widths[-40:])
+        bb_squeeze = bb_width_pct <= recent_w[max(0, int(len(recent_w) * 0.2))]
+
+    # Fibonacci Retracement (na ostatnim dużym swingu max 120 świec)
+    fib_win_start = max(0, n - 120)
+    hi_idx = max(range(fib_win_start, n), key=lambda i: highs[i])
+    lo_idx = min(range(fib_win_start, n), key=lambda i: lows[i])
+    swing_hi = highs[hi_idx]
+    swing_lo = lows[lo_idx]
+    swing_span = swing_hi - swing_lo
+    fib_dir = "up" if lo_idx < hi_idx else "down"
+    fib_levels = []
+    if swing_span > 0:
+        for r in (0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0):
+            px = (swing_hi - swing_span * r) if fib_dir == "up" else (swing_lo + swing_span * r)
+            fib_levels.append({"ratio": r, "label": f"{r * 100:.1f}%".replace(".0%", "%"), "price": round(px, 4)})
+    fibonacci = {
+        "direction": fib_dir,
+        "high": round(swing_hi, 4),
+        "low": round(swing_lo, 4),
+        "highIndex": hi_idx,
+        "lowIndex": lo_idx,
+        "levels": fib_levels,
+    }
+
+    # Support / Resistance (ostatnie 20 sesji + klastrowane swingi)
     recent_h = highs[-20:]
     recent_l = lows[-20:]
     resistance = round(max(recent_h), 4)
     support = round(min(recent_l), 4)
 
+    # Swing pivots (promień 3) — wspólne dla S/R i formacji cenowych
+    piv_hi: list[tuple[int, float]] = []
+    piv_lo: list[tuple[int, float]] = []
+    rad = 3 if n >= 25 else 2
+    for i in range(rad, n - rad):
+        if all(highs[i] >= highs[j] for j in range(i - rad, i + rad + 1)):
+            piv_hi.append((i, highs[i]))
+        if all(lows[i] <= lows[j] for j in range(i - rad, i + rad + 1)):
+            piv_lo.append((i, lows[i]))
+
+    # Klastrowanie S/R (tolerancja 1.6%)
+    raw_sr = [(p, "resistance") for _, p in piv_hi] + [(p, "support") for _, p in piv_lo]
+    sr_clusters: list[dict] = []
+    for px, typ in sorted(raw_sr, key=lambda x: x[0]):
+        placed = False
+        for cl in sr_clusters:
+            if abs(px - cl["price"]) / max(cl["price"], 1e-9) <= 0.016:
+                cl["sum"] += px
+                cl["touches"] += 1
+                cl["price"] = cl["sum"] / cl["touches"]
+                placed = True
+                break
+        if not placed:
+            sr_clusters.append({"price": px, "sum": px, "touches": 1, "type": typ})
     last_c = closes[-1]
+    sr_levels = [
+        {"price": round(c["price"], 4), "touches": c["touches"], "type": "resistance" if c["price"] >= last_c else "support"}
+        for c in sorted(sr_clusters, key=lambda x: (-x["touches"], abs(x["price"] - last_c)))[:5]
+    ]
+
+    # Formacje świecowe (Candlestick Patterns)
+    candle_patterns: list[dict] = []
+    for i in range(max(0, n - 90), n):
+        o, h, l, c_px = candles[i]["open"], candles[i]["high"], candles[i]["low"], candles[i]["close"]
+        rng = h - l
+        if rng <= 1e-9:
+            continue
+        body = abs(c_px - o)
+        upper_wick = h - max(o, c_px)
+        lower_wick = min(o, c_px) - l
+        dt_s = candles[i]["date"]
+        if body / rng <= 0.11:
+            candle_patterns.append({"index": i, "date": dt_s, "code": "DJ", "name": "Doji", "bias": "neutral", "desc": "Niezdecydowanie — równowaga kupujących i sprzedających."})
+        elif lower_wick >= body * 2.1 and upper_wick <= max(body * 0.45, rng * 0.12) and body > 0:
+            candle_patterns.append({"index": i, "date": dt_s, "code": "HM", "name": "Młot (Hammer)", "bias": "bull", "desc": "Długi dolny cień — popyt odrzucił niższe ceny (możliwe odbicie)."})
+        elif upper_wick >= body * 2.1 and lower_wick <= max(body * 0.45, rng * 0.12) and body > 0:
+            candle_patterns.append({"index": i, "date": dt_s, "code": "SS", "name": "Spadająca gwiazda", "bias": "bear", "desc": "Długi górny cień — podaż zepchnęła cenę z maksimum (ostrzeżenie przed korektą)."})
+        if i >= 1:
+            po, pc = candles[i - 1]["open"], candles[i - 1]["close"]
+            pbody = abs(pc - po)
+            if pc < po and c_px > o and o <= pc and c_px >= po and body > pbody * 1.05:
+                candle_patterns.append({"index": i, "date": dt_s, "code": "OB+", "name": "Objęcie hossy", "bias": "bull", "desc": "Duża zielona świeca całkowicie obejmuje poprzednią czerwoną (sygnał odwrócenia w górę)."})
+            elif pc > po and c_px < o and o >= pc and c_px <= po and body > pbody * 1.05:
+                candle_patterns.append({"index": i, "date": dt_s, "code": "OB-", "name": "Objęcie bessy", "bias": "bear", "desc": "Duża czerwona świeca całkowicie obejmuje poprzednią zieloną (sygnał odwrócenia w dół)."})
+        if i >= 2:
+            o2, c2 = candles[i - 2]["open"], candles[i - 2]["close"]
+            o1, h1, l1, c1 = candles[i - 1]["open"], candles[i - 1]["high"], candles[i - 1]["low"], candles[i - 1]["close"]
+            rng1 = h1 - l1
+            if rng1 > 0 and (abs(c1 - o1) / rng1) < 0.35:
+                if (c2 < o2) and (c_px > o) and c_px > (o2 + c2) / 2.0:
+                    candle_patterns.append({"index": i, "date": dt_s, "code": "GP", "name": "Gwiazda poranna", "bias": "bull", "desc": "Trzyświecowa formacja dna: spadek, mała świeca, mocny wzrost."})
+                elif (c2 > o2) and (c_px < o) and c_px < (o2 + c2) / 2.0:
+                    candle_patterns.append({"index": i, "date": dt_s, "code": "GW", "name": "Gwiazda wieczorna", "bias": "bear", "desc": "Trzyświecowa formacja szczytu: wzrost, mała świeca, mocny spadek."})
+
+    # Formacje cenowe (Chart Patterns: M, W, RGR, oRGR, Trójkąt, Klin, Flaga)
+    chart_patterns: list[dict] = []
+    # Podwójny szczyt (M)
+    if len(piv_hi) >= 2:
+        (i1, p1), (i2, p2) = piv_hi[-2], piv_hi[-1]
+        if i2 - i1 >= 5 and abs(p1 - p2) / max(p1, p2) <= 0.032:
+            mid_lo = min(range(i1, i2 + 1), key=lambda k: lows[k])
+            if (min(p1, p2) - lows[mid_lo]) / max(p1, p2) >= 0.03:
+                chart_patterns.append({
+                    "name": "Podwójny szczyt (M)", "type": "Odwrócenie", "bias": "bear",
+                    "confidence": 68 if last_c < lows[mid_lo] * 1.015 else 54,
+                    "desc": f"Dwa zbliżone szczyty ({round(p1, 2)} i {round(p2, 2)}), linia szyi ok. {round(lows[mid_lo], 2)}. Przebicie szyi w dół wzmacnia scenariusz spadkowy.",
+                    "points": [{"index": i1, "price": round(p1, 4)}, {"index": mid_lo, "price": round(lows[mid_lo], 4)}, {"index": i2, "price": round(p2, 4)}],
+                })
+    # Podwójne dno (W)
+    if len(piv_lo) >= 2:
+        (i1, p1), (i2, p2) = piv_lo[-2], piv_lo[-1]
+        if i2 - i1 >= 5 and abs(p1 - p2) / max(p1, p2) <= 0.032:
+            mid_hi = max(range(i1, i2 + 1), key=lambda k: highs[k])
+            if (highs[mid_hi] - max(p1, p2)) / max(highs[mid_hi], 1e-9) >= 0.03:
+                chart_patterns.append({
+                    "name": "Podwójne dno (W)", "type": "Odwrócenie", "bias": "bull",
+                    "confidence": 68 if last_c > highs[mid_hi] * 0.985 else 54,
+                    "desc": f"Dwa zbliżone dołki ({round(p1, 2)} i {round(p2, 2)}), linia szyi ok. {round(highs[mid_hi], 2)}. Wybicie powyżej szyi potwierdza odwrócenie w górę.",
+                    "points": [{"index": i1, "price": round(p1, 4)}, {"index": mid_hi, "price": round(highs[mid_hi], 4)}, {"index": i2, "price": round(p2, 4)}],
+                })
+    # Głowa z ramionami (RGR)
+    if len(piv_hi) >= 3:
+        (i1, l_sh), (i2, head), (i3, r_sh) = piv_hi[-3], piv_hi[-2], piv_hi[-1]
+        if head > l_sh * 1.025 and head > r_sh * 1.025 and abs(l_sh - r_sh) / max(l_sh, r_sh) <= 0.05:
+            chart_patterns.append({
+                "name": "Głowa z ramionami (RGR)", "type": "Odwrócenie", "bias": "bear", "confidence": 62,
+                "desc": f"Lewe ramię {round(l_sh, 2)}, głowa {round(head, 2)}, prawe ramię {round(r_sh, 2)}. Klasyczna struktura słabnącego trendu wzrostowego.",
+                "points": [{"index": i1, "price": round(l_sh, 4)}, {"index": i2, "price": round(head, 4)}, {"index": i3, "price": round(r_sh, 4)}],
+            })
+    # Odwrócona głowa z ramionami (oRGR)
+    if len(piv_lo) >= 3:
+        (i1, l_sh), (i2, head), (i3, r_sh) = piv_lo[-3], piv_lo[-2], piv_lo[-1]
+        if head < l_sh * 0.975 and head < r_sh * 0.975 and abs(l_sh - r_sh) / max(l_sh, r_sh) <= 0.05:
+            chart_patterns.append({
+                "name": "Odwrócona RGR (oRGR)", "type": "Odwrócenie", "bias": "bull", "confidence": 62,
+                "desc": f"Lewe ramię {round(l_sh, 2)}, głowa {round(head, 2)}, prawe ramię {round(r_sh, 2)}. Klasyczna formacja odwrócenia w górę.",
+                "points": [{"index": i1, "price": round(l_sh, 4)}, {"index": i2, "price": round(head, 4)}, {"index": i3, "price": round(r_sh, 4)}],
+            })
+    # Trójkąty i Kliny (z 2 ostatnich szczytów i 2 ostatnich dołków)
+    if len(piv_hi) >= 2 and len(piv_lo) >= 2:
+        (hi1_i, hi1), (hi2_i, hi2) = piv_hi[-2], piv_hi[-1]
+        (lo1_i, lo1), (lo2_i, lo2) = piv_lo[-2], piv_lo[-1]
+        dh = (hi2 - hi1) / max(hi1, 1e-9)
+        dl = (lo2 - lo1) / max(lo1, 1e-9)
+        if abs(dh) < 0.018 and dl > 0.02:
+            chart_patterns.append({
+                "name": "Trójkąt zwyżkujący", "type": "Kontynuacja", "bias": "bull", "confidence": 58,
+                "desc": "Płaski opór i coraz wyższe dołki — kupujący coraz wcześniej bronią ceny.",
+                "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
+            })
+        elif abs(dl) < 0.018 and dh < -0.02:
+            chart_patterns.append({
+                "name": "Trójkąt zniżkujący", "type": "Kontynuacja", "bias": "bear", "confidence": 58,
+                "desc": "Płaskie wsparcie i coraz niższe szczyty — narastająca presja sprzedających.",
+                "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
+            })
+        elif dh < -0.015 and dl > 0.015:
+            chart_patterns.append({
+                "name": "Trójkąt symetryczny", "type": "Kontynuacja", "bias": "neutral", "confidence": 52,
+                "desc": "Zawężające się wahania — rynek zbiera energię przed wybiciem w jedną ze stron.",
+                "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
+            })
+        elif dh > 0.015 and dl > dh * 1.15:
+            chart_patterns.append({
+                "name": "Klin zwyżkujący (Rising Wedge)", "type": "Odwrócenie", "bias": "bear", "confidence": 55,
+                "desc": "Szczyty i dołki rosną, ale korytarz się zwęża — słabnące momentum wzrostowe.",
+                "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
+            })
+        elif dh < -0.015 and dl < 0 and abs(dh) > abs(dl) * 1.15:
+            chart_patterns.append({
+                "name": "Klin zniżkujący (Falling Wedge)", "type": "Odwrócenie", "bias": "bull", "confidence": 55,
+                "desc": "Kurs spada w coraz węższym korytarzu — często zapowiada odbicie w górę.",
+                "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
+            })
+    # Flaga (impuls + spokojna korekta w przeciwnym kierunku)
+    if n >= 30:
+        pole_start, pole_end = n - 25, n - 10
+        pole_ret = (closes[pole_end] - closes[pole_start]) / max(closes[pole_start], 1e-9)
+        flag_ret = (closes[-1] - closes[pole_end]) / max(closes[pole_end], 1e-9)
+        if pole_ret >= 0.08 and -0.06 <= flag_ret <= 0.01:
+            chart_patterns.append({
+                "name": "Flaga byka (Bull Flag)", "type": "Kontynuacja", "bias": "bull", "confidence": 56,
+                "desc": f"Silny impuls (+{pole_ret * 100:.1f}%) i płytka korekta ({flag_ret * 100:.1f}%). Struktura pro-wzrostowa przy wybiciu górą.",
+                "points": [{"index": pole_start, "price": round(closes[pole_start], 4)}, {"index": pole_end, "price": round(closes[pole_end], 4)}, {"index": n - 1, "price": round(closes[-1], 4)}],
+            })
+        elif pole_ret <= -0.08 and -0.01 <= flag_ret <= 0.06:
+            chart_patterns.append({
+                "name": "Flaga niedźwiedzia (Bear Flag)", "type": "Kontynuacja", "bias": "bear", "confidence": 56,
+                "desc": f"Silny spadek ({pole_ret * 100:.1f}%) i słabe odbicie (+{flag_ret * 100:.1f}%). Ryzyko kontynuacji spadku.",
+                "points": [{"index": pole_start, "price": round(closes[pole_start], 4)}, {"index": pole_end, "price": round(closes[pole_end], 4)}, {"index": n - 1, "price": round(closes[-1], 4)}],
+            })
+
     last_rsi = rsi[-1]
     last_s20 = sma20[-1]
     last_s50 = sma50[-1]
+    last_e9 = ema9[-1]
+    last_e21 = ema21[-1]
     last_macd = macd_line[-1]
     last_sig = sig_line[-1]
     last_bb_u = bb_upper[-1]
@@ -531,6 +779,13 @@ def compute_indicators(candles: list[dict]) -> dict:
         else:
             score -= 6
             signals.append("Układ SMA-20 < SMA-50 (słabsza struktura trendu)")
+    if last_e9 is not None and last_e21 is not None:
+        if last_e9 > last_e21:
+            score += 4
+            signals.append(f"EMA-9 ({last_e9:.2f}) > EMA-21 ({last_e21:.2f}) — krótkie momentum wzrostowe")
+        else:
+            score -= 4
+            signals.append(f"EMA-9 ({last_e9:.2f}) < EMA-21 ({last_e21:.2f}) — krótkie momentum spadkowe")
     if last_rsi is not None:
         if last_rsi < 32:
             score += 10
@@ -551,6 +806,15 @@ def compute_indicators(candles: list[dict]) -> dict:
         else:
             score -= 8
             signals.append("MACD poniżej linii sygnału (sygnał ostrożności)")
+    if adx14 is not None:
+        if adx14 >= 25:
+            signals.append(f"ADX-14 = {adx14} (wyraźny trend, +DI={plus_di} / -DI={minus_di})")
+        else:
+            signals.append(f"ADX-14 = {adx14} (słaby trend / konsolidacja boczna)")
+    if bb_squeeze:
+        signals.append(f"Bollinger Squeeze ({bb_width_pct}% szerokości) — możliwe gwałtowne wybicie")
+    for cp in chart_patterns[:2]:
+        signals.append(f"Formacja cenowa: {cp['name']} ({cp['type']}) — {cp['desc']}")
 
     atr_pct = round((atr14 / last_c) * 100.0, 2) if last_c > 0 else 0.0
     score = max(12, min(88, int(round(score))))
@@ -562,15 +826,28 @@ def compute_indicators(candles: list[dict]) -> dict:
         "rsi14": last_rsi,
         "sma20": round(last_s20, 4) if last_s20 is not None else None,
         "sma50": round(last_s50, 4) if last_s50 is not None else None,
+        "ema9": round(last_e9, 4) if last_e9 is not None else None,
+        "ema21": round(last_e21, 4) if last_e21 is not None else None,
         "macd": last_macd,
         "macdSignal": last_sig,
         "macdHist": hist_line[-1],
+        "stochK": stoch_k[-1],
+        "stochD": stoch_d[-1],
+        "adx14": adx14,
+        "plusDI": plus_di,
+        "minusDI": minus_di,
         "bbUpper": last_bb_u,
         "bbLower": last_bb_l,
+        "bbWidthPct": bb_width_pct,
+        "bbSqueeze": bb_squeeze,
         "atr14": atr14,
         "atrPct": atr_pct,
         "support20": support,
         "resistance20": resistance,
+        "srLevels": sr_levels,
+        "fibonacci": fibonacci,
+        "candlestickPatterns": candle_patterns[-16:],
+        "chartPatterns": chart_patterns,
         "confluenceScore": score,
         "trend": trend,
         "riskLevel": risk_level,
@@ -578,10 +855,14 @@ def compute_indicators(candles: list[dict]) -> dict:
         "series": {
             "sma20": [round(v, 4) if v is not None else None for v in sma20],
             "sma50": [round(v, 4) if v is not None else None for v in sma50],
+            "ema9": [round(v, 4) if v is not None else None for v in ema9],
+            "ema21": [round(v, 4) if v is not None else None for v in ema21],
             "bbUpper": bb_upper,
             "bbLower": bb_lower,
             "rsi14": rsi,
             "macdHist": hist_line,
+            "stochK": stoch_k,
+            "stochD": stoch_d,
         },
     }
 

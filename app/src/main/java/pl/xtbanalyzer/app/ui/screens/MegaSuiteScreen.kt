@@ -287,7 +287,12 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
                         val snap = TechnicalIndicators.calculate(list)
                         val span = "${list.first().date} — ${list.last().date}"
                         if (snap != null) {
-                            "Rynek rzeczywisty: $src (${list.size} św., $span) | Cena: ${snap.lastClose} | RSI14: ${snap.rsi14 ?: "-"} | MACD: ${snap.macd ?: "-"} | S/R: ${snap.support20}/${snap.resistance20} | Trend: ${snap.trendLabel}"
+                            val pa = MegaTradingEngine.analyzeChartPatterns(list)
+                            val fibTxt = if (pa?.fib618 != null) "\nFib 38.2/50/61.8%: ${pa.fib382} / ${pa.fib500} / ${pa.fib618}" else ""
+                            val emaTxt = if (pa?.ema9 != null) " | EMA9/21: ${pa.ema9}/${pa.ema21 ?: "-"}" else ""
+                            val cpTxt = pa?.chartPatterns?.takeIf { it.isNotEmpty() }?.joinToString("\n") { "- [Formacja ${it.bias}] ${it.name}: ${it.desc}" }?.let { "\n$it" }.orEmpty()
+                            val cdTxt = pa?.candlestickPatterns?.takeIf { it.isNotEmpty() }?.takeLast(3)?.joinToString("\n") { "- [Świeca ${it.bias}] ${it.name}" }?.let { "\n$it" }.orEmpty()
+                            "Rynek rzeczywisty: $src (${list.size} św., $span) | Cena: ${snap.lastClose} | RSI14: ${snap.rsi14 ?: "-"} | MACD: ${snap.macd ?: "-"}$emaTxt | S/R: ${snap.support20}/${snap.resistance20} | Trend: ${snap.trendLabel}$fibTxt$cpTxt$cdTxt"
                         } else "Rynek rzeczywisty: $src (${list.size} św., $span)"
                     }
                 }
@@ -299,29 +304,45 @@ private fun ChartModuleCard(repo: MarketDataRepository) {
         ) { Text(if (loading) "Ładowanie..." else "Pobierz wykres", fontWeight = FontWeight.SemiBold) }
 
         if (candles.size >= 5) {
+            val paOverlay = remember(candles) { MegaTradingEngine.analyzeChartPatterns(candles) }
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(225.dp)
                     .background(XtbColors.Background, RoundedCornerShape(8.dp))
                     .padding(6.dp)
             ) {
                 val minP = candles.minOf { it.low }
                 val maxP = candles.maxOf { it.high }
                 val span = (maxP - minP).takeIf { it > 0.0 } ?: 1.0
+                fun yOf(p: Double): Float = size.height * (1f - ((p - minP) / span).toFloat())
+                // Fibonacci dashed lines (38.2 / 50 / 61.8%)
+                listOfNotNull(paOverlay?.fib382, paOverlay?.fib500, paOverlay?.fib618).forEach { lv ->
+                    if (lv in minP..maxP) {
+                        val y = yOf(lv)
+                        drawLine(Color(0x66F59E0B), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.4f)
+                    }
+                }
                 val step = size.width / candles.size.toFloat()
                 candles.forEachIndexed { i, c ->
                     val cx = i * step + step / 2f
-                    val yHi = size.height * (1f - ((c.high - minP) / span).toFloat())
-                    val yLo = size.height * (1f - ((c.low - minP) / span).toFloat())
-                    val yO = size.height * (1f - ((c.open - minP) / span).toFloat())
-                    val yC = size.height * (1f - ((c.close - minP) / span).toFloat())
                     val col = if (c.close >= c.open) Color(0xFF16A34A) else Color(0xFFEF233C)
-                    drawLine(col, Offset(cx, yHi), Offset(cx, yLo), strokeWidth = 1.6f)
-                    val top = minOf(yO, yC)
-                    val h = maxOf(2f, kotlin.math.abs(yC - yO))
+                    drawLine(col, Offset(cx, yOf(c.high)), Offset(cx, yOf(c.low)), strokeWidth = 1.6f)
+                    val top = minOf(yOf(c.open), yOf(c.close))
+                    val h = maxOf(2f, kotlin.math.abs(yOf(c.close) - yOf(c.open)))
                     drawRect(col, Offset(cx - step * 0.3f, top), Size(maxOf(2f, step * 0.6f), h))
                 }
+                // EMA 9 overlay
+                val emaPath = Path()
+                var started = false
+                paOverlay?.ema9Series?.forEachIndexed { i, v ->
+                    if (v != null) {
+                        val x = i * step + step / 2f
+                        val y = yOf(v)
+                        if (!started) { emaPath.moveTo(x, y); started = true } else emaPath.lineTo(x, y)
+                    }
+                }
+                if (started) drawPath(emaPath, color = Color(0xFFA78BFA), style = Stroke(width = 2.2f))
             }
         }
         Text(status, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
