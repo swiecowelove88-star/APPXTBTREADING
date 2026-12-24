@@ -372,10 +372,10 @@
     50% { box-shadow: 0 0 0 9px rgba(239,35,60,.28), 0 0 34px rgba(239,35,60,.65); }
   }
 
-  /* === MASKOTKA „BYK AI” (OBSYDIAN + CZERWIEŃ) === */
+  /* === MASKOTKA „BYK AI” — ŻYWY BYK (OBSYDIAN + CZERWIEŃ) === */
   .mascot-dock {
-    position: fixed; right: 20px; bottom: 20px; z-index: 80;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    position: fixed; right: 18px; bottom: 10px; z-index: 80;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
     pointer-events: none;
   }
   .mascot-dock > * { pointer-events: auto; }
@@ -390,38 +390,79 @@
   }
   .mascot-tip.show { display: block; opacity: 1; transform: translateY(0) scale(1); }
   .mascot-tip strong { color: var(--red-bright); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+
+  /* Żywy pełnosylwetkowy Byk bez klatki/kółka */
   .mascot-fab {
-    width: 68px; height: 68px; border-radius: 50%; padding: 4px;
-    border: 2px solid var(--red); background: radial-gradient(circle at 35% 28%, #1d1419, #08080a 72%);
-    box-shadow: 0 8px 24px rgba(0,0,0,.65), 0 0 18px rgba(217,28,43,.35);
-    cursor: pointer; position: relative;
-    animation: bullFloat 3.4s ease-in-out infinite;
-    transition: transform .18s ease, box-shadow .18s ease;
+    width: 128px; height: 116px; padding: 0; margin: 0;
+    border: none; background: transparent; box-shadow: none;
+    cursor: pointer; position: relative; outline: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    transition: transform .22s cubic-bezier(.22,1,.36,1);
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,.7));
   }
-  .mascot-fab:hover {
-    transform: scale(1.08);
-    box-shadow: 0 10px 30px rgba(0,0,0,.75), 0 0 26px rgba(239,35,60,.6);
+  .mascot-fab:hover { transform: translateY(-4px) scale(1.05); }
+  .mascot-fab .bull-svg { width: 126px; height: 102px; display: block; overflow: visible; }
+  .mascot-mood {
+    margin-top: -8px; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
+    color: #fff; background: rgba(15,15,19,.92); border: 1px solid var(--red);
+    border-radius: 99px; padding: 1px 8px; text-transform: uppercase;
+    box-shadow: 0 2px 10px rgba(217,28,43,.4);
+    transition: border-color .2s, color .2s;
   }
-  .mascot-fab .bull-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .mascot-fab .bull-eye { transform-origin: center; animation: bullBlink 4.6s infinite; }
-  .mascot-fab .bull-horn { transform-origin: bottom center; animation: bullGlint 3.8s ease-in-out infinite; }
-  .mascot-fab.state-talk { animation: bullTalk .42s ease-in-out infinite; }
-  .mascot-fab.state-think { animation: bullThink .9s ease-in-out infinite; border-color: #f59e0b; box-shadow: 0 0 24px rgba(245,158,11,.45); }
-  .mascot-fab.state-happy { animation: bullCelebrate .5s ease 2; border-color: #22c55e; }
-  .mascot-badge {
-    position: absolute; top: -2px; right: -2px; background: var(--red); color: #fff;
-    font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 99px;
-    border: 1.5px solid var(--bg); letter-spacing: .04em;
-  }
-  @keyframes bullFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-  @keyframes bullTalk { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-3deg) scale(1.04); } }
-  @keyframes bullThink { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07) rotate(2deg); } }
-  @keyframes bullCelebrate { 0%, 100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-10px) rotate(-6deg); } 70% { transform: translateY(-4px) rotate(6deg); } }
-  @keyframes bullBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-  @keyframes bullGlint { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.38); } }
+
+  /* Niezależne animacje części ciała byka */
+  .bull-shadow { transform-origin: 80px 108px; animation: shadowPulse 3.2s ease-in-out infinite; }
+  .bull-body { transform-origin: 78px 66px; animation: bullBreathe 3.2s ease-in-out infinite; }
+  .bull-head { transform-origin: 48px 54px; animation: bullHeadIdle 5.2s ease-in-out infinite; }
+  .bull-tail { transform-origin: 120px 58px; animation: bullTailWag 2.1s ease-in-out infinite; }
+  .bull-ear-l { transform-origin: 54px 37px; animation: earTwitchL 6.4s ease-in-out infinite; }
+  .bull-ear-r { transform-origin: 31px 38px; animation: earTwitchR 7.1s ease-in-out infinite; }
+  .bull-eye-grp { transform-origin: 36px 49px; animation: bullBlink 4.4s infinite; }
+  .bull-horn { animation: bullHornGlow 3.6s ease-in-out infinite; }
+  .bull-ring { transform-origin: 24px 66px; animation: ringSwing 3.4s ease-in-out infinite; }
+  .bull-leg-paw { transform-origin: 56px 76px; animation: hoofPaw 5.8s ease-in-out infinite; }
+  .bull-jaw { transform-origin: 26px 61px; }
+  .bull-snort-l { animation: snortPuff 3.4s ease-out infinite; transform-origin: 19px 62px; }
+  .bull-snort-r { animation: snortPuff 3.4s ease-out 1.7s infinite; transform-origin: 29px 63px; }
+  .bull-spark-1 { animation: sparkRise 2.8s ease-in-out infinite; }
+  .bull-spark-2 { animation: sparkRise 3.4s ease-in-out .9s infinite; }
+  .bull-spark-3 { animation: sparkRise 3.1s ease-in-out 1.8s infinite; }
+
+  /* Stany emocjonalne maskotki */
+  .mascot-fab:hover .bull-tail { animation-duration: .55s; }
+  .mascot-fab:hover .bull-snort-l, .mascot-fab:hover .bull-snort-r { animation-duration: 1.5s; }
+  .mascot-fab.state-talk .bull-head { animation: bullTalkHead .38s ease-in-out infinite; }
+  .mascot-fab.state-talk .bull-jaw { animation: bullJawTalk .26s ease-in-out infinite; }
+  .mascot-fab.state-talk .bull-tail { animation-duration: .65s; }
+  .mascot-fab.state-talk .mascot-mood { border-color: var(--red-bright); color: var(--red-bright); }
+  .mascot-fab.state-think .bull-body { animation: bullThinkBody 1.1s ease-in-out infinite; }
+  .mascot-fab.state-think .bull-head { animation: bullThinkHead 1.6s ease-in-out infinite; }
+  .mascot-fab.state-think .bull-snort-l, .mascot-fab.state-think .bull-snort-r { animation-duration: 1.05s; }
+  .mascot-fab.state-think .mascot-mood { border-color: #f59e0b; color: #fbbf24; }
+  .mascot-fab.state-happy { animation: bullHop .52s cubic-bezier(.22,1,.36,1) 2; }
+  .mascot-fab.state-happy .bull-tail { animation-duration: .35s; }
+  .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
+
+  @keyframes shadowPulse { 0%,100% { transform: scaleX(1); opacity:.58; } 50% { transform: scaleX(1.06); opacity:.42; } }
+  @keyframes bullBreathe { 0%,100% { transform: scale(1,1) translateY(0); } 50% { transform: scale(1.022,1.032) translateY(-1.6px); } }
+  @keyframes bullHeadIdle { 0%,100% { transform: rotate(0deg) translateY(0); } 30% { transform: rotate(-3.5deg) translateY(1.2px); } 65% { transform: rotate(2.5deg) translateY(-1.2px); } }
+  @keyframes bullTalkHead { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-4deg) translateY(-3px); } }
+  @keyframes bullJawTalk { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.18) translateY(1.2px); } }
+  @keyframes bullThinkBody { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03) translateY(-2px); } }
+  @keyframes bullThinkHead { 0%,100% { transform: rotate(6deg) translateY(1px); } 50% { transform: rotate(-3deg) translateY(-1px); } }
+  @keyframes bullHop { 0%,100% { transform: translateY(0); } 45% { transform: translateY(-14px) rotate(-3deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
+  @keyframes bullTailWag { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(18deg); } }
+  @keyframes earTwitchL { 0%,82%,100% { transform: rotate(0); } 86% { transform: rotate(-16deg); } 90% { transform: rotate(6deg); } 94% { transform: rotate(-8deg); } }
+  @keyframes earTwitchR { 0%,74%,100% { transform: rotate(0); } 78% { transform: rotate(15deg); } 83% { transform: rotate(-5deg); } }
+  @keyframes bullBlink { 0%,91%,100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+  @keyframes bullHornGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.38) drop-shadow(0 0 4px #ef233c); } }
+  @keyframes ringSwing { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  @keyframes hoofPaw { 0%,70%,100% { transform: rotate(0deg) translate(0,0); } 78% { transform: rotate(-22deg) translate(-3px,-5px); } 85% { transform: rotate(8deg) translate(2px,1px); } 92% { transform: rotate(-14deg) translate(-2px,-3px); } }
+  @keyframes snortPuff { 0% { opacity: 0; transform: translate(0,0) scale(.35); } 20% { opacity: .82; } 100% { opacity: 0; transform: translate(-18px,10px) scale(1.7); } }
+  @keyframes sparkRise { 0% { opacity: 0; transform: translateY(8px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-22px); } }
 
   .mascot-panel {
-    width: 365px; max-width: calc(100vw - 28px); height: 470px; max-height: 70vh;
+    width: 375px; max-width: calc(100vw - 28px); height: 465px; max-height: 66vh;
     background: var(--surface); border: 1px solid var(--red);
     border-radius: 14px; display: none; flex-direction: column; overflow: hidden;
     box-shadow: 0 18px 46px rgba(0,0,0,.78), 0 0 28px rgba(217,28,43,.24);
@@ -434,7 +475,7 @@
     background: linear-gradient(90deg, #1b0b0f, #0f0f13);
     border-bottom: 1px solid var(--border);
   }
-  .mascot-avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: #08080a; border: 1.5px solid var(--red); padding: 2px; flex-shrink: 0; }
+  .mascot-avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: #08080a; border: 1.5px solid var(--red); padding: 2px; flex-shrink: 0; animation: bullBreathe 2.8s ease-in-out infinite; }
   .mascot-head-title { flex: 1; min-width: 0; }
   .mascot-head-title strong { display: block; font-size: 13px; color: var(--text); }
   .mascot-head-title span { display: block; font-size: 10.5px; color: var(--text-sec); }
@@ -463,20 +504,24 @@
   .m-typing i:nth-child(3) { animation-delay: .3s; }
   @keyframes dotBounce { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-4px); opacity: 1; } }
   .mascot-chips {
-    display: flex; gap: 5px; overflow-x: auto; padding: 7px 10px;
+    display: flex; gap: 5px; overflow-x: auto; padding: 7px 10px 6px; flex-shrink: 0;
     border-top: 1px solid var(--border); background: var(--surface);
+    scrollbar-width: thin; scrollbar-color: #2d2d3a transparent;
   }
+  .mascot-chips::-webkit-scrollbar { height: 4px; }
+  .mascot-chips::-webkit-scrollbar-thumb { background: #2d2d3a; border-radius: 99px; }
   .mascot-chips button {
-    white-space: nowrap; font-size: 10.5px; padding: 4px 8px; border-radius: 99px;
+    white-space: nowrap; font-size: 10.5px; padding: 4px 9px; border-radius: 99px;
     border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-sec); cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
   }
-  .mascot-chips button:hover { border-color: var(--red-bright); color: var(--text); }
+  .mascot-chips button:hover { border-color: var(--red-bright); color: var(--text); background: #1e1216; }
   .mascot-input-row {
-    display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface);
+    display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
   }
   .toast { right: auto !important; left: 20px !important; bottom: 20px !important; }
   @media (prefers-reduced-motion: reduce) {
-    .mascot-fab, .mascot-fab .bull-eye, .mascot-fab .bull-horn, .help-spotlight { animation: none !important; }
+    .mascot-fab, .mascot-fab *, .mascot-avatar-sm, .help-spotlight { animation: none !important; }
   }
 </style>
 </head>
@@ -1230,22 +1275,104 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
     <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę!</span>
   </div>
 
-  <button type="button" class="mascot-fab" id="mascotFab" title="Otwórz czat z maskotką Byk AI">
-    <span class="mascot-badge">AI</span>
-    <svg class="bull-svg" viewBox="0 0 64 64">
-      <path class="bull-horn" d="M8 23 C5 9, 17 4, 24 14 L26 23 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
-      <path class="bull-horn" d="M56 23 C59 9, 47 4, 40 14 L38 23 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
-      <path d="M12 24 L20 20 L18 29 Z" fill="#202029" stroke="#d91c2b" stroke-width="1.2"/>
-      <path d="M52 24 L44 20 L46 29 Z" fill="#202029" stroke="#d91c2b" stroke-width="1.2"/>
-      <path d="M15 24 Q32 14 49 24 L47 45 Q32 56 17 45 Z" fill="#14141b" stroke="#d91c2b" stroke-width="2.4"/>
-      <path d="M22 25 L29 29 M42 25 L35 29" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
-      <g class="bull-eye"><circle cx="24.5" cy="33.5" r="3.2" fill="#ef233c"/><circle cx="25.5" cy="32.5" r="1.1" fill="#fff"/></g>
-      <g class="bull-eye"><circle cx="39.5" cy="33.5" r="3.2" fill="#ef233c"/><circle cx="40.5" cy="32.5" r="1.1" fill="#fff"/></g>
-      <ellipse cx="32" cy="44" rx="11" ry="6.5" fill="#241217" stroke="#d91c2b" stroke-width="1.6"/>
-      <circle cx="28" cy="43.5" r="1.6" fill="#f8fafc"/>
-      <circle cx="36" cy="43.5" r="1.6" fill="#f8fafc"/>
-      <path d="M27 49 Q32 55 37 49" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+  <button type="button" class="mascot-fab" id="mascotFab" title="Pogłaszcz lub kliknij Byka AI, żeby otworzyć czat">
+    <svg class="bull-svg" viewBox="0 0 150 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bullBodyGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2a242b"/>
+          <stop offset="55%" stop-color="#14141b"/>
+          <stop offset="100%" stop-color="#09090d"/>
+        </linearGradient>
+        <linearGradient id="bullHornGrad" x1="0" y1="1" x2="0.5" y2="0">
+          <stop offset="0%" stop-color="#8b101b"/>
+          <stop offset="55%" stop-color="#ef233c"/>
+          <stop offset="100%" stop-color="#ff8a96"/>
+        </linearGradient>
+        <linearGradient id="bullArmorGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#d91c2b"/>
+          <stop offset="100%" stop-color="#ff384a"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Płynące iskry giełdowe w tle -->
+      <rect class="bull-spark-1" x="100" y="28" width="3.5" height="10" rx="1" fill="#22c55e" opacity="0"/>
+      <rect class="bull-spark-2" x="128" y="36" width="3.5" height="8" rx="1" fill="#ef233c" opacity="0"/>
+      <rect class="bull-spark-3" x="62" y="18" width="3" height="9" rx="1" fill="#22c55e" opacity="0"/>
+
+      <!-- Cień na ziemi -->
+      <ellipse class="bull-shadow" cx="78" cy="108" rx="46" ry="7.5" fill="#000"/>
+
+      <!-- Tylna noga dalsza -->
+      <path d="M104 72 L114 96 L112 106 L120 106 L121 92 L112 70 Z" fill="#0c0c12"/>
+
+      <!-- Machający ogon z czerwonym płomieniem -->
+      <g class="bull-tail">
+        <path d="M119 56 Q137 52 135 72" fill="none" stroke="#1d1820" stroke-width="5" stroke-linecap="round"/>
+        <path d="M119 56 Q137 52 135 72" fill="none" stroke="#d91c2b" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M135 68 Q144 74 139 84 Q134 78 131 82 Q129 73 135 68 Z" fill="url(#bullArmorGrad)"/>
+      </g>
+
+      <!-- Przednia noga dalsza -->
+      <path d="M62 72 L66 96 L64 106 L72 106 L74 92 L70 72 Z" fill="#0c0c12"/>
+
+      <!-- Oddychający tors + umięśniony grzbiet -->
+      <g class="bull-body">
+        <path d="M44 50 Q56 34 84 42 Q108 44 122 54 Q127 66 118 76 Q102 82 78 82 Q52 84 42 69 Z" fill="url(#bullBodyGrad)" stroke="#d91c2b" stroke-width="1.6"/>
+        <!-- Czerwone żyły / paski energetyczne na karku i boku -->
+        <path d="M58 45 Q74 52 86 64" fill="none" stroke="#ef233c" stroke-width="2" stroke-linecap="round" opacity=".82"/>
+        <path d="M72 48 Q88 55 98 63" fill="none" stroke="#d91c2b" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+        <path d="M50 72 Q76 78 106 72" fill="none" stroke="#ef233c" stroke-width="1.3" opacity=".5"/>
+        <!-- Tylna noga bliższa -->
+        <path d="M98 66 Q108 76 104 94 L101 106 L111 106 L113 92 Q115 74 106 62 Z" fill="#171720" stroke="#d91c2b" stroke-width="1.2"/>
+        <rect x="100" y="102" width="12" height="5" rx="1.5" fill="#d91c2b"/>
+        <!-- Przednia noga grzebiąca kopytem -->
+        <g class="bull-leg-paw">
+          <path d="M50 68 Q56 80 50 96 L45 106 L55 106 L59 94 Q63 78 58 66 Z" fill="#1a1a24" stroke="#ef233c" stroke-width="1.3"/>
+          <rect x="44" y="102" width="12" height="5" rx="1.5" fill="#ef233c"/>
+        </g>
+        <!-- Czerwona uprząż / znak XTB -->
+        <path d="M52 54 L68 74 L60 76 L46 57 Z" fill="url(#bullArmorGrad)" opacity=".85"/>
+      </g>
+
+      <!-- Głowa (niezależnie kiwa się i patrzy!) -->
+      <g class="bull-head">
+        <!-- Lewe i prawe ucho -->
+        <path class="bull-ear-l" d="M52 38 L66 32 L61 44 Z" fill="#1a1a24" stroke="#d91c2b" stroke-width="1.3"/>
+        <path class="bull-ear-r" d="M33 40 L21 31 L24 44 Z" fill="#1a1a24" stroke="#d91c2b" stroke-width="1.3"/>
+        <!-- Potężne zakrzywione rogi -->
+        <path class="bull-horn" d="M49 36 Q66 28 70 11 Q62 21 44 29 Z" fill="url(#bullHornGrad)"/>
+        <path class="bull-horn" d="M35 37 Q20 26 20 8 Q26 20 40 29 Z" fill="url(#bullHornGrad)"/>
+        <!-- Czaszka byka -->
+        <path d="M29 36 Q42 29 54 36 Q57 48 48 61 Q36 69 24 66 Q16 62 18 52 Q21 42 29 36 Z" fill="url(#bullBodyGrad)" stroke="#ef233c" stroke-width="1.9"/>
+        <!-- Grzywka i refleks na czole -->
+        <path d="M33 34 Q42 38 48 34 L43 43 L37 40 Z" fill="#d91c2b"/>
+        <!-- Oczy ze źrenicami śledzącymi kursor -->
+        <g class="bull-eye-grp">
+          <ellipse cx="30" cy="49" rx="4.2" ry="3.2" fill="#2a0a10" stroke="#ef233c" stroke-width="1"/>
+          <circle id="bullPupilL" cx="30" cy="49" r="1.9" fill="#ff384a"/>
+          <circle cx="30.8" cy="48.1" r="0.7" fill="#fff"/>
+          <ellipse cx="44" cy="48" rx="4.4" ry="3.4" fill="#2a0a10" stroke="#ef233c" stroke-width="1"/>
+          <circle id="bullPupilR" cx="44" cy="48" r="2" fill="#ff384a"/>
+          <circle cx="44.8" cy="47.1" r="0.7" fill="#fff"/>
+        </g>
+        <!-- Brwi nadające charakter -->
+        <path d="M25 43.5 L34 46" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M49 42.5 L40 45.5" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
+        <!-- Pysk + ruchoma szczęka + nozdrza -->
+        <g class="bull-jaw">
+          <ellipse cx="26" cy="61" rx="11" ry="6.5" fill="#241217" stroke="#d91c2b" stroke-width="1.5"/>
+          <circle cx="21.5" cy="61" r="1.7" fill="#08080a" stroke="#ef233c" stroke-width=".6"/>
+          <circle cx="30.5" cy="61.5" r="1.7" fill="#08080a" stroke="#ef233c" stroke-width=".6"/>
+        </g>
+        <!-- Złote kółko w nosie -->
+        <path class="bull-ring" d="M20.5 64.5 A5.5 5.5 0 1 0 30.5 65" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
+
+      <!-- Kłęby pary z nozdrzy -->
+      <circle class="bull-snort-l" cx="19" cy="61" r="3.4" fill="rgba(255,215,220,.7)"/>
+      <circle class="bull-snort-r" cx="28" cy="62" r="2.8" fill="rgba(255,150,165,.55)"/>
     </svg>
+    <span class="mascot-mood" id="mascotMood">Czuwa</span>
   </button>
 </div>
 
@@ -3380,8 +3507,25 @@ function setMascotState(mode, statusTxt) {
     fab.classList.remove("state-talk", "state-think", "state-happy");
     if (mode) fab.classList.add("state-" + mode);
   }
+  const moodMap = { talk: "Rozmawia", think: "Analizuje...", happy: "Hossa!" };
+  if ($("mascotMood")) $("mascotMood").textContent = moodMap[mode] || "Czuwa";
   if (statusTxt && $("mascotStatus")) $("mascotStatus").textContent = statusTxt;
 }
+
+// Źrenice żywego Byka śledzą kursor użytkownika
+document.addEventListener("mousemove", e => {
+  const fab = $("mascotFab"); if (!fab) return;
+  const r = fab.getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width * 0.35);
+  const dy = e.clientY - (r.top + r.height * 0.45);
+  const ang = Math.atan2(dy, dx);
+  const dist = Math.min(1.6, Math.hypot(dx, dy) / 220);
+  const ox = (Math.cos(ang) * dist).toFixed(2);
+  const oy = (Math.sin(ang) * dist).toFixed(2);
+  const pL = $("bullPupilL"), pR = $("bullPupilR");
+  if (pL) { pL.setAttribute("cx", 30 + Number(ox)); pL.setAttribute("cy", 49 + Number(oy)); }
+  if (pR) { pR.setAttribute("cx", 44 + Number(ox)); pR.setAttribute("cy", 48 + Number(oy)); }
+}, { passive: true });
 
 function addMascotMsg(role, text, extraBtn = null) {
   const wrap = $("mascotMsgs"); if (!wrap) return null;
