@@ -63,8 +63,12 @@ data class MainUiState(
     val isLoadingModels: Boolean = false,
     val availableModels: List<String> = emptyList(),
     val providerTestMessage: String? = null,
-    val userBannerMessage: String? = null
+    val userBannerMessage: String? = null,
+    val borysekMessages: List<BorysekChatMessage> = emptyList(),
+    val isBorysekThinking: Boolean = false
 )
+
+data class BorysekChatMessage(val fromUser: Boolean, val text: String)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SecureSettingsStore(application)
@@ -166,6 +170,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             _uiState.update { it.copy(chartCandles = it.chartCandles + (symbol to candles), chartSources = it.chartSources + (symbol to source), chartIntervals = it.chartIntervals + (symbol to interval)) }
         }
+    }
+
+    fun askBorysek(question: String, screenContext: String) {
+        val q = question.trim()
+        if (q.isBlank() || _uiState.value.isBorysekThinking) return
+        _uiState.update { it.copy(borysekMessages = it.borysekMessages + BorysekChatMessage(true, q), isBorysekThinking = true) }
+        viewModelScope.launch {
+            val config = _uiState.value.providerConfigs.firstOrNull { it.isActive }
+            if (config == null) {
+                _uiState.update { it.copy(borysekMessages = it.borysekMessages + BorysekChatMessage(false, "Nie widzę aktywnego AI. Wybierz dostawcę w Ustawieniach."), isBorysekThinking = false) }
+                return@launch
+            }
+            val apiKey = store.getDecryptedAiApiKey(config.type)
+            if (config.type.requiresApiKey && apiKey.isBlank()) {
+                val answer = "Jesteśmy w: $screenContext. Mogę wyjaśnić ten ekran lokalnie, ale żeby odpowiadać na własne pytania, dodaj klucz i wybierz model AI w Ustawieniach. Na Rynku wybierasz instrument, rozwijasz kartę i sprawdzasz wykres, wskaźniki oraz ryzyko."
+                _uiState.update { it.copy(borysekMessages = it.borysekMessages + BorysekChatMessage(false, answer), isBorysekThinking = false) }
+                return@launch
+            }
+            val history = _uiState.value.borysekMessages.takeLast(8).joinToString("\n") { line ->
+                "${if (line.fromUser) "Użytkownik" else "Borysek"}: ${line.text}"
+            }
+            val system = "Jesteś Boryskiem, pomocnikiem w aplikacji mobilnej XTB Analizator. Odpowiadaj po polsku prostym językiem dla początkującej osoby. Najpierw odpowiedz wprost, objaśnij skróty i podaj krótki przykład, jeśli pomaga. Używaj bieżącego kontekstu ekranu. Pozwól dopytywać i uwzględnij historię rozmowy. Nie obiecuj zysków. Zaznacz, że analiza i backtest nie gwarantują przyszłego wyniku ani nie są poradą inwestycyjną. Odpowiedź zwykle 2–5 krótkich zdań."
+            val prompt = "Kontekst ekranu: $screenContext\n\nPoprzednia rozmowa:\n$history\n\nPytanie: $q"
+            val answer = aiClient.answerQuestion(config, apiKey, system, prompt).getOrElse { err ->
+                "Nie udało mi się uzyskać odpowiedzi od ${config.type.displayName}: ${err.message ?: "sprawdź ustawienia AI"}"
+            }
+            _uiState.update { it.copy(borysekMessages = it.borysekMessages + BorysekChatMessage(false, answer), isBorysekThinking = false) }
+        }
+    }
+
+    fun clearBorysekChat() {
+        _uiState.update { it.copy(borysekMessages = emptyList()) }
     }
 
     fun refreshMarket() {

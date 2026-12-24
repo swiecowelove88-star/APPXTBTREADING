@@ -118,6 +118,7 @@ private val MASCOT_H = 128.dp
 fun BorysekMascot(
     state: BorysekState,
     symbols: List<String>,
+    onTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -308,7 +309,8 @@ fun BorysekMascot(
                         if (!state.dragging) {
                             val sym = fallbackSymbols.randomOrNull() ?: "rynek"
                             mood = BorysekMood.THINK
-                            bubble = "Hmm, analizuję $sym..."
+                            bubble = "Pytaj o $sym!"
+                            onTap()
                         }
                     })
                 }

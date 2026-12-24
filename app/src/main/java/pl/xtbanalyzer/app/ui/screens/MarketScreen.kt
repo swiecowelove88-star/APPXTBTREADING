@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,7 +124,10 @@ fun MarketScreen(
         }
     }
 
-    var expandedSymbol by remember { mutableStateOf<String?>(uiState.instruments.firstOrNull()?.symbol) }
+    var expandedSymbol by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(uiState.instruments) {
+        if (expandedSymbol == null && uiState.instruments.isNotEmpty()) expandedSymbol = uiState.instruments.first().symbol
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
@@ -612,6 +616,10 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
     val textMeasurer = rememberTextMeasurer()
     val pa = remember(candles) { MegaTradingEngine.analyzeChartPatterns(candles) }
     val snap = remember(candles) { TechnicalIndicators.calculate(candles) }
+    val chartLayers = remember { mutableStateListOf("Średnie", "Bollinger", "Fibonacci", "Wsparcia/opory", "Formacje", "Wolumen", "RSI", "MACD", "Stochastic") }
+    fun toggleLayer(layer: String) {
+        if (layer in chartLayers) chartLayers.remove(layer) else chartLayers.add(layer)
+    }
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = XtbColors.Background,
@@ -626,6 +634,12 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 listOf("1mo" to "1M", "6mo" to "6M", "1y" to "1R", "5y" to "5L").forEach { (value, label) ->
                     FilterChip(selected = interval == value, onClick = { if (interval != value) onSelectInterval(value) }, label = { Text(label) })
+                }
+            }
+            Text("Warstwy wykresu", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                listOf("Średnie", "Bollinger", "Fibonacci", "Wsparcia/opory", "Formacje", "Wolumen", "RSI", "MACD", "Stochastic").forEach { layer ->
+                    FilterChip(selected = layer in chartLayers, onClick = { toggleLayer(layer) }, label = { Text(layer, fontSize = 11.sp) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = XtbColors.RedDarkContainer, selectedLabelColor = XtbColors.TextPrimary, containerColor = XtbColors.Surface, labelColor = XtbColors.TextSecondary))
                 }
             }
             if (candles.size < 2) {
@@ -645,11 +659,16 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
                 }
 
-                Text(
-                    "Świece: SMA20(żółta) · SMA50(błękit) · EMA9(fiolet) · EMA21(róż) · BB(szara) · Fib(złota) · S/R",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = XtbColors.TextSecondary
-                )
+                val activeLegend = buildList {
+                    add("Świece OHLC")
+                    if ("Średnie" in chartLayers) add("SMA/EMA")
+                    if ("Bollinger" in chartLayers) add("Bollinger")
+                    if ("Fibonacci" in chartLayers) add("Fibonacci")
+                    if ("Wsparcia/opory" in chartLayers) add("wsparcia/opory")
+                    if ("Formacje" in chartLayers) add("formacje")
+                    if ("Wolumen" in chartLayers) add("wolumen")
+                }.joinToString(" · ")
+                Text(activeLegend, style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
 
                 // 1) Główny wykres świecowy z wolumenem, osią cen i dat
                 Canvas(
@@ -664,15 +683,17 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     val padB = 16.dp.toPx()
                     val plotW = size.width - padL - padR
                     val plotH = size.height - padT - padB
-                    val hasVol = visible.any { it.volume > 0L }
+                    val hasVol = "Wolumen" in chartLayers && visible.any { it.volume > 0L }
                     val priceH = if (hasVol) plotH * 0.8f else plotH
                     val volTop = padT + priceH + 4.dp.toPx()
                     val volH = if (hasVol) plotH * 0.18f else 0f
 
                     var minP = visible.minOf { it.low }
                     var maxP = visible.maxOf { it.high }
-                    bbL.filterNotNull().minOrNull()?.let { minP = minOf(minP, maxOf(0.0, it)) }
-                    bbU.filterNotNull().maxOrNull()?.let { maxP = maxOf(maxP, it) }
+                    if ("Bollinger" in chartLayers) {
+                        bbL.filterNotNull().minOrNull()?.let { minP = minOf(minP, maxOf(0.0, it)) }
+                        bbU.filterNotNull().maxOrNull()?.let { maxP = maxOf(maxP, it) }
+                    }
                     val rawSpan = (maxP - minP).takeIf { it > 0.0 } ?: 1.0
                     minP = maxOf(0.0, minP - rawSpan * 0.05)
                     maxP += rawSpan * 0.06
@@ -698,7 +719,7 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
 
                     // Poziomy Fibonacciego
-                    pa?.fibLevels?.forEach { (lbl, lv) ->
+                    if ("Fibonacci" in chartLayers) pa?.fibLevels?.forEach { (lbl, lv) ->
                         if (lv in minP..maxP) {
                             val isKey = lbl == "38.2%" || lbl == "50%" || lbl == "61.8%"
                             drawLine(
@@ -710,7 +731,7 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
 
                     // Klastrowane wsparcia / opory
-                    pa?.srLevels?.forEach { (px, _, typ) ->
+                    if ("Wsparcia/opory" in chartLayers) pa?.srLevels?.forEach { (px, _, typ) ->
                         if (px in minP..maxP) {
                             drawLine(
                                 if (typ == "Opór") Color(0x80EF233C) else Color(0x8022C55E),
@@ -734,8 +755,10 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
 
                     // Bollinger
-                    drawSeries(bbU, Color(0x66A6A6B2), 1.2f)
-                    drawSeries(bbL, Color(0x66A6A6B2), 1.2f)
+                    if ("Bollinger" in chartLayers) {
+                        drawSeries(bbU, Color(0x66A6A6B2), 1.2f)
+                        drawSeries(bbL, Color(0x66A6A6B2), 1.2f)
+                    }
 
                     // Wolumen
                     if (hasVol) {
@@ -763,13 +786,15 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
 
                     // Średnie i EMA
-                    drawSeries(slice(pa?.sma20Series), Color(0xFFF59E0B), 1.8f)
-                    drawSeries(slice(pa?.sma50Series), Color(0xFF38BDF8), 1.8f)
-                    drawSeries(slice(pa?.ema9Series), Color(0xFFA78BFA), 1.5f)
-                    drawSeries(slice(pa?.ema21Series), Color(0xFFEC4899), 1.5f)
+                    if ("Średnie" in chartLayers) {
+                        drawSeries(slice(pa?.sma20Series), Color(0xFFF59E0B), 1.8f)
+                        drawSeries(slice(pa?.sma50Series), Color(0xFF38BDF8), 1.8f)
+                        drawSeries(slice(pa?.ema9Series), Color(0xFFA78BFA), 1.5f)
+                        drawSeries(slice(pa?.ema21Series), Color(0xFFEC4899), 1.5f)
+                    }
 
                     // Nakładki formacji cenowych
-                    pa?.chartPatterns?.forEach { pat ->
+                    if ("Formacje" in chartLayers) pa?.chartPatterns?.forEach { pat ->
                         val pts = pat.points.map { (i, p) -> (i - startOff) to p }.filter { it.first in visible.indices }
                         if (pts.size >= 2) {
                             val col = when (pat.bias) {
@@ -821,7 +846,8 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                 }
 
                 // 2) RSI (14)
-                Text("RSI (14): wykupienie >70 / wyprzedanie <30", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                if ("RSI" in chartLayers) Text("RSI (14): wykupienie >70 / wyprzedanie <30", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                if ("RSI" in chartLayers) {
                 Canvas(
                     Modifier
                         .fillMaxWidth()
@@ -845,8 +871,10 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
                     if (st) drawPath(path, Color(0xFFFF384A), style = Stroke(2f))
                 }
+                }
 
                 // 3) MACD Histogram (12, 26, 9)
+                if ("MACD" in chartLayers) {
                 Text("MACD Histogram (12, 26, 9)", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
                 Canvas(
                     Modifier
@@ -871,8 +899,10 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                         }
                     }
                 }
+                }
 
                 // 4) Slow Stochastic (14, 3, 3)
+                if ("Stochastic" in chartLayers) {
                 Text("Slow Stochastic (14, 3, 3): %K(żółta) / %D(szara) · strefy 20 / 80", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
                 Canvas(
                     Modifier
@@ -901,6 +931,7 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     }
                     plot(sk, Color(0xFFF59E0B), 2f)
                     plot(sd, Color(0xFF94A3B8), 1.5f)
+                }
                 }
 
                 // Siatka KPI jak na PC

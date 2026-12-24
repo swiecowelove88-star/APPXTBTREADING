@@ -71,6 +71,15 @@ class AiProviderClient(
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    suspend fun answerQuestion(
+        config: AiProviderConfig,
+        apiKey: String,
+        systemPrompt: String,
+        userPrompt: String
+    ): String = withContext(Dispatchers.IO) {
+        sendPrompt(config, apiKey, systemPrompt, userPrompt)
+    }
+
     fun normalizeBaseUrl(type: AiProviderType, rawEndpoint: String): String {
         var base = rawEndpoint.trim().trimEnd('/')
         base = base.replace(Regex("/chat/completions$", RegexOption.IGNORE_CASE), "")

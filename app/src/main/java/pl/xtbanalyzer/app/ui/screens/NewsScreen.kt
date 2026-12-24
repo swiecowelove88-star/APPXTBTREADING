@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,12 +21,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -36,7 +40,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +71,8 @@ fun NewsScreen(
     onSendEmailDigest: (List<String>?) -> Unit
 ) {
     val context = LocalContext.current
+    var companyQuery by remember { mutableStateOf("") }
+    var companyMenuOpen by remember { mutableStateOf(false) }
     val hotTopics = remember { listOf("XTB", "WIG20", "NVIDIA", "Fed", "Złoto", "Bitcoin", "Tesla") }
     val filtered = remember(uiState.news, uiState.selectedSentimentFilter) {
         if (uiState.selectedSentimentFilter == null) uiState.news
@@ -157,18 +166,41 @@ fun NewsScreen(
                     }
                 }
                 if (uiState.instruments.isNotEmpty()) {
-                    Text("Szukaj wiadomości o spółce z katalogu Rynku", style = MaterialTheme.typography.labelMedium, color = XtbColors.TextSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        uiState.instruments.forEach { instrument ->
-                            FilterChip(
-                                selected = uiState.newsSearchQuery.equals(instrument.xtbSymbol, ignoreCase = true) || uiState.newsSearchQuery.equals(instrument.name, ignoreCase = true),
-                                onClick = {
-                                    onSearchQueryChanged(instrument.name)
-                                    onRefresh(instrument.name)
-                                },
-                                label = { Text(instrument.xtbSymbol) },
-                                colors = chipColors()
-                            )
+                    Text("Wybierz firmę z katalogu Rynku albo wpisz ticker", style = MaterialTheme.typography.labelMedium, color = XtbColors.TextSecondary)
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = companyQuery,
+                            onValueChange = { companyQuery = it; companyMenuOpen = true },
+                            placeholder = { Text("Np. XTB, NVIDIA, CD PROJEKT…") },
+                            singleLine = true,
+                            trailingIcon = {
+                                IconButton(onClick = { companyMenuOpen = !companyMenuOpen }) {
+                                    Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Pokaż firmy z Rynku", tint = XtbColors.RedBright)
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = redBlackTextFieldColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val matches = uiState.instruments.filter { instrument ->
+                            companyQuery.isBlank() || instrument.xtbSymbol.contains(companyQuery, true) || instrument.name.contains(companyQuery, true)
+                        }.take(30)
+                        DropdownMenu(
+                            expanded = companyMenuOpen && matches.isNotEmpty(),
+                            onDismissRequest = { companyMenuOpen = false },
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                        ) {
+                            matches.forEach { instrument ->
+                                DropdownMenuItem(
+                                    text = { Text("${instrument.xtbSymbol} · ${instrument.name}", maxLines = 1) },
+                                    onClick = {
+                                        companyQuery = "${instrument.xtbSymbol} · ${instrument.name}"
+                                        companyMenuOpen = false
+                                        onSearchQueryChanged(instrument.name)
+                                        onRefresh(instrument.name)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
