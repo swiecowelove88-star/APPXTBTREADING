@@ -20,3 +20,4 @@ Thumbs.db
 __pycache__/
 *.pyc
 *.zip
+git-push-log.txt
