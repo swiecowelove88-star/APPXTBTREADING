@@ -37,6 +37,8 @@ data class MainUiState(
     val analyses: Map<String, InstrumentAnalysis> = emptyMap(),
     val analyzingSymbols: Set<String> = emptySet(),
     val news: List<NewsArticle> = emptyList(),
+    val newsSearchQuery: String = "",
+    val newsSourcesStatus: String = "Gotowy do wyszukiwania",
     val selectedCategory: MarketCategory = MarketCategory.ALL,
     val selectedSentimentFilter: SentimentType? = null,
     val searchQuery: String = "",
@@ -179,19 +181,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshNews() {
+    fun refreshNews(customQuery: String? = null) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshingNews = true) }
+            val queryToUse = customQuery ?: _uiState.value.newsSearchQuery
+            _uiState.update { it.copy(isRefreshingNews = true, newsSearchQuery = queryToUse, newsSourcesStatus = "Przeszukiwanie źródeł...") }
             val settings = store.marketDataSettingsFlow.first()
             val finnhubKey = store.getDecryptedFinnhubKey()
             val watched = store.watchedSymbolsFlow.first()
-            val fetched = newsRepo.fetchNews(
+            val result = newsRepo.searchNews(
+                query = queryToUse,
                 watchedSymbols = watched,
                 finnhubKey = finnhubKey,
                 useGoogleRss = settings.useGoogleNewsRss
             )
-            _uiState.update { it.copy(news = fetched, isRefreshingNews = false) }
+            val statusText = buildString {
+                if (result.sourcesUsed.isNotEmpty()) {
+                    append("Źródła: ${result.sourcesUsed.joinToString(", ")} (${result.articles.size})")
+                } else {
+                    append("Brak źródeł online (tryb poglądowy)")
+                }
+                if (result.errors.isNotEmpty()) {
+                    append(" · ⚠ ${result.errors.first()}")
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    news = result.articles,
+                    isRefreshingNews = false,
+                    newsSourcesStatus = statusText
+                )
+            }
         }
+    }
+
+    fun setNewsSearchQuery(query: String) {
+        _uiState.update { it.copy(newsSearchQuery = query) }
     }
 
     fun analyzeWithActiveAi(symbol: String) {

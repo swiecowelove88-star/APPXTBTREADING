@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
 """
-Lokalny serwer pomocniczy dla wersji PC aplikacji XTB Analizator.
+Zaawansowany lokalny serwer analityczny dla wersji PC aplikacji XTB Analizator.
 - Binduje wyłącznie do 127.0.0.1:8787 (brak dostępu z sieci zewnętrznej)
-- Omija ograniczenia CORS przeglądarki dla Stooq CSV, Google News RSS,
-  dostawców AI oraz webhooka e-mail
+- Multi-source RSS (Google News PL + Google News EN + Yahoo Finance RSS)
+- Notowania i historia OHLCV ze Stooq CSV + wskaźniki techniczne
+  (RSI-14, SMA-20/50, EMA-12/26, MACD, Bollinger Bands, ATR-14, Wsparcie/Opór, Confluence)
+- Wyszukiwarka symboli i proxy HTTPS/localhost dla 11 dostawców AI i e-mail
 - Nigdy nie loguje kluczy API ani nagłówków autoryzacji
 """
+from __future__ import annotations
+import email.utils
 import html
 import json
+import math
 import os
 import re
 import ssl
+import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 import xml.etree.ElementTree as ET
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -28,12 +37,404 @@ SECRET_PATTERNS = [
     re.compile(r"AIza[0-9A-Za-z\-_]{20,}"),
 ]
 
+CATALOG = [
+    {"symbol": "XTB.PL", "xtb": "XTB.PL", "name": "XTB S.A.", "cat": "GPW", "cur": "PLN", "stooq": "xtb", "yahoo": "XTB.WA"},
+    {"symbol": "CDR.PL", "xtb": "CDR.PL", "name": "CD PROJEKT S.A.", "cat": "GPW", "cur": "PLN", "stooq": "cdr", "yahoo": "CDR.WA"},
+    {"symbol": "PKO.PL", "xtb": "PKO.PL", "name": "PKO Bank Polski", "cat": "GPW", "cur": "PLN", "stooq": "pko", "yahoo": "PKO.WA"},
+    {"symbol": "PKN.PL", "xtb": "PKN.PL", "name": "ORLEN S.A.", "cat": "GPW", "cur": "PLN", "stooq": "pkn", "yahoo": "PKN.WA"},
+    {"symbol": "DNP.PL", "xtb": "DNP.PL", "name": "Dino Polska S.A.", "cat": "GPW", "cur": "PLN", "stooq": "dnp", "yahoo": "DNP.WA"},
+    {"symbol": "KGH.PL", "xtb": "KGH.PL", "name": "KGHM Polska Miedź", "cat": "GPW", "cur": "PLN", "stooq": "kgh", "yahoo": "KGH.WA"},
+    {"symbol": "PZU.PL", "xtb": "PZU.PL", "name": "PZU S.A.", "cat": "GPW", "cur": "PLN", "stooq": "pzu", "yahoo": "PZU.WA"},
+    {"symbol": "PEO.PL", "xtb": "PEO.PL", "name": "Bank Pekao S.A.", "cat": "GPW", "cur": "PLN", "stooq": "peo", "yahoo": "PEO.WA"},
+    {"symbol": "NVDA", "xtb": "NVDA.US", "name": "NVIDIA Corp.", "cat": "USA", "cur": "USD", "stooq": "nvda.us", "yahoo": "NVDA"},
+    {"symbol": "AAPL", "xtb": "AAPL.US", "name": "Apple Inc.", "cat": "USA", "cur": "USD", "stooq": "aapl.us", "yahoo": "AAPL"},
+    {"symbol": "MSFT", "xtb": "MSFT.US", "name": "Microsoft Corp.", "cat": "USA", "cur": "USD", "stooq": "msft.us", "yahoo": "MSFT"},
+    {"symbol": "TSLA", "xtb": "TSLA.US", "name": "Tesla Inc.", "cat": "USA", "cur": "USD", "stooq": "tsla.us", "yahoo": "TSLA"},
+    {"symbol": "META", "xtb": "META.US", "name": "Meta Platforms Inc.", "cat": "USA", "cur": "USD", "stooq": "meta.us", "yahoo": "META"},
+    {"symbol": "AMZN", "xtb": "AMZN.US", "name": "Amazon.com Inc.", "cat": "USA", "cur": "USD", "stooq": "amzn.us", "yahoo": "AMZN"},
+    {"symbol": "GOOGL", "xtb": "GOOGL.US", "name": "Alphabet Inc.", "cat": "USA", "cur": "USD", "stooq": "googl.us", "yahoo": "GOOGL"},
+    {"symbol": "AMD", "xtb": "AMD.US", "name": "Advanced Micro Devices", "cat": "USA", "cur": "USD", "stooq": "amd.us", "yahoo": "AMD"},
+    {"symbol": "PLTR", "xtb": "PLTR.US", "name": "Palantir Technologies", "cat": "USA", "cur": "USD", "stooq": "pltr.us", "yahoo": "PLTR"},
+    {"symbol": "CSPX.UK", "xtb": "CSPX.UK", "name": "iShares Core S&P 500 UCITS ETF", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cspx.uk", "yahoo": "CSPX.L"},
+    {"symbol": "EUNL.DE", "xtb": "EUNL.DE", "name": "iShares Core MSCI World UCITS ETF", "cat": "ETF / Surowce", "cur": "EUR", "stooq": "eunl.de", "yahoo": "EUNL.DE"},
+    {"symbol": "GLD", "xtb": "GOLD", "name": "Złoto (SPDR Gold / XAUUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xauusd", "yahoo": "GC=F"},
+    {"symbol": "SLV", "xtb": "SILVER", "name": "Srebro (XAGUSD)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "xagusd", "yahoo": "SI=F"},
+    {"symbol": "OIL", "xtb": "OIL.WTI", "name": "Ropa WTI (Crude Oil)", "cat": "ETF / Surowce", "cur": "USD", "stooq": "cl.f", "yahoo": "CL=F"},
+    {"symbol": "EURPLN", "xtb": "EURPLN", "name": "EUR / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "eurpln", "yahoo": "EURPLN=X"},
+    {"symbol": "USDPLN", "xtb": "USDPLN", "name": "USD / PLN (Forex)", "cat": "Forex / Krypto", "cur": "PLN", "stooq": "usdpln", "yahoo": "USDPLN=X"},
+    {"symbol": "EURUSD", "xtb": "EURUSD", "name": "EUR / USD (Forex)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "eurusd", "yahoo": "EURUSD=X"},
+    {"symbol": "BTC", "xtb": "BITCOIN", "name": "Bitcoin (BTC / USD)", "cat": "Forex / Krypto", "cur": "USD", "stooq": "btc.v", "yahoo": "BTC-USD"},
+]
+
+POS_WORDS = (
+    "wzrost", "zysk", "rekord", "przebija", "lepsze", "optymizm", "kupuj", "rekomendacja",
+    "dywidenda", "sukces", "przełom", "hossa", "umacnia", "zwiększa", "odbicie", "powyżej",
+    "surge", "rally", "beat", "growth", "profit", "upgrade", "bullish", "record", "gain",
+    "strong", "boost", "soars", "jumps", "outperform", "breakout", "buyback"
+)
+NEG_WORDS = (
+    "spadek", "strata", "ryzyko", "kryzys", "kara", "pozew", "gorsze", "wyprzedaż",
+    "obniża", "recesja", "wojna", "cła", "bessa", "załamanie", "osłabia", "poniżej",
+    "crash", "drop", "loss", "downgrade", "bearish", "miss", "warning", "lawsuit",
+    "selloff", "weak", "cut", "plunge", "slump", "tariff", "inflation", "default"
+)
+
 
 def sanitize(text: str) -> str:
     out = text or ""
     for pat in SECRET_PATTERNS:
         out = pat.sub("[UKRYTO]", out)
-    return out[:300]
+    return out[:320]
+
+
+def clean_html(raw: str) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def parse_rfc_date(date_str: str) -> int:
+    if not date_str:
+        return int(time.time() * 1000)
+    try:
+        dt = email.utils.parsedate_to_datetime(date_str)
+        return int(dt.timestamp() * 1000)
+    except Exception:
+        return int(time.time() * 1000)
+
+
+def score_sentiment(text: str) -> tuple[str, float]:
+    lower = (text or "").lower()
+    pos = sum(1 for w in POS_WORDS if w in lower)
+    neg = sum(1 for w in NEG_WORDS if w in lower)
+    raw = (pos - neg) / (pos + neg + 2.0)
+    raw = max(-1.0, min(1.0, raw))
+    if raw >= 0.16:
+        return "Pozytywny", round(raw, 2)
+    if raw <= -0.16:
+        return "Negatywny", round(raw, 2)
+    return "Neutralny", round(raw, 2)
+
+
+def detect_symbols(text: str) -> list[str]:
+    upper = (text or "").upper()
+    hits = []
+    for item in CATALOG:
+        base = item["symbol"].split(".")[0]
+        first_word = item["name"].split(" ")[0].upper()
+        if (len(base) >= 3 and re.search(rf"\b{re.escape(base)}\b", upper)) or (
+            len(first_word) >= 4 and first_word in upper
+        ):
+            hits.append(item["symbol"])
+    return hits[:4]
+
+
+def fetch_url_bytes(url: str, timeout: int = 12) -> bytes:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+            "Accept": "application/xml,text/xml,text/csv,application/json,*/*",
+            "Accept-Language": "pl-PL,pl;q=0.9,en;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def parse_rss_feed(xml_bytes: bytes, default_source: str, limit: int = 14) -> list[dict]:
+    root = ET.fromstring(xml_bytes)
+    out = []
+    for item in root.findall(".//item")[:limit]:
+        raw_title = clean_html(item.findtext("title") or "")
+        if not raw_title:
+            continue
+        source_el = item.find("source")
+        source = clean_html(source_el.text) if source_el is not None and source_el.text else default_source
+        title = raw_title
+        if " - " in raw_title and (source_el is not None or default_source.startswith("Google")):
+            parts = raw_title.rsplit(" - ", 1)
+            title = parts[0].strip()
+            if not source_el:
+                source = parts[1].strip() or default_source
+        desc = clean_html(item.findtext("description") or "")
+        if desc.lower().startswith(title.lower()[:28]):
+            desc = ""
+        link = (item.findtext("link") or "").strip()
+        pub_ms = parse_rfc_date((item.findtext("pubDate") or "").strip())
+        sent, score = score_sentiment(f"{title} {desc}")
+        out.append({
+            "title": title,
+            "summary": desc[:260] or f"Nagłówek pobrany z {source}. Kliknij „Źródło”, aby przeczytać pełny artykuł.",
+            "source": source,
+            "url": link,
+            "publishedAtMs": pub_ms,
+            "symbols": detect_symbols(f"{title} {desc}"),
+            "sent": sent,
+            "score": score,
+        })
+    return out
+
+
+# === OBLICZENIA WSKAŹNIKÓW TECHNICZNYCH ===
+def ema_series(values: list[float], period: int) -> list[float | None]:
+    n = len(values)
+    res: list[float | None] = [None] * n
+    if n < period or period <= 0:
+        return res
+    k = 2.0 / (period + 1)
+    sma = sum(values[:period]) / period
+    res[period - 1] = sma
+    prev = sma
+    for i in range(period, n):
+        cur = values[i] * k + prev * (1 - k)
+        res[i] = cur
+        prev = cur
+    return res
+
+
+def sma_series(values: list[float], period: int) -> list[float | None]:
+    n = len(values)
+    res: list[float | None] = [None] * n
+    if n < period:
+        return res
+    window_sum = sum(values[:period])
+    res[period - 1] = window_sum / period
+    for i in range(period, n):
+        window_sum += values[i] - values[i - period]
+        res[i] = window_sum / period
+    return res
+
+
+def compute_indicators(candles: list[dict]) -> dict:
+    closes = [c["close"] for c in candles]
+    highs = [c["high"] for c in candles]
+    lows = [c["low"] for c in candles]
+    n = len(closes)
+    if n < 2:
+        return {}
+
+    sma20 = sma_series(closes, 20)
+    sma50 = sma_series(closes, 50)
+    ema12 = ema_series(closes, 12)
+    ema26 = ema_series(closes, 26)
+
+    # Bollinger Bands (20, 2)
+    bb_upper: list[float | None] = [None] * n
+    bb_lower: list[float | None] = [None] * n
+    for i in range(19, n):
+        seg = closes[i - 19:i + 1]
+        mean = sum(seg) / 20.0
+        var = sum((x - mean) ** 2 for x in seg) / 20.0
+        sd = math.sqrt(var)
+        bb_upper[i] = round(mean + 2 * sd, 4)
+        bb_lower[i] = round(mean - 2 * sd, 4)
+
+    # RSI-14 (Wilder smoothing)
+    rsi: list[float | None] = [None] * n
+    if n > 14:
+        gains = []
+        losses = []
+        for i in range(1, n):
+            diff = closes[i] - closes[i - 1]
+            gains.append(max(0.0, diff))
+            losses.append(max(0.0, -diff))
+        avg_g = sum(gains[:14]) / 14.0
+        avg_l = sum(losses[:14]) / 14.0
+        rsi[14] = 100.0 if avg_l == 0 else round(100.0 - 100.0 / (1.0 + avg_g / avg_l), 2)
+        for i in range(14, len(gains)):
+            avg_g = (avg_g * 13.0 + gains[i]) / 14.0
+            avg_l = (avg_l * 13.0 + losses[i]) / 14.0
+            rsi[i + 1] = 100.0 if avg_l == 0 else round(100.0 - 100.0 / (1.0 + avg_g / avg_l), 2)
+
+    # MACD (12, 26, 9)
+    macd_line: list[float | None] = [None] * n
+    macd_vals = []
+    macd_idxs = []
+    for i in range(n):
+        if ema12[i] is not None and ema26[i] is not None:
+            v = ema12[i] - ema26[i]
+            macd_line[i] = round(v, 4)
+            macd_vals.append(v)
+            macd_idxs.append(i)
+    sig_line: list[float | None] = [None] * n
+    hist_line: list[float | None] = [None] * n
+    if len(macd_vals) >= 9:
+        sig_raw = ema_series(macd_vals, 9)
+        for idx_pos, raw_val in enumerate(sig_raw):
+            if raw_val is not None:
+                ci = macd_idxs[idx_pos]
+                sig_line[ci] = round(raw_val, 4)
+                hist_line[ci] = round(macd_vals[idx_pos] - raw_val, 4)
+
+    # ATR-14
+    trs = []
+    for i in range(1, n):
+        tr = max(
+            highs[i] - lows[i],
+            abs(highs[i] - closes[i - 1]),
+            abs(lows[i] - closes[i - 1]),
+        )
+        trs.append(tr)
+    atr14 = round(sum(trs[-14:]) / min(14, len(trs)), 4) if trs else 0.0
+
+    # Support / Resistance (ostatnie 20 sesji)
+    recent_h = highs[-20:]
+    recent_l = lows[-20:]
+    resistance = round(max(recent_h), 4)
+    support = round(min(recent_l), 4)
+
+    last_c = closes[-1]
+    last_rsi = rsi[-1]
+    last_s20 = sma20[-1]
+    last_s50 = sma50[-1]
+    last_macd = macd_line[-1]
+    last_sig = sig_line[-1]
+    last_bb_u = bb_upper[-1]
+    last_bb_l = bb_lower[-1]
+
+    # Confluence score 0..100
+    score = 50
+    signals = []
+    if last_s20 is not None:
+        if last_c > last_s20:
+            score += 8
+            signals.append("Cena powyżej SMA-20 (krótkoterminowa przewaga kupujących)")
+        else:
+            score -= 8
+            signals.append("Cena poniżej SMA-20 (presja podażowa w krótkim terminie)")
+    if last_s50 is not None:
+        if last_c > last_s50:
+            score += 9
+            signals.append("Cena powyżej SMA-50 (trend średnioterminowy wzrostowy)")
+        else:
+            score -= 9
+            signals.append("Cena poniżej SMA-50 (trend średnioterminowy słabszy)")
+    if last_s20 is not None and last_s50 is not None:
+        if last_s20 > last_s50:
+            score += 6
+            signals.append("Układ SMA-20 > SMA-50 (złoty kierunek średnich)")
+        else:
+            score -= 6
+            signals.append("Układ SMA-20 < SMA-50 (słabsza struktura trendu)")
+    if last_rsi is not None:
+        if last_rsi < 32:
+            score += 10
+            signals.append(f"RSI-14 = {last_rsi:.1f} (wyprzedanie — możliwe odbicie)")
+        elif last_rsi > 70:
+            score -= 10
+            signals.append(f"RSI-14 = {last_rsi:.1f} (wykupienie — ryzyko korekty)")
+        elif last_rsi >= 50:
+            score += 5
+            signals.append(f"RSI-14 = {last_rsi:.1f} (momentum lekko wzrostowe)")
+        else:
+            score -= 5
+            signals.append(f"RSI-14 = {last_rsi:.1f} (momentum lekko spadkowe)")
+    if last_macd is not None and last_sig is not None:
+        if last_macd > last_sig:
+            score += 8
+            signals.append("MACD powyżej linii sygnału (sygnał popytowy)")
+        else:
+            score -= 8
+            signals.append("MACD poniżej linii sygnału (sygnał ostrożności)")
+
+    atr_pct = round((atr14 / last_c) * 100.0, 2) if last_c > 0 else 0.0
+    score = max(12, min(88, int(round(score))))
+    trend = "Wzrostowy" if score >= 60 else "Spadkowy" if score <= 40 else "Boczny / Mieszany"
+    risk_level = "Wysokie" if atr_pct >= 3.2 else "Niskie" if atr_pct <= 1.25 else "Średnie"
+
+    return {
+        "lastClose": round(last_c, 4),
+        "rsi14": last_rsi,
+        "sma20": round(last_s20, 4) if last_s20 is not None else None,
+        "sma50": round(last_s50, 4) if last_s50 is not None else None,
+        "macd": last_macd,
+        "macdSignal": last_sig,
+        "macdHist": hist_line[-1],
+        "bbUpper": last_bb_u,
+        "bbLower": last_bb_l,
+        "atr14": atr14,
+        "atrPct": atr_pct,
+        "support20": support,
+        "resistance20": resistance,
+        "confluenceScore": score,
+        "trend": trend,
+        "riskLevel": risk_level,
+        "signals": signals,
+        "series": {
+            "sma20": [round(v, 4) if v is not None else None for v in sma20],
+            "sma50": [round(v, 4) if v is not None else None for v in sma50],
+            "bbUpper": bb_upper,
+            "bbLower": bb_lower,
+            "rsi14": rsi,
+            "macdHist": hist_line,
+        },
+    }
+
+
+def fetch_stooq_quote(code: str) -> dict | None:
+    if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
+        return None
+    url = f"https://stooq.pl/q/l/?s={urllib.parse.quote(code)}&f=sd2t2ohlcv&h&e=csv"
+    raw = fetch_url_bytes(url, timeout=10).decode("utf-8", "ignore")
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return None
+    cols = lines[1].split(",")
+    if len(cols) < 7 or cols[6] in ("N/D", "", "0"):
+        return None
+    open_p = float(cols[3]) if cols[3] not in ("N/D", "") else float(cols[6])
+    high_p = float(cols[4]) if cols[4] not in ("N/D", "") else float(cols[6])
+    low_p = float(cols[5]) if cols[5] not in ("N/D", "") else float(cols[6])
+    close_p = float(cols[6])
+    vol = int(float(cols[7])) if len(cols) > 7 and cols[7] not in ("N/D", "") else 0
+    pct = ((close_p - open_p) / open_p * 100.0) if open_p > 0 else 0.0
+    return {
+        "symbol": cols[0],
+        "date": cols[1],
+        "time": cols[2],
+        "open": round(open_p, 4),
+        "high": round(high_p, 4),
+        "low": round(low_p, 4),
+        "price": round(close_p, 4),
+        "volume": vol,
+        "changePercent": round(pct, 2),
+        "source": "Stooq",
+    }
+
+
+def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dict:
+    if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
+        raise ValueError("Nieprawidłowy kod Stooq.")
+    if interval not in ("d", "w", "m"):
+        interval = "d"
+    url = f"https://stooq.pl/q/d/l/?s={urllib.parse.quote(code)}&i={interval}"
+    raw = fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore")
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if len(lines) < 5 or "Date" not in lines[0]:
+        raise ValueError("Brak historii świec dla podanego symbolu.")
+    candles = []
+    for ln in lines[1:]:
+        cols = ln.split(",")
+        if len(cols) < 5:
+            continue
+        try:
+            candles.append({
+                "date": cols[0],
+                "open": float(cols[1]),
+                "high": float(cols[2]),
+                "low": float(cols[3]),
+                "close": float(cols[4]),
+                "volume": int(float(cols[5])) if len(cols) > 5 and cols[5] else 0,
+            })
+        except Exception:
+            continue
+    candles = candles[-max(30, min(260, limit)):]
+    indicators = compute_indicators(candles)
+    return {"code": code, "interval": interval, "candles": candles, "indicators": indicators, "source": "Stooq"}
 
 
 class XtbPcHandler(SimpleHTTPRequestHandler):
@@ -41,7 +442,6 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
     def log_message(self, format, *args):
-        # Nie logujemy parametrów URL z potencjalnymi tokenami
         pass
 
     def _send_json(self, code: int, payload: dict):
@@ -58,68 +458,96 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "2.0"})
+            return
+
+        if parsed.path == "/api/catalog":
+            self._send_json(200, {"items": CATALOG})
+            return
+
+        if parsed.path == "/api/search":
+            q = params.get("q", [""])[0].strip().lower()
+            matches = [
+                it for it in CATALOG
+                if not q or q in it["symbol"].lower() or q in it["name"].lower() or q in it["xtb"].lower() or q in it["cat"].lower()
+            ]
+            self._send_json(200, {"items": matches[:15]})
             return
 
         if parsed.path == "/api/stooq":
             code = params.get("s", [""])[0].strip().lower()
-            if not re.match(r"^[a-z0-9._^-]{1,20}$", code):
-                self._send_json(400, {"error": "Nieprawidłowy kod Stooq."})
-                return
-            url = f"https://stooq.pl/q/l/?s={urllib.parse.quote(code)}&f=sd2t2ohlcv&h&e=csv"
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "XTBAnalizatorPC/1.0"})
-                with urllib.request.urlopen(req, timeout=12) as resp:
-                    lines = [ln.strip() for ln in resp.read().decode("utf-8", "ignore").splitlines() if ln.strip()]
-                if len(lines) < 2:
-                    self._send_json(404, {"error": "Brak danych CSV ze Stooq."})
+                quote = fetch_stooq_quote(code)
+                if not quote:
+                    self._send_json(404, {"error": f"Brak notowania dla kodu: {code}"})
                     return
-                cols = lines[1].split(",")
-                if len(cols) < 7 or cols[6] in ("N/D", ""):
-                    self._send_json(404, {"error": "Brak notowania dla symbolu."})
-                    return
-                open_p = float(cols[3]) if cols[3] not in ("N/D", "") else float(cols[6])
-                close_p = float(cols[6])
-                pct = ((close_p - open_p) / open_p * 100.0) if open_p > 0 else 0.0
-                self._send_json(200, {
-                    "symbol": cols[0],
-                    "price": round(close_p, 2),
-                    "open": round(open_p, 2),
-                    "changePercent": round(pct, 2),
-                    "source": "Stooq",
-                })
+                self._send_json(200, quote)
+            except Exception as exc:
+                self._send_json(502, {"error": sanitize(str(exc))})
+            return
+
+        if parsed.path == "/api/stooq/history":
+            code = params.get("s", [""])[0].strip().lower()
+            interval = params.get("i", ["d"])[0].strip().lower()
+            try:
+                limit = int(params.get("limit", ["120"])[0])
+            except Exception:
+                limit = 120
+            try:
+                data = fetch_stooq_history(code, interval, limit)
+                self._send_json(200, data)
             except Exception as exc:
                 self._send_json(502, {"error": sanitize(str(exc))})
             return
 
         if parsed.path == "/api/rss":
-            query = params.get("q", ["giełda akcje GPW XTB"])[0][:160]
-            url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=pl&gl=PL&ceid=PL:pl"
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 XTBAnalizatorPC/1.0"})
-                with urllib.request.urlopen(req, timeout=12) as resp:
-                    xml_bytes = resp.read()
-                root = ET.fromstring(xml_bytes)
-                items = []
-                for item in root.findall(".//item")[:14]:
-                    raw_title = (item.findtext("title") or "").strip()
-                    title = raw_title.rsplit(" - ", 1)[0] if " - " in raw_title else raw_title
-                    desc = re.sub(r"<[^>]+>", "", html.unescape(item.findtext("description") or "")).strip()
-                    source_el = item.find("source")
-                    source = source_el.text.strip() if source_el is not None and source_el.text else "Google News"
-                    link = (item.findtext("link") or "").strip()
-                    pub = (item.findtext("pubDate") or "").strip()
-                    if title:
-                        items.append({
-                            "title": title,
-                            "summary": desc[:240] or "Wiadomość pobrana z publicznego kanału Google News RSS.",
-                            "source": source,
-                            "url": link,
-                            "pubDate": pub,
-                        })
-                self._send_json(200, {"items": items})
-            except Exception as exc:
-                self._send_json(502, {"error": sanitize(str(exc))})
+            query = params.get("q", ["giełda OR akcje OR GPW OR XTB OR Wall Street"])[0].strip()[:180]
+            lang = params.get("lang", ["both"])[0].strip().lower()
+            yahoo_sym = params.get("symbol", [""])[0].strip()
+            items = []
+            errors = []
+            sources_used = []
+
+            if lang in ("pl", "both"):
+                try:
+                    url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=pl&gl=PL&ceid=PL:pl"
+                    items.extend(parse_rss_feed(fetch_url_bytes(url), "Google News PL", 14))
+                    sources_used.append("Google News PL")
+                except Exception as exc:
+                    errors.append(f"Google News PL: {sanitize(str(exc))}")
+
+            if lang in ("en", "both"):
+                try:
+                    url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query + ' stock market')}&hl=en-US&gl=US&ceid=US:en"
+                    items.extend(parse_rss_feed(fetch_url_bytes(url), "Google News EN", 10))
+                    sources_used.append("Google News EN")
+                except Exception as exc:
+                    errors.append(f"Google News EN: {sanitize(str(exc))}")
+
+            if yahoo_sym and re.match(r"^[A-Za-z0-9._=-]{1,16}$", yahoo_sym):
+                try:
+                    yurl = f"https://feeds.finance.yahoo.com/rss/2.0/headline?s={urllib.parse.quote(yahoo_sym)}&region=US&lang=en-US"
+                    items.extend(parse_rss_feed(fetch_url_bytes(yurl), "Yahoo Finance", 10))
+                    sources_used.append("Yahoo Finance")
+                except Exception as exc:
+                    errors.append(f"Yahoo Finance: {sanitize(str(exc))}")
+
+            # Deduplikacja i sortowanie od najnowszych
+            seen = set()
+            deduped = []
+            for it in sorted(items, key=lambda x: x["publishedAtMs"], reverse=True):
+                key = re.sub(r"\W+", "", it["title"].lower())[:52]
+                if key in seen:
+                    continue
+                seen.add(key)
+                deduped.append(it)
+
+            self._send_json(200, {
+                "items": deduped[:40],
+                "sources": sources_used,
+                "errors": errors,
+                "query": query,
+            })
             return
 
         return super().do_GET()
@@ -128,10 +556,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         if self.path != "/api/proxy":
             self._send_json(404, {"error": "Nieznany endpoint."})
             return
-
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length > 256_000:
+            if length > 512_000:
                 self._send_json(413, {"error": "Zbyt duże żądanie."})
                 return
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -145,7 +572,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 self._send_json(400, {"error": "Dozwolony jest wyłącznie protokół HTTPS (lub HTTP dla localhost)."})
                 return
 
-            req_headers = {"Content-Type": "application/json", "User-Agent": "XTBAnalizatorPC/1.0"}
+            req_headers = {"Content-Type": "application/json", "User-Agent": "XTBAnalizatorPC/2.0"}
             for k, v in headers.items():
                 if str(k).lower() in ("authorization", "x-api-key", "api-key", "anthropic-version", "content-type"):
                     req_headers[str(k)] = str(v)
@@ -153,7 +580,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             data_bytes = json.dumps(body).encode("utf-8") if body is not None else None
             req = urllib.request.Request(target_url, data=data_bytes, headers=req_headers, method="POST")
             ctx = ssl.create_default_context() if parsed.scheme == "https" else None
-            with urllib.request.urlopen(req, timeout=45, context=ctx) as resp:
+            with urllib.request.urlopen(req, timeout=50, context=ctx) as resp:
                 resp_text = resp.read().decode("utf-8", "replace")
                 self._send_json(200, {"status": resp.status, "text": resp_text})
         except urllib.error.HTTPError as exc:
@@ -164,13 +591,9 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    import sys
-    import threading
-    import webbrowser
-
     server = ThreadingHTTPServer((HOST, PORT), XtbPcHandler)
     url = f"http://{HOST}:{PORT}"
-    print(f"XTB Analizator PC dziala pod adresem: {url}")
+    print(f"XTB Analizator PC PRO dziala pod adresem: {url}")
     print("Jesli przegladarka nie otworzyla sie sama, wklej ten adres do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
     if "--open" in sys.argv:

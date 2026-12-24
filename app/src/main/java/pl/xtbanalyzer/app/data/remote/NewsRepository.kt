@@ -1,6 +1,7 @@
 package pl.xtbanalyzer.app.data.remote
 
 import android.util.Xml
+import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -10,6 +11,7 @@ import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
 import pl.xtbanalyzer.app.domain.model.NewsArticle
 import pl.xtbanalyzer.app.domain.model.SentimentType
+import pl.xtbanalyzer.app.security.SecretSanitizer
 import java.io.StringReader
 import java.net.URLEncoder
 import java.time.LocalDate
@@ -30,11 +32,19 @@ private data class FinnhubNewsDto(
     val related: String = ""
 )
 
+data class NewsSearchResult(
+    val articles: List<NewsArticle>,
+    val sourcesUsed: List<String>,
+    val errors: List<String>
+)
+
 /**
- * Pobiera legalne wiadomości finansowe z:
- * 1) Finnhub `/news?category=general` i `/company-news` (jeśli podano klucz API)
- * 2) Publicznego kanału Google News RSS (PL/EN, bez klucza API)
- * Ocenia wstępny sentyment leksykalnie (PL + EN) przed opcjonalną analizą AI.
+ * Ulepszona wyszukiwarka informacji finansowych (Multi-Source):
+ * 1) Finnhub `/news?category=general` i `/company-news` (gdy podano klucz)
+ * 2) Google News RSS PL (`hl=pl&gl=PL`) — dla zapytań użytkownika i obserwowanych symboli
+ * 3) Google News RSS EN (`hl=en-US&gl=US`) — wiadomości globalne USA/FX/AI
+ * 4) Yahoo Finance RSS — nagłówki spółkowe dla symboli US
+ * Nie ukrywa błędów: zwraca listę działających źródeł i ewentualne komunikaty diagnostyczne.
  */
 class NewsRepository(
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
@@ -47,39 +57,95 @@ class NewsRepository(
         watchedSymbols: Set<String>,
         finnhubKey: String,
         useGoogleRss: Boolean
-    ): List<NewsArticle> = withContext(Dispatchers.IO) {
+    ): List<NewsArticle> = searchNews(
+        query = "",
+        watchedSymbols = watchedSymbols,
+        finnhubKey = finnhubKey,
+        useGoogleRss = useGoogleRss
+    ).articles
+
+    suspend fun searchNews(
+        query: String,
+        watchedSymbols: Set<String>,
+        finnhubKey: String,
+        useGoogleRss: Boolean
+    ): NewsSearchResult = withContext(Dispatchers.IO) {
         val collected = mutableListOf<NewsArticle>()
+        val sourcesUsed = mutableListOf<String>()
+        val errors = mutableListOf<String>()
+        val cleanQuery = query.trim()
 
         if (finnhubKey.isNotBlank()) {
-            runCatching { collected.addAll(fetchFinnhubMarketNews(finnhubKey)) }
-            watchedSymbols.filter { !it.endsWith(".PL") && !it.endsWith(".UK") }.take(3).forEach { sym ->
-                runCatching { collected.addAll(fetchFinnhubCompanyNews(sym, finnhubKey)) }
+            runCatching {
+                val general = fetchFinnhubMarketNews(finnhubKey)
+                val filtered = if (cleanQuery.isBlank()) general else general.filter {
+                    val needle = cleanQuery.lowercase(Locale.ROOT).substringBefore(" ")
+                    it.title.lowercase(Locale.ROOT).contains(needle) ||
+                        it.summary.lowercase(Locale.ROOT).contains(needle)
+                }
+                collected.addAll(filtered)
+                if (filtered.isNotEmpty()) sourcesUsed.add("Finnhub")
+            }.onFailure { errors.add("Finnhub: ${SecretSanitizer.sanitize(it.message)}") }
+
+            if (cleanQuery.isBlank()) {
+                watchedSymbols.filter { !it.endsWith(".PL") && !it.endsWith(".UK") }.take(3).forEach { sym ->
+                    runCatching { collected.addAll(fetchFinnhubCompanyNews(sym, finnhubKey)) }
+                }
             }
         }
 
         if (useGoogleRss) {
-            runCatching { collected.addAll(fetchGoogleNewsRss("giełda OR akcje OR GPW OR XTB OR Wall Street")) }
-            val keyQuery = watchedSymbols.take(3).joinToString(" OR ") { it.substringBefore(".") }
-            if (keyQuery.isNotBlank()) {
-                runCatching { collected.addAll(fetchGoogleNewsRss("$keyQuery stock OR akcje")) }
+            val plQuery = cleanQuery.ifBlank { "giełda OR akcje OR GPW OR XTB OR Wall Street" }
+            runCatching {
+                val plItems = fetchGoogleNewsRss(plQuery, isPolish = true)
+                collected.addAll(plItems)
+                if (plItems.isNotEmpty()) sourcesUsed.add("Google News PL")
+            }.onFailure { errors.add("Google News PL: ${SecretSanitizer.sanitize(it.message)}") }
+
+            val enQuery = if (cleanQuery.isBlank()) {
+                val watchQ = watchedSymbols.take(3).joinToString(" OR ") { it.substringBefore(".") }
+                if (watchQ.isNotBlank()) "$watchQ stock market" else "stock market NVIDIA Apple"
+            } else {
+                "$cleanQuery stock market"
+            }
+            runCatching {
+                val enItems = fetchGoogleNewsRss(enQuery, isPolish = false)
+                collected.addAll(enItems)
+                if (enItems.isNotEmpty()) sourcesUsed.add("Google News EN")
+            }.onFailure { errors.add("Google News EN: ${SecretSanitizer.sanitize(it.message)}") }
+
+            val yahooSym = if (cleanQuery.isNotBlank() && cleanQuery.matches(Regex("^[A-Za-z]{1,6}$"))) {
+                cleanQuery.uppercase(Locale.ROOT)
+            } else {
+                watchedSymbols.firstOrNull { !it.endsWith(".PL") && !it.endsWith(".UK") }
+            }
+            if (!yahooSym.isNullOrBlank()) {
+                runCatching {
+                    val yItems = fetchYahooFinanceRss(yahooSym)
+                    collected.addAll(yItems)
+                    if (yItems.isNotEmpty()) sourcesUsed.add("Yahoo Finance")
+                }.onFailure { errors.add("Yahoo Finance: ${SecretSanitizer.sanitize(it.message)}") }
             }
         }
 
-        if (collected.isEmpty()) {
-            demoNewsFallback()
-        } else {
-            collected
-                .distinctBy { it.title.lowercase(Locale.ROOT).take(60) }
-                .sortedByDescending { it.publishedAtEpochMs }
-                .take(30)
-        }
+        val deduped = collected
+            .distinctBy { it.title.lowercase(Locale.ROOT).replace(Regex("\\W+"), "").take(52) }
+            .sortedByDescending { it.publishedAtEpochMs }
+            .take(40)
+
+        val finalArticles = if (deduped.isEmpty()) demoNewsFallback() else deduped
+        NewsSearchResult(
+            articles = finalArticles,
+            sourcesUsed = sourcesUsed.distinct(),
+            errors = errors
+        )
     }
 
     private fun fetchFinnhubMarketNews(apiKey: String): List<NewsArticle> {
         val url = "https://finnhub.io/api/v1/news?category=general&token=$apiKey"
         val request = Request.Builder().url(url).get().build()
         httpClient.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) return emptyList()
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
             val body = resp.body?.string().orEmpty()
             val items = json.decodeFromString<List<FinnhubNewsDto>>(body)
             return items.take(12).map { dto -> mapFinnhubDto(dto, emptyList()) }
@@ -100,13 +166,15 @@ class NewsRepository(
     }
 
     private fun mapFinnhubDto(dto: FinnhubNewsDto, fallbackSymbols: List<String>): NewsArticle {
-        val text = "${dto.headline} ${dto.summary}"
+        val title = cleanHtmlText(dto.headline)
+        val summary = cleanHtmlText(dto.summary)
+        val text = "$title $summary"
         val (sentiment, score) = analyzeSentiment(text)
         val symbols = (dto.related.split(",").map { it.trim() }.filter { it.isNotBlank() } + fallbackSymbols).distinct()
         return NewsArticle(
-            id = "fh_${dto.id}_${dto.headline.hashCode()}",
-            title = dto.headline,
-            summary = dto.summary.ifBlank { "Kliknij lub otwórz link źródłowy, aby przeczytać pełną depeszę." },
+            id = "fh_${dto.id}_${title.hashCode()}",
+            title = title,
+            summary = summary.ifBlank { "Kliknij źródło, aby przeczytać pełną depeszę." },
             source = dto.source.ifBlank { "Finnhub" },
             url = dto.url,
             publishedAtEpochMs = if (dto.datetime > 0L) dto.datetime * 1000L else System.currentTimeMillis(),
@@ -116,22 +184,38 @@ class NewsRepository(
         )
     }
 
-    private fun fetchGoogleNewsRss(query: String): List<NewsArticle> {
+    private fun fetchGoogleNewsRss(query: String, isPolish: Boolean): List<NewsArticle> {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        val url = "https://news.google.com/rss/search?q=$encoded&hl=pl&gl=PL&ceid=PL:pl"
+        val localeParams = if (isPolish) "hl=pl&gl=PL&ceid=PL:pl" else "hl=en-US&gl=US&ceid=US:en"
+        val url = "https://news.google.com/rss/search?q=$encoded&$localeParams"
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Mozilla/5.0 XTBAnalizator/1.0")
+            .header("User-Agent", "Mozilla/5.0 XTBAnalizator/2.0")
             .get()
             .build()
         httpClient.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) return emptyList()
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
             val xml = resp.body?.string().orEmpty()
-            return parseRss(xml).take(12)
+            return parseRss(xml, if (isPolish) "Google News PL" else "Google News EN").take(14)
         }
     }
 
-    private fun parseRss(xmlContent: String): List<NewsArticle> {
+    private fun fetchYahooFinanceRss(symbol: String): List<NewsArticle> {
+        val encoded = URLEncoder.encode(symbol, "UTF-8")
+        val url = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=$encoded&region=US&lang=en-US"
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "Mozilla/5.0 XTBAnalizator/2.0")
+            .get()
+            .build()
+        httpClient.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
+            val xml = resp.body?.string().orEmpty()
+            return parseRss(xml, "Yahoo Finance").take(10)
+        }
+    }
+
+    private fun parseRss(xmlContent: String, defaultSource: String): List<NewsArticle> {
         val articles = mutableListOf<NewsArticle>()
         val parser = Xml.newPullParser()
         parser.setInput(StringReader(xmlContent))
@@ -139,7 +223,7 @@ class NewsRepository(
         var insideItem = false
         var title = ""
         var link = ""
-        var source = "Google News"
+        var source = defaultSource
         var pubDate = ""
         var desc = ""
 
@@ -148,19 +232,28 @@ class NewsRepository(
                 XmlPullParser.START_TAG -> when (parser.name) {
                     "item" -> {
                         insideItem = true
-                        title = ""; link = ""; source = "Google News"; pubDate = ""; desc = ""
+                        title = ""; link = ""; source = defaultSource; pubDate = ""; desc = ""
                     }
-                    "title" -> if (insideItem) title = parser.nextText().trim()
+                    "title" -> if (insideItem) title = cleanHtmlText(parser.nextText())
                     "link" -> if (insideItem) link = parser.nextText().trim()
-                    "source" -> if (insideItem) source = parser.nextText().trim()
+                    "source" -> if (insideItem) source = cleanHtmlText(parser.nextText()).ifBlank { defaultSource }
                     "pubDate" -> if (insideItem) pubDate = parser.nextText().trim()
-                    "description" -> if (insideItem) desc = parser.nextText().replace(Regex("<[^>]+>"), "").trim()
+                    "description" -> if (insideItem) desc = cleanHtmlText(parser.nextText())
                 }
                 XmlPullParser.END_TAG -> if (parser.name == "item" && insideItem) {
                     insideItem = false
                     if (title.isNotBlank()) {
-                        val cleanedTitle = title.substringBeforeLast(" - ").ifBlank { title }
-                        val (sentiment, score) = analyzeSentiment("$cleanedTitle $desc")
+                        val cleanedTitle = if (defaultSource.startsWith("Google")) {
+                            title.substringBeforeLast(" - ").ifBlank { title }
+                        } else {
+                            title
+                        }
+                        val cleanedDesc = if (desc.lowercase(Locale.ROOT).startsWith(cleanedTitle.lowercase(Locale.ROOT).take(26))) {
+                            ""
+                        } else {
+                            desc.take(260)
+                        }
+                        val (sentiment, score) = analyzeSentiment("$cleanedTitle $cleanedDesc")
                         val epoch = runCatching {
                             ZonedDateTime.parse(pubDate, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()
                         }.getOrDefault(System.currentTimeMillis())
@@ -168,11 +261,11 @@ class NewsRepository(
                             NewsArticle(
                                 id = "rss_${cleanedTitle.hashCode()}_$epoch",
                                 title = cleanedTitle,
-                                summary = desc.take(240).ifBlank { "Wiadomość pobrana z publicznego kanału RSS." },
-                                source = source.ifBlank { "Media finansowe" },
+                                summary = cleanedDesc.ifBlank { "Nagłówek z $source. Kliknij „Źródło”, aby przeczytać całość." },
+                                source = source,
                                 url = link,
                                 publishedAtEpochMs = epoch,
-                                relatedSymbols = detectSymbols("$cleanedTitle $desc"),
+                                relatedSymbols = detectSymbols("$cleanedTitle $cleanedDesc"),
                                 sentiment = sentiment,
                                 sentimentScore = score
                             )
@@ -185,9 +278,18 @@ class NewsRepository(
         return articles
     }
 
+    private fun cleanHtmlText(raw: String): String {
+        if (raw.isBlank()) return ""
+        return HtmlCompat.fromHtml(raw, HtmlCompat.FROM_HTML_MODE_LEGACY)
+            .toString()
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     private fun detectSymbols(text: String): List<String> {
         val upper = text.uppercase(Locale.ROOT)
         val matches = mutableListOf<String>()
+        if ("XTB" in upper) matches.add("XTB.PL")
         if ("NVIDIA" in upper || "NVDA" in upper) matches.add("NVDA")
         if ("APPLE" in upper || "AAPL" in upper) matches.add("AAPL")
         if ("MICROSOFT" in upper || "MSFT" in upper) matches.add("MSFT")
@@ -196,7 +298,7 @@ class NewsRepository(
         if ("PKO" in upper) matches.add("PKO.PL")
         if ("ORLEN" in upper || "PKN" in upper) matches.add("PKN.PL")
         if ("S&P" in upper || "SP500" in upper) matches.add("CSPX.UK")
-        if ("ZŁOTO" in upper || "GOLD" in upper) matches.add("GLD")
+        if ("ZŁOTO" in upper || "GOLD" in upper || "XAU" in upper) matches.add("GLD")
         return matches.distinct()
     }
 
@@ -204,13 +306,13 @@ class NewsRepository(
         val lower = text.lowercase(Locale.ROOT)
         val positiveWords = listOf(
             "wzrost", "zysk", "rekord", "przebija", "lepsze", "optymizm", "kupuj", "rekomendacja",
-            "dywidenda", "awansu", "sukces", "rally", "surge", "beat", "growth", "profit",
-            "upgrade", "bullish", "record", "gain", "strong", "boost"
+            "dywidenda", "sukces", "hossa", "odbicie", "rally", "surge", "beat", "growth", "profit",
+            "upgrade", "bullish", "record", "gain", "strong", "boost", "soars", "outperform"
         )
         val negativeWords = listOf(
             "spadek", "strata", "ryzyko", "kryzys", "kara", "pozew", "gorsze", "wyprzedaż",
-            "obniża", "recesja", "wojna", "cła", "crash", "drop", "loss", "downgrade",
-            "bearish", "miss", "warning", "lawsuit", "selloff", "weak", "cut"
+            "obniża", "recesja", "wojna", "cła", "bessa", "crash", "drop", "loss", "downgrade",
+            "bearish", "miss", "warning", "lawsuit", "selloff", "weak", "cut", "plunge", "tariff"
         )
         val pos = positiveWords.count { it in lower }
         val neg = negativeWords.count { it in lower }
@@ -262,7 +364,7 @@ class NewsRepository(
             ),
             NewsArticle(
                 id = "demo_4",
-                title = "Złoto utrzymuje trend wzrostowy w otoczeniu niepewności geopolitycznej i oczekiwanych decyzji banków centralnych",
+                title = "Złoto utrzymuje trend wzrostowy w otoczeniu niepewności geopolitycznej",
                 summary = "Fundusze ETF oparte o złoto notują stabilny napływ kapitału jako element dywersyfikacji ryzyka.",
                 source = "Podsumowanie demo",
                 url = "",

@@ -159,6 +159,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                     AppTab.NEWS -> NewsScreen(
                         uiState = uiState,
                         onRefresh = vm::refreshNews,
+                        onSearchQueryChanged = vm::setNewsSearchQuery,
                         onSentimentFilterChanged = vm::setSentimentFilter,
                         onSendEmailDigest = { symbols ->
                             emailSheetSymbols = symbols

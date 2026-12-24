@@ -22,12 +22,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +49,7 @@ import pl.xtbanalyzer.app.ui.MainUiState
 import pl.xtbanalyzer.app.ui.components.SentimentBadge
 import pl.xtbanalyzer.app.ui.components.ShimmerBox
 import pl.xtbanalyzer.app.ui.components.StatusPill
+import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
 import pl.xtbanalyzer.app.ui.theme.XtbColors
 import java.time.Instant
 import java.time.ZoneId
@@ -53,11 +58,13 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun NewsScreen(
     uiState: MainUiState,
-    onRefresh: () -> Unit,
+    onRefresh: (String?) -> Unit,
+    onSearchQueryChanged: (String) -> Unit,
     onSentimentFilterChanged: (SentimentType?) -> Unit,
     onSendEmailDigest: (List<String>?) -> Unit
 ) {
     val context = LocalContext.current
+    val hotTopics = remember { listOf("XTB", "WIG20", "NVIDIA", "Fed", "Złoto", "Bitcoin", "Tesla") }
     val filtered = remember(uiState.news, uiState.selectedSentimentFilter) {
         if (uiState.selectedSentimentFilter == null) uiState.news
         else uiState.news.filter { it.sentiment == uiState.selectedSentimentFilter }
@@ -91,7 +98,7 @@ fun NewsScreen(
                     IconButton(onClick = { onSendEmailDigest(null) }) {
                         Icon(Icons.Rounded.Email, contentDescription = "Wyślij przegląd e-mailem", tint = XtbColors.TextPrimary)
                     }
-                    IconButton(onClick = onRefresh, enabled = !uiState.isRefreshingNews) {
+                    IconButton(onClick = { onRefresh(uiState.newsSearchQuery) }, enabled = !uiState.isRefreshingNews) {
                         if (uiState.isRefreshingNews) {
                             CircularProgressIndicator(
                                 color = XtbColors.RedBright,
@@ -102,6 +109,65 @@ fun NewsScreen(
                             Icon(Icons.Rounded.Refresh, contentDescription = "Odśwież", tint = XtbColors.RedBright)
                         }
                     }
+                }
+            }
+        }
+
+        // Live multi-source search bar
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = uiState.newsSearchQuery,
+                        onValueChange = onSearchQueryChanged,
+                        placeholder = { Text("Szukaj spółki lub tematu (np. XTB, NVDA)...") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, null, tint = XtbColors.TextMuted) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = redBlackTextFieldColors(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = { onRefresh(uiState.newsSearchQuery) },
+                        enabled = !uiState.isRefreshingNews,
+                        colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Szukaj", fontWeight = FontWeight.Bold)
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    hotTopics.forEach { topic ->
+                        FilterChip(
+                            selected = uiState.newsSearchQuery.equals(topic, ignoreCase = true),
+                            onClick = {
+                                onSearchQueryChanged(topic)
+                                onRefresh(topic)
+                            },
+                            label = { Text(topic) },
+                            colors = chipColors()
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = XtbColors.SurfaceElevated,
+                    border = BorderStroke(1.dp, XtbColors.Border),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = uiState.newsSourcesStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = XtbColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
                 }
             }
         }
