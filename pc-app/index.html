@@ -391,75 +391,79 @@
   .mascot-tip.show { display: block; opacity: 1; transform: translateY(0) scale(1); }
   .mascot-tip strong { color: var(--red-bright); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
 
-  /* Żywy pełnosylwetkowy Byk bez klatki/kółka */
+  /* Żywa maskotka Byk AI — uroczy styl maskotki w kolorach aplikacji (obsydian + czerwień) */
   .mascot-fab {
-    width: 128px; height: 116px; padding: 0; margin: 0;
+    width: 138px; height: 146px; padding: 0; margin: 0;
     border: none; background: transparent; box-shadow: none;
     cursor: pointer; position: relative; outline: none;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     transition: transform .22s cubic-bezier(.22,1,.36,1);
-    filter: drop-shadow(0 8px 14px rgba(0,0,0,.7));
+    filter: drop-shadow(0 10px 16px rgba(0,0,0,.72));
   }
-  .mascot-fab:hover { transform: translateY(-4px) scale(1.05); }
-  .mascot-fab .bull-svg { width: 126px; height: 102px; display: block; overflow: visible; }
+  .mascot-fab:hover { transform: translateY(-5px) scale(1.05); }
+  .mascot-fab .bull-svg { width: 136px; height: 132px; display: block; overflow: visible; }
   .mascot-mood {
-    margin-top: -8px; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
+    margin-top: -6px; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
     color: #fff; background: rgba(15,15,19,.92); border: 1px solid var(--red);
-    border-radius: 99px; padding: 1px 8px; text-transform: uppercase;
-    box-shadow: 0 2px 10px rgba(217,28,43,.4);
+    border-radius: 99px; padding: 1.5px 9px; text-transform: uppercase;
+    box-shadow: 0 2px 10px rgba(217,28,43,.45);
     transition: border-color .2s, color .2s;
   }
 
-  /* Niezależne animacje części ciała byka */
-  .bull-shadow { transform-origin: 80px 108px; animation: shadowPulse 3.2s ease-in-out infinite; }
-  .bull-body { transform-origin: 78px 66px; animation: bullBreathe 3.2s ease-in-out infinite; }
-  .bull-head { transform-origin: 48px 54px; animation: bullHeadIdle 5.2s ease-in-out infinite; }
-  .bull-tail { transform-origin: 120px 58px; animation: bullTailWag 2.1s ease-in-out infinite; }
-  .bull-ear-l { transform-origin: 54px 37px; animation: earTwitchL 6.4s ease-in-out infinite; }
-  .bull-ear-r { transform-origin: 31px 38px; animation: earTwitchR 7.1s ease-in-out infinite; }
-  .bull-eye-grp { transform-origin: 36px 49px; animation: bullBlink 4.4s infinite; }
-  .bull-horn { animation: bullHornGlow 3.6s ease-in-out infinite; }
-  .bull-ring { transform-origin: 24px 66px; animation: ringSwing 3.4s ease-in-out infinite; }
-  .bull-leg-paw { transform-origin: 56px 76px; animation: hoofPaw 5.8s ease-in-out infinite; }
-  .bull-jaw { transform-origin: 26px 61px; }
-  .bull-snort-l { animation: snortPuff 3.4s ease-out infinite; transform-origin: 19px 62px; }
-  .bull-snort-r { animation: snortPuff 3.4s ease-out 1.7s infinite; transform-origin: 29px 63px; }
-  .bull-spark-1 { animation: sparkRise 2.8s ease-in-out infinite; }
-  .bull-spark-2 { animation: sparkRise 3.4s ease-in-out .9s infinite; }
-  .bull-spark-3 { animation: sparkRise 3.1s ease-in-out 1.8s infinite; }
+  /* Niezależne animacje całej maskotki */
+  .chibi-shadow { transform-origin: 76px 134px; animation: shadowPulse 3s ease-in-out infinite; }
+  .chibi-body { transform-origin: 74px 106px; animation: bullBreathe 3s ease-in-out infinite; }
+  .chibi-head { transform-origin: 74px 72px; animation: chibiHeadIdle 4.8s ease-in-out infinite; }
+  .chibi-tuft { transform-origin: 74px 28px; animation: tuftBounce 3.2s ease-in-out infinite; }
+  .chibi-ear-l { transform-origin: 48px 46px; animation: earTwitchL 5.8s ease-in-out infinite; }
+  .chibi-ear-r { transform-origin: 100px 46px; animation: earTwitchR 6.5s ease-in-out infinite; }
+  .chibi-eye-l { transform-origin: 60px 56px; animation: bullBlink 4.3s infinite; }
+  .chibi-eye-r { transform-origin: 88px 56px; animation: bullBlink 4.3s infinite; }
+  .chibi-tail { transform-origin: 54px 112px; animation: chibiTailWag 1.8s ease-in-out infinite; }
+  .chibi-arm-wave { transform-origin: 52px 88px; animation: armWave 3.2s ease-in-out infinite; }
+  .chibi-arm-hold { transform-origin: 96px 88px; animation: armHold 3.4s ease-in-out infinite; }
+  .chibi-holo { transform-origin: 118px 80px; animation: holoFloat 2.8s ease-in-out infinite; }
+  .chibi-mouth { transform-origin: 74px 72px; }
+  .chibi-bowtie { transform-origin: 74px 82px; animation: bowBounce 3s ease-in-out infinite; }
+  .chibi-badge { animation: badgeGlow 2.6s ease-in-out infinite; }
+  .chibi-spark-1 { animation: sparkRise 2.7s ease-in-out infinite; }
+  .chibi-spark-2 { animation: sparkRise 3.3s ease-in-out 1.1s infinite; }
 
-  /* Stany emocjonalne maskotki */
-  .mascot-fab:hover .bull-tail { animation-duration: .55s; }
-  .mascot-fab:hover .bull-snort-l, .mascot-fab:hover .bull-snort-r { animation-duration: 1.5s; }
-  .mascot-fab.state-talk .bull-head { animation: bullTalkHead .38s ease-in-out infinite; }
-  .mascot-fab.state-talk .bull-jaw { animation: bullJawTalk .26s ease-in-out infinite; }
-  .mascot-fab.state-talk .bull-tail { animation-duration: .65s; }
+  /* Reakcje na najechanie i stany AI */
+  .mascot-fab:hover .chibi-arm-wave { animation: armWaveFast .55s ease-in-out infinite; }
+  .mascot-fab:hover .chibi-tail { animation-duration: .55s; }
+  .mascot-fab.state-talk .chibi-head { animation: bullTalkHead .36s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-mouth { animation: mouthTalk .24s ease-in-out infinite; }
+  .mascot-fab.state-talk .chibi-arm-wave { animation: armWaveFast .7s ease-in-out infinite; }
   .mascot-fab.state-talk .mascot-mood { border-color: var(--red-bright); color: var(--red-bright); }
-  .mascot-fab.state-think .bull-body { animation: bullThinkBody 1.1s ease-in-out infinite; }
-  .mascot-fab.state-think .bull-head { animation: bullThinkHead 1.6s ease-in-out infinite; }
-  .mascot-fab.state-think .bull-snort-l, .mascot-fab.state-think .bull-snort-r { animation-duration: 1.05s; }
+  .mascot-fab.state-think .chibi-head { animation: bullThinkHead 1.5s ease-in-out infinite; }
+  .mascot-fab.state-think .chibi-holo { animation: holoThink 1s ease-in-out infinite; }
   .mascot-fab.state-think .mascot-mood { border-color: #f59e0b; color: #fbbf24; }
   .mascot-fab.state-happy { animation: bullHop .52s cubic-bezier(.22,1,.36,1) 2; }
-  .mascot-fab.state-happy .bull-tail { animation-duration: .35s; }
+  .mascot-fab.state-happy .chibi-arm-wave { animation: armWaveFast .42s ease-in-out infinite; }
+  .mascot-fab.state-happy .chibi-tail { animation-duration: .35s; }
   .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
 
-  @keyframes shadowPulse { 0%,100% { transform: scaleX(1); opacity:.58; } 50% { transform: scaleX(1.06); opacity:.42; } }
-  @keyframes bullBreathe { 0%,100% { transform: scale(1,1) translateY(0); } 50% { transform: scale(1.022,1.032) translateY(-1.6px); } }
-  @keyframes bullHeadIdle { 0%,100% { transform: rotate(0deg) translateY(0); } 30% { transform: rotate(-3.5deg) translateY(1.2px); } 65% { transform: rotate(2.5deg) translateY(-1.2px); } }
-  @keyframes bullTalkHead { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-4deg) translateY(-3px); } }
-  @keyframes bullJawTalk { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.18) translateY(1.2px); } }
-  @keyframes bullThinkBody { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03) translateY(-2px); } }
-  @keyframes bullThinkHead { 0%,100% { transform: rotate(6deg) translateY(1px); } 50% { transform: rotate(-3deg) translateY(-1px); } }
-  @keyframes bullHop { 0%,100% { transform: translateY(0); } 45% { transform: translateY(-14px) rotate(-3deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
-  @keyframes bullTailWag { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(18deg); } }
-  @keyframes earTwitchL { 0%,82%,100% { transform: rotate(0); } 86% { transform: rotate(-16deg); } 90% { transform: rotate(6deg); } 94% { transform: rotate(-8deg); } }
-  @keyframes earTwitchR { 0%,74%,100% { transform: rotate(0); } 78% { transform: rotate(15deg); } 83% { transform: rotate(-5deg); } }
+  @keyframes shadowPulse { 0%,100% { transform: scaleX(1); opacity:.58; } 50% { transform: scaleX(.92); opacity:.42; } }
+  @keyframes bullBreathe { 0%,100% { transform: scale(1,1) translateY(0); } 50% { transform: scale(1.028,1.032) translateY(-1.5px); } }
+  @keyframes chibiHeadIdle { 0%,100% { transform: rotate(0deg) translateY(0); } 28% { transform: rotate(-3deg) translateY(-1px); } 65% { transform: rotate(3deg) translateY(1px); } }
+  @keyframes tuftBounce { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(6deg) translateY(-1px); } }
+  @keyframes bullTalkHead { 0%,100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-2.5px); } }
+  @keyframes mouthTalk { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.32); } }
+  @keyframes bullThinkHead { 0%,100% { transform: rotate(7deg) translateY(1px); } 50% { transform: rotate(-4deg) translateY(-1px); } }
+  @keyframes bullHop { 0%,100% { transform: translateY(0); } 42% { transform: translateY(-15px) rotate(-3deg); } 75% { transform: translateY(-3px) rotate(2deg); } }
+  @keyframes chibiTailWag { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(22deg); } }
+  @keyframes armWave { 0%,55%,100% { transform: rotate(0deg); } 65% { transform: rotate(-22deg); } 75% { transform: rotate(6deg); } 85% { transform: rotate(-18deg); } }
+  @keyframes armWaveFast { 0%,100% { transform: rotate(-26deg); } 50% { transform: rotate(10deg); } }
+  @keyframes armHold { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-3.5deg) translateY(-1px); } }
+  @keyframes holoFloat { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4.5px) rotate(2deg); } }
+  @keyframes holoThink { 0%,100% { transform: translateY(0) scale(1); filter: brightness(1); } 50% { transform: translateY(-5px) scale(1.06); filter: brightness(1.35); } }
+  @keyframes bowBounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes badgeGlow { 0%,100% { filter: drop-shadow(0 0 1px rgba(34,197,94,.4)); } 50% { filter: drop-shadow(0 0 5px rgba(34,197,94,.95)); } }
+  @keyframes earTwitchL { 0%,82%,100% { transform: rotate(0); } 86% { transform: rotate(-14deg); } 90% { transform: rotate(5deg); } }
+  @keyframes earTwitchR { 0%,74%,100% { transform: rotate(0); } 78% { transform: rotate(13deg); } 83% { transform: rotate(-5deg); } }
   @keyframes bullBlink { 0%,91%,100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
-  @keyframes bullHornGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.38) drop-shadow(0 0 4px #ef233c); } }
-  @keyframes ringSwing { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-  @keyframes hoofPaw { 0%,70%,100% { transform: rotate(0deg) translate(0,0); } 78% { transform: rotate(-22deg) translate(-3px,-5px); } 85% { transform: rotate(8deg) translate(2px,1px); } 92% { transform: rotate(-14deg) translate(-2px,-3px); } }
-  @keyframes snortPuff { 0% { opacity: 0; transform: translate(0,0) scale(.35); } 20% { opacity: .82; } 100% { opacity: 0; transform: translate(-18px,10px) scale(1.7); } }
-  @keyframes sparkRise { 0% { opacity: 0; transform: translateY(8px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-22px); } }
+  @keyframes sparkRise { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-20px); } }
 
   .mascot-panel {
     width: 375px; max-width: calc(100vw - 28px); height: 465px; max-height: 66vh;
@@ -1245,14 +1249,20 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
     <div class="mascot-head">
       <div class="mascot-avatar-sm">
         <svg viewBox="0 0 64 64" width="100%" height="100%">
-          <path d="M10 22 C8 10, 18 6, 23 15 L25 22 Z" fill="#ef233c"/>
-          <path d="M54 22 C56 10, 46 6, 41 15 L39 22 Z" fill="#ef233c"/>
-          <path d="M15 24 Q32 16 49 24 L46 44 Q32 54 18 44 Z" fill="#171720" stroke="#d91c2b" stroke-width="2.4"/>
-          <circle cx="24" cy="33" r="3" fill="#ef233c"/>
-          <circle cx="40" cy="33" r="3" fill="#ef233c"/>
-          <ellipse cx="32" cy="43" rx="10" ry="6" fill="#261318" stroke="#d91c2b" stroke-width="1.6"/>
-          <circle cx="28" cy="43" r="1.5" fill="#fff"/>
-          <circle cx="36" cy="43" r="1.5" fill="#fff"/>
+          <path d="M16 25 Q10 13 21 13 Q19 20 25 24 Z" fill="#e5e2ea"/>
+          <path d="M48 25 Q54 13 43 13 Q45 20 39 24 Z" fill="#e5e2ea"/>
+          <ellipse cx="14" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
+          <ellipse cx="50" cy="28" rx="6" ry="3.5" fill="#2b252c" stroke="#d91c2b" stroke-width="1.2"/>
+          <ellipse cx="32" cy="34" rx="18" ry="15" fill="#231e26" stroke="#d91c2b" stroke-width="1.8"/>
+          <ellipse cx="25" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
+          <circle cx="24" cy="30.8" r="1.4" fill="#fff"/>
+          <ellipse cx="39" cy="32" rx="4.2" ry="4.6" fill="#0d0b10"/>
+          <circle cx="38" cy="30.8" r="1.4" fill="#fff"/>
+          <ellipse cx="32" cy="40" rx="8.5" ry="5.5" fill="#463a44"/>
+          <circle cx="28.5" cy="39.5" r="1.2" fill="#181216"/>
+          <circle cx="35.5" cy="39.5" r="1.2" fill="#181216"/>
+          <path d="M24 51 L32 54 L24 57 Z M40 51 L32 54 L40 57 Z" fill="#ef233c"/>
+          <circle cx="32" cy="54" r="2.6" fill="#b91c28"/>
         </svg>
       </div>
       <div class="mascot-head-title">
@@ -1275,102 +1285,149 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
     <span id="mascotTipText">Kliknij ikonę <b>?</b> przy dowolnym wskaźniku — podświetlę go i wytłumaczę!</span>
   </div>
 
-  <button type="button" class="mascot-fab" id="mascotFab" title="Pogłaszcz lub kliknij Byka AI, żeby otworzyć czat">
-    <svg class="bull-svg" viewBox="0 0 150 120" xmlns="http://www.w3.org/2000/svg">
+  <button type="button" class="mascot-fab" id="mascotFab" title="Kliknij Byka AI, żeby otworzyć czat!">
+    <svg class="bull-svg" viewBox="0 0 156 142" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="bullBodyGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2a242b"/>
-          <stop offset="55%" stop-color="#14141b"/>
-          <stop offset="100%" stop-color="#09090d"/>
+        <radialGradient id="cbFur" cx="45%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#3a303b"/>
+          <stop offset="60%" stop-color="#201b24"/>
+          <stop offset="100%" stop-color="#120f15"/>
+        </radialGradient>
+        <radialGradient id="cbBelly" cx="50%" cy="40%" r="65%">
+          <stop offset="0%" stop-color="#564a56"/>
+          <stop offset="100%" stop-color="#2b242c"/>
+        </radialGradient>
+        <linearGradient id="cbHorn" x1="0" y1="1" x2="0.4" y2="0">
+          <stop offset="0%" stop-color="#9e99a8"/>
+          <stop offset="55%" stop-color="#e5e3ec"/>
+          <stop offset="100%" stop-color="#ffffff"/>
         </linearGradient>
-        <linearGradient id="bullHornGrad" x1="0" y1="1" x2="0.5" y2="0">
-          <stop offset="0%" stop-color="#8b101b"/>
-          <stop offset="55%" stop-color="#ef233c"/>
-          <stop offset="100%" stop-color="#ff8a96"/>
+        <linearGradient id="cbBow" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff384a"/>
+          <stop offset="100%" stop-color="#b91422"/>
         </linearGradient>
-        <linearGradient id="bullArmorGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#d91c2b"/>
-          <stop offset="100%" stop-color="#ff384a"/>
+        <linearGradient id="cbHolo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="rgba(239,35,60,0.28)"/>
+          <stop offset="100%" stop-color="rgba(34,197,94,0.22)"/>
         </linearGradient>
       </defs>
 
-      <!-- Płynące iskry giełdowe w tle -->
-      <rect class="bull-spark-1" x="100" y="28" width="3.5" height="10" rx="1" fill="#22c55e" opacity="0"/>
-      <rect class="bull-spark-2" x="128" y="36" width="3.5" height="8" rx="1" fill="#ef233c" opacity="0"/>
-      <rect class="bull-spark-3" x="62" y="18" width="3" height="9" rx="1" fill="#22c55e" opacity="0"/>
+      <!-- Pływające świeczki/iskry w tle -->
+      <rect class="chibi-spark-1" x="28" y="28" width="4" height="10" rx="1" fill="#22c55e" opacity="0"/>
+      <rect class="chibi-spark-2" x="132" y="24" width="4" height="9" rx="1" fill="#ef233c" opacity="0"/>
 
       <!-- Cień na ziemi -->
-      <ellipse class="bull-shadow" cx="78" cy="108" rx="46" ry="7.5" fill="#000"/>
+      <ellipse class="chibi-shadow" cx="74" cy="134" rx="34" ry="6.5" fill="#000"/>
 
-      <!-- Tylna noga dalsza -->
-      <path d="M104 72 L114 96 L112 106 L120 106 L121 92 L112 70 Z" fill="#0c0c12"/>
-
-      <!-- Machający ogon z czerwonym płomieniem -->
-      <g class="bull-tail">
-        <path d="M119 56 Q137 52 135 72" fill="none" stroke="#1d1820" stroke-width="5" stroke-linecap="round"/>
-        <path d="M119 56 Q137 52 135 72" fill="none" stroke="#d91c2b" stroke-width="1.3" stroke-linecap="round"/>
-        <path d="M135 68 Q144 74 139 84 Q134 78 131 82 Q129 73 135 68 Z" fill="url(#bullArmorGrad)"/>
+      <!-- Machający uroczy ogonek -->
+      <g class="chibi-tail">
+        <path d="M53 111 Q34 108 32 95" fill="none" stroke="#221d26" stroke-width="5" stroke-linecap="round"/>
+        <path d="M32 97 Q23 89 31 82 Q38 89 36 96 Z" fill="#ef233c" stroke="#7f1d1d" stroke-width="1"/>
       </g>
 
-      <!-- Przednia noga dalsza -->
-      <path d="M62 72 L66 96 L64 106 L72 106 L74 92 L70 72 Z" fill="#0c0c12"/>
-
-      <!-- Oddychający tors + umięśniony grzbiet -->
-      <g class="bull-body">
-        <path d="M44 50 Q56 34 84 42 Q108 44 122 54 Q127 66 118 76 Q102 82 78 82 Q52 84 42 69 Z" fill="url(#bullBodyGrad)" stroke="#d91c2b" stroke-width="1.6"/>
-        <!-- Czerwone żyły / paski energetyczne na karku i boku -->
-        <path d="M58 45 Q74 52 86 64" fill="none" stroke="#ef233c" stroke-width="2" stroke-linecap="round" opacity=".82"/>
-        <path d="M72 48 Q88 55 98 63" fill="none" stroke="#d91c2b" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
-        <path d="M50 72 Q76 78 106 72" fill="none" stroke="#ef233c" stroke-width="1.3" opacity=".5"/>
-        <!-- Tylna noga bliższa -->
-        <path d="M98 66 Q108 76 104 94 L101 106 L111 106 L113 92 Q115 74 106 62 Z" fill="#171720" stroke="#d91c2b" stroke-width="1.2"/>
-        <rect x="100" y="102" width="12" height="5" rx="1.5" fill="#d91c2b"/>
-        <!-- Przednia noga grzebiąca kopytem -->
-        <g class="bull-leg-paw">
-          <path d="M50 68 Q56 80 50 96 L45 106 L55 106 L59 94 Q63 78 58 66 Z" fill="#1a1a24" stroke="#ef233c" stroke-width="1.3"/>
-          <rect x="44" y="102" width="12" height="5" rx="1.5" fill="#ef233c"/>
+      <!-- Stojący brzuszek i łapki -->
+      <g class="chibi-body">
+        <!-- Machająca prawa łapka -->
+        <g class="chibi-arm-wave">
+          <path d="M52 88 Q36 82 28 70 Q24 62 32 61 Q38 61 42 68 Q49 76 58 83 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+          <ellipse cx="30" cy="65" rx="7" ry="6" fill="#2e2630" stroke="#ef233c" stroke-width="1.1"/>
+          <path d="M26 60 Q28 57 30 61 M31 59 Q33 56 35 61" stroke="#e5e3ec" stroke-width="1.2" fill="none" stroke-linecap="round"/>
         </g>
-        <!-- Czerwona uprząż / znak XTB -->
-        <path d="M52 54 L68 74 L60 76 L46 57 Z" fill="url(#bullArmorGrad)" opacity=".85"/>
+
+        <!-- Nóżki z uroczymi kopytkami -->
+        <rect x="57" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+        <path d="M57 126 Q64 123 71 126 L70 132 Q64 134 58 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+        <rect x="78" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+        <path d="M78 126 Q85 123 92 126 L91 132 Q85 134 79 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+
+        <!-- Mięciutki brzuszek -->
+        <ellipse cx="74" cy="102" rx="26" ry="23" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.6"/>
+        <ellipse cx="74" cy="105" rx="16.5" ry="15.5" fill="url(#cbBelly)"/>
+
+        <!-- Lewa łapka trzymająca hologram -->
+        <g class="chibi-arm-hold">
+          <path d="M95 88 Q108 92 112 86 Q116 90 110 98 Q102 103 92 98 Z" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+        </g>
+
+        <!-- Czerwona muszka -->
+        <g class="chibi-bowtie">
+          <path d="M74 82 L58 75 Q56 82 58 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
+          <path d="M74 82 L90 75 Q92 82 90 89 Z" fill="url(#cbBow)" stroke="#7f1d1d" stroke-width="1"/>
+          <rect x="69.5" y="77.5" width="9" height="9" rx="3" fill="#ff384a" stroke="#7f1d1d" stroke-width="1"/>
+        </g>
+
+        <!-- Zawieszka z wykresem i zieloną strzałką -->
+        <line x1="74" y1="86" x2="74" y2="93" stroke="#d91c2b" stroke-width="1.8"/>
+        <g class="chibi-badge">
+          <rect x="64" y="92" width="20" height="17" rx="5" fill="#111118" stroke="#d91c2b" stroke-width="1.7"/>
+          <path d="M68 103 L72 99 L75 101.5 L80 96" fill="none" stroke="#22c55e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M77.5 96 L80.5 95.8 L80.2 98.8" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
       </g>
 
-      <!-- Głowa (niezależnie kiwa się i patrzy!) -->
-      <g class="bull-head">
-        <!-- Lewe i prawe ucho -->
-        <path class="bull-ear-l" d="M52 38 L66 32 L61 44 Z" fill="#1a1a24" stroke="#d91c2b" stroke-width="1.3"/>
-        <path class="bull-ear-r" d="M33 40 L21 31 L24 44 Z" fill="#1a1a24" stroke="#d91c2b" stroke-width="1.3"/>
-        <!-- Potężne zakrzywione rogi -->
-        <path class="bull-horn" d="M49 36 Q66 28 70 11 Q62 21 44 29 Z" fill="url(#bullHornGrad)"/>
-        <path class="bull-horn" d="M35 37 Q20 26 20 8 Q26 20 40 29 Z" fill="url(#bullHornGrad)"/>
-        <!-- Czaszka byka -->
-        <path d="M29 36 Q42 29 54 36 Q57 48 48 61 Q36 69 24 66 Q16 62 18 52 Q21 42 29 36 Z" fill="url(#bullBodyGrad)" stroke="#ef233c" stroke-width="1.9"/>
-        <!-- Grzywka i refleks na czole -->
-        <path d="M33 34 Q42 38 48 34 L43 43 L37 40 Z" fill="#d91c2b"/>
-        <!-- Oczy ze źrenicami śledzącymi kursor -->
-        <g class="bull-eye-grp">
-          <ellipse cx="30" cy="49" rx="4.2" ry="3.2" fill="#2a0a10" stroke="#ef233c" stroke-width="1"/>
-          <circle id="bullPupilL" cx="30" cy="49" r="1.9" fill="#ff384a"/>
-          <circle cx="30.8" cy="48.1" r="0.7" fill="#fff"/>
-          <ellipse cx="44" cy="48" rx="4.4" ry="3.4" fill="#2a0a10" stroke="#ef233c" stroke-width="1"/>
-          <circle id="bullPupilR" cx="44" cy="48" r="2" fill="#ff384a"/>
-          <circle cx="44.8" cy="47.1" r="0.7" fill="#fff"/>
-        </g>
-        <!-- Brwi nadające charakter -->
-        <path d="M25 43.5 L34 46" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
-        <path d="M49 42.5 L40 45.5" stroke="#ef233c" stroke-width="2" stroke-linecap="round"/>
-        <!-- Pysk + ruchoma szczęka + nozdrza -->
-        <g class="bull-jaw">
-          <ellipse cx="26" cy="61" rx="11" ry="6.5" fill="#241217" stroke="#d91c2b" stroke-width="1.5"/>
-          <circle cx="21.5" cy="61" r="1.7" fill="#08080a" stroke="#ef233c" stroke-width=".6"/>
-          <circle cx="30.5" cy="61.5" r="1.7" fill="#08080a" stroke="#ef233c" stroke-width=".6"/>
-        </g>
-        <!-- Złote kółko w nosie -->
-        <path class="bull-ring" d="M20.5 64.5 A5.5 5.5 0 1 0 30.5 65" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round"/>
+      <!-- Pływający holograficzny ekran z wykresem wzrostowym -->
+      <g class="chibi-holo">
+        <rect x="106" y="54" width="38" height="32" rx="6" fill="url(#cbHolo)" stroke="#ef233c" stroke-width="1.5"/>
+        <rect x="112" y="74" width="4" height="8" rx="1" fill="#ef233c" opacity=".85"/>
+        <rect x="119" y="70" width="4" height="12" rx="1" fill="#22c55e"/>
+        <rect x="126" y="66" width="4" height="16" rx="1" fill="#22c55e"/>
+        <rect x="133" y="62" width="4" height="20" rx="1" fill="#4ade80"/>
+        <path d="M111 75 L120 69 L126 70 L137 59" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+        <path d="M133 59 L138 58.5 L137.5 63.5" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>
       </g>
 
-      <!-- Kłęby pary z nozdrzy -->
-      <circle class="bull-snort-l" cx="19" cy="61" r="3.4" fill="rgba(255,215,220,.7)"/>
-      <circle class="bull-snort-r" cx="28" cy="62" r="2.8" fill="rgba(255,150,165,.55)"/>
+      <!-- Duża urocza głowa -->
+      <g class="chibi-head">
+        <!-- Zaokrąglone bezpieczne różki -->
+        <path d="M51 39 Q38 22 50 14 Q48 25 58 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
+        <path d="M97 39 Q110 22 98 14 Q100 25 90 34 Z" fill="url(#cbHorn)" stroke="#7c7587" stroke-width="1"/>
+        <!-- Uszka z różowo-czerwonym wnętrzem -->
+        <g class="chibi-ear-l">
+          <ellipse cx="42" cy="46" rx="12" ry="6.5" transform="rotate(-14 42 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+          <ellipse cx="42" cy="46" rx="7" ry="3.2" transform="rotate(-14 42 46)" fill="#5c202c"/>
+        </g>
+        <g class="chibi-ear-r">
+          <ellipse cx="106" cy="46" rx="12" ry="6.5" transform="rotate(14 106 46)" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.3"/>
+          <ellipse cx="106" cy="46" rx="7" ry="3.2" transform="rotate(14 106 46)" fill="#5c202c"/>
+        </g>
+
+        <!-- Kształt głowy misia-byczka -->
+        <ellipse cx="74" cy="55" rx="31" ry="26" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.8"/>
+
+        <!-- Zabawna grzywka -->
+        <path class="chibi-tuft" d="M64 31 Q68 20 75 26 Q81 19 84 31 Q79 29 74 35 Q69 29 64 31 Z" fill="#3a2f3c" stroke="#ef233c" stroke-width="1"/>
+
+        <!-- Brwi -->
+        <path d="M53 46 Q60 42 66 45" fill="none" stroke="#e5e3ec" stroke-width="2" stroke-linecap="round"/>
+        <path d="M95 46 Q88 42 82 45" fill="none" stroke="#e5e3ec" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- Duże wesołe oczy (śledzą kursor i mrugają!) -->
+        <g class="chibi-eye-l">
+          <ellipse cx="60" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
+          <circle id="bullPupilL" cx="60" cy="55.5" r="4.6" fill="#2c1620"/>
+          <circle cx="57.8" cy="52.6" r="2.2" fill="#fff"/>
+          <circle cx="62.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
+        </g>
+        <g class="chibi-eye-r">
+          <ellipse cx="88" cy="55" rx="7.2" ry="7.8" fill="#0d0a10" stroke="#e5e3ec" stroke-width="1.1"/>
+          <circle id="bullPupilR" cx="88" cy="55.5" r="4.6" fill="#2c1620"/>
+          <circle cx="85.8" cy="52.6" r="2.2" fill="#fff"/>
+          <circle cx="90.2" cy="57.6" r="1.1" fill="#fff" opacity=".85"/>
+        </g>
+
+        <!-- Rumieńce -->
+        <ellipse cx="50" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.42)"/>
+        <ellipse cx="98" cy="64" rx="5.2" ry="3.2" fill="rgba(239,35,60,0.42)"/>
+
+        <!-- Pyszczek i wesoły uśmiech -->
+        <ellipse cx="74" cy="66" rx="14.5" ry="9" fill="url(#cbBelly)" stroke="#d91c2b" stroke-width="1.2"/>
+        <ellipse cx="68.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
+        <ellipse cx="79.5" cy="63.5" rx="2.1" ry="2.6" fill="#181116"/>
+        <g class="chibi-mouth">
+          <path d="M66.5 70 Q74 79 81.5 70 Q74 72 66.5 70 Z" fill="#8b101b"/>
+          <ellipse cx="74" cy="73.2" rx="4.2" ry="2.1" fill="#ff5c72"/>
+        </g>
+      </g>
     </svg>
     <span class="mascot-mood" id="mascotMood">Czuwa</span>
   </button>
@@ -3516,15 +3573,15 @@ function setMascotState(mode, statusTxt) {
 document.addEventListener("mousemove", e => {
   const fab = $("mascotFab"); if (!fab) return;
   const r = fab.getBoundingClientRect();
-  const dx = e.clientX - (r.left + r.width * 0.35);
-  const dy = e.clientY - (r.top + r.height * 0.45);
+  const dx = e.clientX - (r.left + r.width * 0.48);
+  const dy = e.clientY - (r.top + r.height * 0.38);
   const ang = Math.atan2(dy, dx);
-  const dist = Math.min(1.6, Math.hypot(dx, dy) / 220);
+  const dist = Math.min(2.2, Math.hypot(dx, dy) / 210);
   const ox = (Math.cos(ang) * dist).toFixed(2);
   const oy = (Math.sin(ang) * dist).toFixed(2);
   const pL = $("bullPupilL"), pR = $("bullPupilR");
-  if (pL) { pL.setAttribute("cx", 30 + Number(ox)); pL.setAttribute("cy", 49 + Number(oy)); }
-  if (pR) { pR.setAttribute("cx", 44 + Number(ox)); pR.setAttribute("cy", 48 + Number(oy)); }
+  if (pL) { pL.setAttribute("cx", 60 + Number(ox)); pL.setAttribute("cy", 55.5 + Number(oy)); }
+  if (pR) { pR.setAttribute("cx", 88 + Number(ox)); pR.setAttribute("cy", 55.5 + Number(oy)); }
 }, { passive: true });
 
 function addMascotMsg(role, text, extraBtn = null) {
