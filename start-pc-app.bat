@@ -4,11 +4,11 @@ cd /d "%~dp0"
 
 where python >nul 2>nul
 if errorlevel 1 (
-    echo [INFO] Nie znaleziono Pythona - otwieram wersje HTML bez lokalnego proxy.
+    echo [INFO] Nie znaleziono Pythona - otwieram pc-app\index.html w przegladarce.
     start "" "%~dp0pc-app\index.html"
     exit /b 0
 )
 
-echo [INFO] Uruchamiam XTB Analizator PC (http://127.0.0.1:8787)...
-start "" "http://127.0.0.1:8787"
-python "%~dp0pc-app\server.py"
+echo [INFO] Uruchamiam XTB Analizator PC...
+python "%~dp0pc-app\server.py" --open
+pause

@@ -164,9 +164,22 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    import sys
+    import threading
+    import webbrowser
+
     server = ThreadingHTTPServer((HOST, PORT), XtbPcHandler)
-    print(f"XTB Analizator PC dziala pod adresem: http://{HOST}:{PORT}")
+    url = f"http://{HOST}:{PORT}"
+    print(f"XTB Analizator PC dziala pod adresem: {url}")
+    print("Jesli przegladarka nie otworzyla sie sama, wklej ten adres do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
+    if "--open" in sys.argv:
+        def _open():
+            try:
+                webbrowser.open(url)
+            except Exception:
+                pass
+        threading.Timer(0.6, _open).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
