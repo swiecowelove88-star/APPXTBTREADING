@@ -1,6 +1,11 @@
 package pl.xtbanalyzer.app.data.remote
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -49,85 +54,679 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "XTB.PL", xtbSymbol = "XTB.PL", name = "XTB S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "xtb", yahooSymbol = "XTB.WA",
-            lastPrice = 69.80, previousClose = 68.80, changePercent = 1.45,
+            lastPrice = 69.8, previousClose = 68.8, changePercent = 1.45,
             isWatched = "XTB.PL" in watchedSymbols
-        ),
-        MarketInstrument(
-            symbol = "NVDA", xtbSymbol = "NVDA.US", name = "NVIDIA Corp.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nvda.us", yahooSymbol = "NVDA",
-            lastPrice = 138.40, previousClose = 134.90, changePercent = 2.59,
-            isWatched = "NVDA" in watchedSymbols
-        ),
-        MarketInstrument(
-            symbol = "AAPL", xtbSymbol = "AAPL.US", name = "Apple Inc.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "aapl.us", yahooSymbol = "AAPL",
-            lastPrice = 248.15, previousClose = 246.40, changePercent = 0.71,
-            isWatched = "AAPL" in watchedSymbols
-        ),
-        MarketInstrument(
-            symbol = "MSFT", xtbSymbol = "MSFT.US", name = "Microsoft Corp.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "msft.us", yahooSymbol = "MSFT",
-            lastPrice = 442.80, previousClose = 439.10, changePercent = 0.84,
-            isWatched = "MSFT" in watchedSymbols
-        ),
-        MarketInstrument(
-            symbol = "TSLA", xtbSymbol = "TSLA.US", name = "Tesla Inc.",
-            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsla.us", yahooSymbol = "TSLA",
-            lastPrice = 398.20, previousClose = 411.50, changePercent = -3.23,
-            isWatched = "TSLA" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "CDR.PL", xtbSymbol = "CDR.PL", name = "CD PROJEKT S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "cdr", yahooSymbol = "CDR.WA",
-            lastPrice = 189.60, previousClose = 184.20, changePercent = 2.93,
+            lastPrice = 189.6, previousClose = 184.2, changePercent = 2.93,
             isWatched = "CDR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKO.PL", xtbSymbol = "PKO.PL", name = "PKO Bank Polski",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pko", yahooSymbol = "PKO.WA",
-            lastPrice = 64.18, previousClose = 63.70, changePercent = 0.75,
+            lastPrice = 64.18, previousClose = 63.7, changePercent = 0.75,
             isWatched = "PKO.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKN.PL", xtbSymbol = "PKN.PL", name = "ORLEN S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pkn", yahooSymbol = "PKN.WA",
-            lastPrice = 51.45, previousClose = 52.30, changePercent = -1.63,
+            lastPrice = 51.45, previousClose = 52.3, changePercent = -1.63,
             isWatched = "PKN.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "DNP.PL", xtbSymbol = "DNP.PL", name = "Dino Polska S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "dnp", yahooSymbol = "DNP.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "DNP.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "KGH.PL", xtbSymbol = "KGH.PL", name = "KGHM Polska Miedź",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "kgh", yahooSymbol = "KGH.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "KGH.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PZU.PL", xtbSymbol = "PZU.PL", name = "PZU S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pzu", yahooSymbol = "PZU.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PZU.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PEO.PL", xtbSymbol = "PEO.PL", name = "Bank Pekao S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "peo", yahooSymbol = "PEO.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PEO.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ALR.PL", xtbSymbol = "ALR.PL", name = "Alior Bank S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "alr", yahooSymbol = "ALR.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ALR.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ACP.PL", xtbSymbol = "ACP.PL", name = "Asseco Poland S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "acp", yahooSymbol = "ACP.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ACP.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "LPP.PL", xtbSymbol = "LPP.PL", name = "LPP S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "lpp", yahooSymbol = "LPP.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "LPP.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ALE.PL", xtbSymbol = "ALE.PL", name = "Allegro.eu S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "ale", yahooSymbol = "ALE.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ALE.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PGE.PL", xtbSymbol = "PGE.PL", name = "PGE Polska Grupa Energetyczna",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pge", yahooSymbol = "PGE.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PGE.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TPE.PL", xtbSymbol = "TPE.PL", name = "TAURON Polska Energia",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "tpe", yahooSymbol = "TPE.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TPE.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MBK.PL", xtbSymbol = "MBK.PL", name = "mBank S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "mbk", yahooSymbol = "MBK.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MBK.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BDX.PL", xtbSymbol = "BDX.PL", name = "Budimex S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "bdx", yahooSymbol = "BDX.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BDX.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "JSW.PL", xtbSymbol = "JSW.PL", name = "JSW S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "jsw", yahooSymbol = "JSW.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "JSW.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CPS.PL", xtbSymbol = "CPS.PL", name = "Cyfrowy Polsat S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "cps", yahooSymbol = "CPS.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CPS.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EUR.PL", xtbSymbol = "EUR.PL", name = "Eurocash S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "eur", yahooSymbol = "EUR.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EUR.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ATT.PL", xtbSymbol = "ATT.PL", name = "Grupa Azoty S.A.",
+            categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "att", yahooSymbol = "ATT.WA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ATT.PL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NVDA", xtbSymbol = "NVDA.US", name = "NVIDIA Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nvda.us", yahooSymbol = "NVDA",
+            lastPrice = 138.4, previousClose = 134.9, changePercent = 2.59,
+            isWatched = "NVDA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AAPL", xtbSymbol = "AAPL.US", name = "Apple Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "aapl.us", yahooSymbol = "AAPL",
+            lastPrice = 248.15, previousClose = 246.4, changePercent = 0.71,
+            isWatched = "AAPL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MSFT", xtbSymbol = "MSFT.US", name = "Microsoft Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "msft.us", yahooSymbol = "MSFT",
+            lastPrice = 442.8, previousClose = 439.1, changePercent = 0.84,
+            isWatched = "MSFT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TSLA", xtbSymbol = "TSLA.US", name = "Tesla Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsla.us", yahooSymbol = "TSLA",
+            lastPrice = 398.2, previousClose = 411.5, changePercent = -3.23,
+            isWatched = "TSLA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "META", xtbSymbol = "META.US", name = "Meta Platforms Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "meta.us", yahooSymbol = "META",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "META" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AMD", xtbSymbol = "AMD.US", name = "Advanced Micro Devices",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "amd.us", yahooSymbol = "AMD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AMD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PLTR", xtbSymbol = "PLTR.US", name = "Palantir Technologies",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "pltr.us", yahooSymbol = "PLTR",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PLTR" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AMZN", xtbSymbol = "AMZN.US", name = "Amazon.com Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "amzn.us", yahooSymbol = "AMZN",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AMZN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GOOGL", xtbSymbol = "GOOGL.US", name = "Alphabet Inc. (Class A)",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "googl.us", yahooSymbol = "GOOGL",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "GOOGL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NFLX", xtbSymbol = "NFLX.US", name = "Netflix Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nflx.us", yahooSymbol = "NFLX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NFLX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AVGO", xtbSymbol = "AVGO.US", name = "Broadcom Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "avgo.us", yahooSymbol = "AVGO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AVGO" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ORCL", xtbSymbol = "ORCL.US", name = "Oracle Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "orcl.us", yahooSymbol = "ORCL",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ORCL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CRM", xtbSymbol = "CRM.US", name = "Salesforce Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "crm.us", yahooSymbol = "CRM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CRM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ADBE", xtbSymbol = "ADBE.US", name = "Adobe Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "adbe.us", yahooSymbol = "ADBE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ADBE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "INTC", xtbSymbol = "INTC.US", name = "Intel Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "intc.us", yahooSymbol = "INTC",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "INTC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "QCOM", xtbSymbol = "QCOM.US", name = "Qualcomm Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "qcom.us", yahooSymbol = "QCOM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "QCOM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TXN", xtbSymbol = "TXN.US", name = "Texas Instruments Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "txn.us", yahooSymbol = "TXN",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TXN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MU", xtbSymbol = "MU.US", name = "Micron Technology Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "mu.us", yahooSymbol = "MU",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MU" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "JPM", xtbSymbol = "JPM.US", name = "JPMorgan Chase & Co.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "jpm.us", yahooSymbol = "JPM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "JPM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BAC", xtbSymbol = "BAC.US", name = "Bank of America Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "bac.us", yahooSymbol = "BAC",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BAC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GS", xtbSymbol = "GS.US", name = "Goldman Sachs Group Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "gs.us", yahooSymbol = "GS",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "GS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "V", xtbSymbol = "V.US", name = "Visa Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "v.us", yahooSymbol = "V",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "V" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MA", xtbSymbol = "MA.US", name = "Mastercard Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "ma.us", yahooSymbol = "MA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "JNJ", xtbSymbol = "JNJ.US", name = "Johnson & Johnson",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "jnj.us", yahooSymbol = "JNJ",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "JNJ" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PFE", xtbSymbol = "PFE.US", name = "Pfizer Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "pfe.us", yahooSymbol = "PFE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PFE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "LLY", xtbSymbol = "LLY.US", name = "Eli Lilly and Co.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "lly.us", yahooSymbol = "LLY",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "LLY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "UNH", xtbSymbol = "UNH.US", name = "UnitedHealth Group Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "unh.us", yahooSymbol = "UNH",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "UNH" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "WMT", xtbSymbol = "WMT.US", name = "Walmart Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "wmt.us", yahooSymbol = "WMT",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "WMT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "COST", xtbSymbol = "COST.US", name = "Costco Wholesale Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "cost.us", yahooSymbol = "COST",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "COST" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "KO", xtbSymbol = "KO.US", name = "Coca-Cola Co.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "ko.us", yahooSymbol = "KO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "KO" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PEP", xtbSymbol = "PEP.US", name = "PepsiCo Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "pep.us", yahooSymbol = "PEP",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PEP" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "DIS", xtbSymbol = "DIS.US", name = "Walt Disney Co.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "dis.us", yahooSymbol = "DIS",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "DIS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BA", xtbSymbol = "BA.US", name = "Boeing Co.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "ba.us", yahooSymbol = "BA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CAT", xtbSymbol = "CAT.US", name = "Caterpillar Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "cat.us", yahooSymbol = "CAT",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CAT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XOM", xtbSymbol = "XOM.US", name = "Exxon Mobil Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "xom.us", yahooSymbol = "XOM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XOM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CVX", xtbSymbol = "CVX.US", name = "Chevron Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "cvx.us", yahooSymbol = "CVX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CVX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NKE", xtbSymbol = "NKE.US", name = "Nike Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nke.us", yahooSymbol = "NKE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NKE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MCD", xtbSymbol = "MCD.US", name = "McDonald's Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "mcd.us", yahooSymbol = "MCD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MCD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SBUX", xtbSymbol = "SBUX.US", name = "Starbucks Corp.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "sbux.us", yahooSymbol = "SBUX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SBUX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "UBER", xtbSymbol = "UBER.US", name = "Uber Technologies Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "uber.us", yahooSymbol = "UBER",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "UBER" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "COIN", xtbSymbol = "COIN.US", name = "Coinbase Global Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "coin.us", yahooSymbol = "COIN",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "COIN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MSTR", xtbSymbol = "MSTR.US", name = "MicroStrategy Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "mstr.us", yahooSymbol = "MSTR",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MSTR" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SMCI", xtbSymbol = "SMCI.US", name = "Super Micro Computer Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "smci.us", yahooSymbol = "SMCI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SMCI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ARM", xtbSymbol = "ARM.US", name = "Arm Holdings plc (ADR)",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "arm.us", yahooSymbol = "ARM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ARM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TSM", xtbSymbol = "TSM.US", name = "Taiwan Semiconductor (ADR)",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsm.us", yahooSymbol = "TSM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TSM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BABA", xtbSymbol = "BABA.US", name = "Alibaba Group (ADR)",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "baba.us", yahooSymbol = "BABA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BABA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SHOP", xtbSymbol = "SHOP.US", name = "Shopify Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "shop.us", yahooSymbol = "SHOP",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SHOP" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PYPL", xtbSymbol = "PYPL.US", name = "PayPal Holdings Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "pypl.us", yahooSymbol = "PYPL",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PYPL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CSCO", xtbSymbol = "CSCO.US", name = "Cisco Systems Inc.",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "csco.us", yahooSymbol = "CSCO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CSCO" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "IBM", xtbSymbol = "IBM.US", name = "International Business Machines",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "ibm.us", yahooSymbol = "IBM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "IBM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BRK-B", xtbSymbol = "BRKB.US", name = "Berkshire Hathaway Inc. (Class B)",
+            categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "brk-b.us", yahooSymbol = "BRK-B",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BRK-B" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^GSPC", xtbSymbol = "US500", name = "S&P 500 (Indeks USA)",
+            categoryName = MarketCategory.EUROPE.name, currency = "USD", stooqCode = "^spx", yahooSymbol = "^GSPC",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^GSPC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^NDX", xtbSymbol = "US100", name = "NASDAQ 100 (Indeks USA)",
+            categoryName = MarketCategory.EUROPE.name, currency = "USD", stooqCode = "^ndq", yahooSymbol = "^NDX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^NDX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^DJI", xtbSymbol = "US30", name = "Dow Jones Industrial Average (Indeks USA)",
+            categoryName = MarketCategory.EUROPE.name, currency = "USD", stooqCode = "^dji", yahooSymbol = "^DJI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^DJI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^RUT", xtbSymbol = "US2000", name = "Russell 2000 (Indeks USA)",
+            categoryName = MarketCategory.EUROPE.name, currency = "USD", stooqCode = "^rut", yahooSymbol = "^RUT",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^RUT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^VIX", xtbSymbol = "VIX", name = "VIX (Indeks zmienności)",
+            categoryName = MarketCategory.EUROPE.name, currency = "USD", stooqCode = "^vix", yahooSymbol = "^VIX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^VIX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^GDAXI", xtbSymbol = "DE40", name = "DAX 40 (Indeks Niemcy)",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "^dax", yahooSymbol = "^GDAXI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^GDAXI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^FTSE", xtbSymbol = "UK100", name = "FTSE 100 (Indeks Wielka Brytania)",
+            categoryName = MarketCategory.EUROPE.name, currency = "GBP", stooqCode = "^ukx", yahooSymbol = "^FTSE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^FTSE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^FCHI", xtbSymbol = "FR40", name = "CAC 40 (Indeks Francja)",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "^cac", yahooSymbol = "^FCHI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^FCHI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^STOXX50E", xtbSymbol = "EU50", name = "Euro Stoxx 50 (Indeks Europa)",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "^sx5e", yahooSymbol = "^STOXX50E",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^STOXX50E" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^N225", xtbSymbol = "JAP225", name = "Nikkei 225 (Indeks Japonia)",
+            categoryName = MarketCategory.EUROPE.name, currency = "JPY", stooqCode = "^nkx", yahooSymbol = "^N225",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^N225" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^HSI", xtbSymbol = "HK50", name = "Hang Seng (Indeks Hongkong)",
+            categoryName = MarketCategory.EUROPE.name, currency = "HKD", stooqCode = "^hsi", yahooSymbol = "^HSI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^HSI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^AXJO", xtbSymbol = "AUS200", name = "S&P/ASX 200 (Indeks Australia)",
+            categoryName = MarketCategory.EUROPE.name, currency = "AUD", stooqCode = "^asx", yahooSymbol = "^AXJO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^AXJO" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^IBEX", xtbSymbol = "ES35", name = "IBEX 35 (Indeks Hiszpania)",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "^ibex", yahooSymbol = "^IBEX",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^IBEX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "^SSMI", xtbSymbol = "SMI20", name = "SMI (Indeks Szwajcaria)",
+            categoryName = MarketCategory.EUROPE.name, currency = "CHF", stooqCode = "^smi", yahooSymbol = "^SSMI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "^SSMI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SAP.DE", xtbSymbol = "SAP.DE", name = "SAP SE",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "sap.de", yahooSymbol = "SAP.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SAP.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SIE.DE", xtbSymbol = "SIE.DE", name = "Siemens AG",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "sie.de", yahooSymbol = "SIE.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SIE.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ALV.DE", xtbSymbol = "ALV.DE", name = "Allianz SE",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "alv.de", yahooSymbol = "ALV.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ALV.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BAS.DE", xtbSymbol = "BAS.DE", name = "BASF SE",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "bas.de", yahooSymbol = "BAS.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BAS.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BAYN.DE", xtbSymbol = "BAYN.DE", name = "Bayer AG",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "bayn.de", yahooSymbol = "BAYN.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BAYN.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BMW.DE", xtbSymbol = "BMW.DE", name = "BMW AG",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "bmw.de", yahooSymbol = "BMW.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BMW.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MBG.DE", xtbSymbol = "MBG.DE", name = "Mercedes-Benz Group AG",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "mbg.de", yahooSymbol = "MBG.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MBG.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AIR.DE", xtbSymbol = "AIR.DE", name = "Airbus SE",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "air.de", yahooSymbol = "AIR.DE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AIR.DE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "MC.PA", xtbSymbol = "MC.FR", name = "LVMH Moët Hennessy",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "mc.fr", yahooSymbol = "MC.PA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "MC.PA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "OR.PA", xtbSymbol = "OR.FR", name = "L'Oréal S.A.",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "or.fr", yahooSymbol = "OR.PA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "OR.PA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SAN.PA", xtbSymbol = "SAN.FR", name = "Sanofi S.A.",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "san.fr", yahooSymbol = "SAN.PA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SAN.PA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TTE.PA", xtbSymbol = "TTE.FR", name = "TotalEnergies SE",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "tte.fr", yahooSymbol = "TTE.PA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TTE.PA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BNP.PA", xtbSymbol = "BNP.FR", name = "BNP Paribas S.A.",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "bnp.fr", yahooSymbol = "BNP.PA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BNP.PA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ASML.AS", xtbSymbol = "ASML.NL", name = "ASML Holding N.V.",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = "asml.nl", yahooSymbol = "ASML.AS",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ASML.AS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ADYEN.AS", xtbSymbol = "ADYEN.NL", name = "Adyen N.V.",
+            categoryName = MarketCategory.EUROPE.name, currency = "EUR", stooqCode = null, yahooSymbol = "ADYEN.AS",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ADYEN.AS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SHEL.L", xtbSymbol = "SHEL.UK", name = "Shell plc",
+            categoryName = MarketCategory.EUROPE.name, currency = "GBP", stooqCode = null, yahooSymbol = "SHEL.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SHEL.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "HSBA.L", xtbSymbol = "HSBA.UK", name = "HSBC Holdings plc",
+            categoryName = MarketCategory.EUROPE.name, currency = "GBP", stooqCode = "hsba.uk", yahooSymbol = "HSBA.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "HSBA.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AZN.L", xtbSymbol = "AZN.UK", name = "AstraZeneca plc",
+            categoryName = MarketCategory.EUROPE.name, currency = "GBP", stooqCode = "azn.uk", yahooSymbol = "AZN.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AZN.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ULVR.L", xtbSymbol = "ULVR.UK", name = "Unilever plc",
+            categoryName = MarketCategory.EUROPE.name, currency = "GBP", stooqCode = "ulvr.uk", yahooSymbol = "ULVR.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ULVR.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NESN.SW", xtbSymbol = "NESN.CH", name = "Nestlé S.A.",
+            categoryName = MarketCategory.EUROPE.name, currency = "CHF", stooqCode = null, yahooSymbol = "NESN.SW",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NESN.SW" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NOVN.SW", xtbSymbol = "NOVN.CH", name = "Novartis AG",
+            categoryName = MarketCategory.EUROPE.name, currency = "CHF", stooqCode = null, yahooSymbol = "NOVN.SW",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NOVN.SW" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NOVO-B.CO", xtbSymbol = "NOVOB.DK", name = "Novo Nordisk A/S (B)",
+            categoryName = MarketCategory.EUROPE.name, currency = "DKK", stooqCode = null, yahooSymbol = "NOVO-B.CO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NOVO-B.CO" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "CSPX.UK", xtbSymbol = "CSPX.UK", name = "iShares Core S&P 500 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "cspx.uk", yahooSymbol = "CSPX.L",
-            lastPrice = 612.30, previousClose = 609.40, changePercent = 0.48,
+            lastPrice = 612.3, previousClose = 609.4, changePercent = 0.48,
             isWatched = "CSPX.UK" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "VUAA.DE", xtbSymbol = "VUAA.DE", name = "Vanguard S&P 500 UCITS ETF (Acc)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vuaa.de", yahooSymbol = "VUAA.DE",
-            lastPrice = 108.40, previousClose = 107.84, changePercent = 0.52,
+            lastPrice = 108.4, previousClose = 107.84, changePercent = 0.52,
             isWatched = "VUAA.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "SXR8.DE", xtbSymbol = "SXR8.DE", name = "iShares Core S&P 500 UCITS ETF (EUR)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxr8.de", yahooSymbol = "SXR8.DE",
-            lastPrice = 604.20, previousClose = 601.25, changePercent = 0.49,
+            lastPrice = 604.2, previousClose = 601.25, changePercent = 0.49,
             isWatched = "SXR8.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "EUNL.DE", xtbSymbol = "EUNL.DE", name = "iShares Core MSCI World UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "eunl.de", yahooSymbol = "EUNL.DE",
-            lastPrice = 106.80, previousClose = 106.40, changePercent = 0.38,
+            lastPrice = 106.8, previousClose = 106.4, changePercent = 0.38,
             isWatched = "EUNL.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "VWCE.DE", xtbSymbol = "VWCE.DE", name = "Vanguard FTSE All-World UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vwce.de", yahooSymbol = "VWCE.DE",
-            lastPrice = 134.90, previousClose = 134.35, changePercent = 0.41,
+            lastPrice = 134.9, previousClose = 134.35, changePercent = 0.41,
             isWatched = "VWCE.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "SXRV.DE", xtbSymbol = "SXRV.DE", name = "iShares Nasdaq 100 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxrv.de", yahooSymbol = "SXRV.DE",
-            lastPrice = 1182.00, previousClose = 1171.90, changePercent = 0.86,
+            lastPrice = 1182.0, previousClose = 1171.9, changePercent = 0.86,
             isWatched = "SXRV.DE" in watchedSymbols
         ),
         MarketInstrument(
@@ -139,56 +738,476 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "EXSA.DE", xtbSymbol = "EXSA.DE", name = "iShares STOXX Europe 600 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "exsa.de", yahooSymbol = "EXSA.DE",
-            lastPrice = 52.80, previousClose = 52.68, changePercent = 0.22,
+            lastPrice = 52.8, previousClose = 52.68, changePercent = 0.22,
             isWatched = "EXSA.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "4GLD.DE", xtbSymbol = "4GLD.DE", name = "Xetra-Gold ETC (Złoto fizyczne)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "4gld.de", yahooSymbol = "4GLD.DE",
-            lastPrice = 82.40, previousClose = 81.90, changePercent = 0.61,
+            lastPrice = 82.4, previousClose = 81.9, changePercent = 0.61,
             isWatched = "4GLD.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBW20TR.PL", xtbSymbol = "ETFBW20TR.PL", name = "Beta ETF WIG20TR (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbw20tr", yahooSymbol = "ETFBW20TR.WA",
-            lastPrice = 52.10, previousClose = 51.87, changePercent = 0.44,
+            lastPrice = 52.1, previousClose = 51.87, changePercent = 0.44,
             isWatched = "ETFBW20TR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBM40TR.PL", xtbSymbol = "ETFBM40TR.PL", name = "Beta ETF mWIG40TR (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbm40tr", yahooSymbol = "ETFBM40TR.WA",
-            lastPrice = 78.60, previousClose = 78.32, changePercent = 0.35,
+            lastPrice = 78.6, previousClose = 78.32, changePercent = 0.35,
             isWatched = "ETFBM40TR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBSPXPL.PL", xtbSymbol = "ETFBSPXPL.PL", name = "Beta ETF S&P 500 PLN-Hedged (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbspxpl", yahooSymbol = "ETFBSPXPL.WA",
-            lastPrice = 41.20, previousClose = 41.01, changePercent = 0.47,
+            lastPrice = 41.2, previousClose = 41.01, changePercent = 0.47,
             isWatched = "ETFBSPXPL.PL" in watchedSymbols
         ),
         MarketInstrument(
-            symbol = "GLD", xtbSymbol = "GOLD", name = "Złoto (XAUUSD / Futures)",
+            symbol = "SPY", xtbSymbol = "SPY.US", name = "SPDR S&P 500 ETF Trust",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "spy.us", yahooSymbol = "SPY",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SPY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "QQQ", xtbSymbol = "QQQ.US", name = "Invesco QQQ Trust (Nasdaq 100)",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "qqq.us", yahooSymbol = "QQQ",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "QQQ" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VOO", xtbSymbol = "VOO.US", name = "Vanguard S&P 500 ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "voo.us", yahooSymbol = "VOO",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "VOO" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VTI", xtbSymbol = "VTI.US", name = "Vanguard Total Stock Market ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "vti.us", yahooSymbol = "VTI",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "VTI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "IWM", xtbSymbol = "IWM.US", name = "iShares Russell 2000 ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "iwm.us", yahooSymbol = "IWM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "IWM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "DIA", xtbSymbol = "DIA.US", name = "SPDR Dow Jones Industrial Average ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "dia.us", yahooSymbol = "DIA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "DIA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ARKK", xtbSymbol = "ARKK.US", name = "ARK Innovation ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "arkk.us", yahooSymbol = "ARKK",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ARKK" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XLK", xtbSymbol = "XLK.US", name = "Technology Select Sector SPDR",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "xlk.us", yahooSymbol = "XLK",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XLK" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XLF", xtbSymbol = "XLF.US", name = "Financial Select Sector SPDR",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "xlf.us", yahooSymbol = "XLF",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XLF" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XLE", xtbSymbol = "XLE.US", name = "Energy Select Sector SPDR",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "xle.us", yahooSymbol = "XLE",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XLE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XLV", xtbSymbol = "XLV.US", name = "Health Care Select Sector SPDR",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "xlv.us", yahooSymbol = "XLV",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XLV" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TLT", xtbSymbol = "TLT.US", name = "iShares 20+ Year Treasury Bond ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "tlt.us", yahooSymbol = "TLT",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TLT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EEM", xtbSymbol = "EEM.US", name = "iShares MSCI Emerging Markets ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "eem.us", yahooSymbol = "EEM",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EEM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "INDA", xtbSymbol = "INDA.US", name = "iShares MSCI India ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "inda.us", yahooSymbol = "INDA",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "INDA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "IWDA.AS", xtbSymbol = "IWDA.NL", name = "iShares Core MSCI World UCITS ETF (Acc)",
+            categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = null, yahooSymbol = "IWDA.AS",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "IWDA.AS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VUSA.L", xtbSymbol = "VUSA.UK", name = "Vanguard S&P 500 UCITS ETF (Dist)",
+            categoryName = MarketCategory.ETF.name, currency = "GBP", stooqCode = "vusa.uk", yahooSymbol = "VUSA.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "VUSA.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VUAA.L", xtbSymbol = "VUAA.UK", name = "Vanguard S&P 500 UCITS ETF (Acc)",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = null, yahooSymbol = "VUAA.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "VUAA.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "VWRA.L", xtbSymbol = "VWRA.UK", name = "Vanguard FTSE All-World UCITS ETF (Acc)",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = null, yahooSymbol = "VWRA.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "VWRA.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EIMI.L", xtbSymbol = "EIMI.UK", name = "iShares Core MSCI EM IMI UCITS ETF",
+            categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = null, yahooSymbol = "EIMI.L",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EIMI.L" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GLD", xtbSymbol = "GOLD", name = "Złoto (Futures / XAUUSD)",
             categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "xauusd", yahooSymbol = "GC=F",
-            lastPrice = 2635.00, previousClose = 2618.00, changePercent = 0.65,
+            lastPrice = 2635.0, previousClose = 2618.0, changePercent = 0.65,
             isWatched = "GLD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SLV", xtbSymbol = "SILVER", name = "Srebro (Futures / XAGUSD)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "xagusd", yahooSymbol = "SI=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SLV" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "OIL", xtbSymbol = "OIL.WTI", name = "Ropa WTI (Crude Oil)",
             categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "cl.f", yahooSymbol = "CL=F",
-            lastPrice = 70.10, previousClose = 70.42, changePercent = -0.45,
+            lastPrice = 70.1, previousClose = 70.42, changePercent = -0.45,
             isWatched = "OIL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BRENT", xtbSymbol = "OIL.BRENT", name = "Ropa Brent",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "cb.f", yahooSymbol = "BZ=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BRENT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NATGAS", xtbSymbol = "NATGAS", name = "Gaz ziemny (Henry Hub)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "ng.f", yahooSymbol = "NG=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NATGAS" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "COPPER", xtbSymbol = "COPPER", name = "Miedź (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "hg.f", yahooSymbol = "HG=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "COPPER" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PLATINUM", xtbSymbol = "PLATINUM", name = "Platyna (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "pl.f", yahooSymbol = "PL=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PLATINUM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "PALLADIUM", xtbSymbol = "PALLADIUM", name = "Pallad (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "pa.f", yahooSymbol = "PA=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "PALLADIUM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CORN", xtbSymbol = "CORN", name = "Kukurydza (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "zc.f", yahooSymbol = "ZC=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CORN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "WHEAT", xtbSymbol = "WHEAT", name = "Pszenica (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "zw.f", yahooSymbol = "ZW=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "WHEAT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "COFFEE", xtbSymbol = "COFFEE", name = "Kawa (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "kc.f", yahooSymbol = "KC=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "COFFEE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SUGAR", xtbSymbol = "SUGAR", name = "Cukier (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "sb.f", yahooSymbol = "SB=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SUGAR" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "COCOA", xtbSymbol = "COCOA", name = "Kakao (Futures)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "cc.f", yahooSymbol = "CC=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "COCOA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CATTLE", xtbSymbol = "CATTLE", name = "Bydło (Live Cattle)",
+            categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "le.f", yahooSymbol = "LE=F",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CATTLE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "EURPLN", xtbSymbol = "EURPLN", name = "EUR / PLN (Forex)",
             categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "eurpln", yahooSymbol = "EURPLN=X",
-            lastPrice = 4.265, previousClose = 4.260, changePercent = 0.12,
+            lastPrice = 4.265, previousClose = 4.26, changePercent = 0.12,
             isWatched = "EURPLN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "USDPLN", xtbSymbol = "USDPLN", name = "USD / PLN (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "usdpln", yahooSymbol = "USDPLN=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "USDPLN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GBPPLN", xtbSymbol = "GBPPLN", name = "GBP / PLN (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "gbppln", yahooSymbol = "GBPPLN=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "GBPPLN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "CHFPLN", xtbSymbol = "CHFPLN", name = "CHF / PLN (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "chfpln", yahooSymbol = "CHFPLN=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "CHFPLN" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EURUSD", xtbSymbol = "EURUSD", name = "EUR / USD (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "eurusd", yahooSymbol = "EURUSD=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EURUSD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GBPUSD", xtbSymbol = "GBPUSD", name = "GBP / USD (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "gbpusd", yahooSymbol = "GBPUSD=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "GBPUSD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "USDJPY", xtbSymbol = "USDJPY", name = "USD / JPY (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "JPY", stooqCode = "usdjpy", yahooSymbol = "USDJPY=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "USDJPY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "USDCHF", xtbSymbol = "USDCHF", name = "USD / CHF (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "CHF", stooqCode = "usdchf", yahooSymbol = "USDCHF=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "USDCHF" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AUDUSD", xtbSymbol = "AUDUSD", name = "AUD / USD (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "audusd", yahooSymbol = "AUDUSD=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AUDUSD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "USDCAD", xtbSymbol = "USDCAD", name = "USD / CAD (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "CAD", stooqCode = "usdcad", yahooSymbol = "USDCAD=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "USDCAD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NZDUSD", xtbSymbol = "NZDUSD", name = "NZD / USD (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "nzdusd", yahooSymbol = "NZDUSD=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NZDUSD" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EURGBP", xtbSymbol = "EURGBP", name = "EUR / GBP (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "GBP", stooqCode = "eurgbp", yahooSymbol = "EURGBP=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EURGBP" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EURJPY", xtbSymbol = "EURJPY", name = "EUR / JPY (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "JPY", stooqCode = "eurjpy", yahooSymbol = "EURJPY=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EURJPY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "GBPJPY", xtbSymbol = "GBPJPY", name = "GBP / JPY (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "JPY", stooqCode = "gbpjpy", yahooSymbol = "GBPJPY=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "GBPJPY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "EURCHF", xtbSymbol = "EURCHF", name = "EUR / CHF (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "CHF", stooqCode = "eurchf", yahooSymbol = "EURCHF=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "EURCHF" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AUDJPY", xtbSymbol = "AUDJPY", name = "AUD / JPY (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "JPY", stooqCode = "audjpy", yahooSymbol = "AUDJPY=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AUDJPY" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "USDTRY", xtbSymbol = "USDTRY", name = "USD / TRY (Forex)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "TRY", stooqCode = "usdtry", yahooSymbol = "USDTRY=X",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "USDTRY" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "BTC", xtbSymbol = "BITCOIN", name = "Bitcoin (BTC / USD)",
             categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "btc.v", yahooSymbol = "BTC-USD",
-            lastPrice = 96400.00, previousClose = 94580.00, changePercent = 1.92,
+            lastPrice = 96400.0, previousClose = 94580.0, changePercent = 1.92,
             isWatched = "BTC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ETH", xtbSymbol = "ETHEREUM", name = "Ethereum (ETH / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "eth.v", yahooSymbol = "ETH-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ETH" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "SOL", xtbSymbol = "SOLANA", name = "Solana (SOL / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "sol.v", yahooSymbol = "SOL-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "SOL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XRP", xtbSymbol = "XRP", name = "XRP (XRP / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "xrp.v", yahooSymbol = "XRP-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XRP" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ADA", xtbSymbol = "CARDANO", name = "Cardano (ADA / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "ada.v", yahooSymbol = "ADA-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ADA" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "DOGE", xtbSymbol = "DOGECOIN", name = "Dogecoin (DOGE / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "doge.v", yahooSymbol = "DOGE-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "DOGE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BNB", xtbSymbol = "BNB", name = "BNB (BNB / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "bnb.v", yahooSymbol = "BNB-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BNB" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "DOT", xtbSymbol = "POLKADOT", name = "Polkadot (DOT / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "dot.v", yahooSymbol = "DOT-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "DOT" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AVAX", xtbSymbol = "AVALANCHE", name = "Avalanche (AVAX / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "avax.v", yahooSymbol = "AVAX-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AVAX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "LINK", xtbSymbol = "CHAINLINK", name = "Chainlink (LINK / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "link.v", yahooSymbol = "LINK-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "LINK" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "LTC", xtbSymbol = "LITECOIN", name = "Litecoin (LTC / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "ltc.v", yahooSymbol = "LTC-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "LTC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "BCH", xtbSymbol = "BITCOIN.CASH", name = "Bitcoin Cash (BCH / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "bch.v", yahooSymbol = "BCH-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "BCH" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "TRX", xtbSymbol = "TRON", name = "TRON (TRX / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "trx.v", yahooSymbol = "TRX-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "TRX" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ATOM", xtbSymbol = "COSMOS", name = "Cosmos (ATOM / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "atom.v", yahooSymbol = "ATOM-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ATOM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XLM", xtbSymbol = "STELLAR", name = "Stellar (XLM / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "xlm.v", yahooSymbol = "XLM-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XLM" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "NEAR", xtbSymbol = "NEAR", name = "NEAR Protocol (NEAR / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "near.v", yahooSymbol = "NEAR-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "NEAR" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "UNI", xtbSymbol = "UNISWAP", name = "Uniswap (UNI / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "uni.v", yahooSymbol = "UNI7083-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "UNI" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ETC", xtbSymbol = "ETHEREUM.CLASSIC", name = "Ethereum Classic (ETC / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "etc.v", yahooSymbol = "ETC-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ETC" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "XMR", xtbSymbol = "MONERO", name = "Monero (XMR / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "xmr.v", yahooSymbol = "XMR-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "XMR" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "AAVE", xtbSymbol = "AAVE", name = "Aave (AAVE / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "aave.v", yahooSymbol = "AAVE-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "AAVE" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "OP", xtbSymbol = "OPTIMISM", name = "Optimism (OP / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "op.v", yahooSymbol = "OP-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "OP" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "INJ", xtbSymbol = "INJECTIVE", name = "Injective (INJ / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "inj.v", yahooSymbol = "INJ-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "INJ" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "FIL", xtbSymbol = "FILECOIN", name = "Filecoin (FIL / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "fil.v", yahooSymbol = "FIL-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "FIL" in watchedSymbols
+        ),
+        MarketInstrument(
+            symbol = "ICP", xtbSymbol = "INTERNET.COMPUTER", name = "Internet Computer (ICP / USD)",
+            categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "icp.v", yahooSymbol = "ICP-USD",
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
+            isWatched = "ICP" in watchedSymbols
         )
     )
 
@@ -198,29 +1217,37 @@ class MarketDataRepository(
         twelveDataKey: String,
         useStooqForGpw: Boolean
     ): Pair<List<MarketInstrument>, String?> = withContext(Dispatchers.IO) {
-        var warning: String? = null
-        val updated = current.map { instrument ->
-            val fetched = runCatching {
-                when {
-                    instrument.category == MarketCategory.GPW && useStooqForGpw && instrument.stooqCode != null ->
-                        fetchStooqQuote(instrument) ?: fetchYahooQuote(instrument)
-                    finnhubKey.isNotBlank() && instrument.category == MarketCategory.US ->
-                        fetchFinnhubQuote(instrument, finnhubKey) ?: fetchYahooQuote(instrument)
-                    twelveDataKey.isNotBlank() && instrument.category == MarketCategory.US ->
-                        fetchTwelveDataQuote(instrument, twelveDataKey) ?: fetchYahooQuote(instrument)
-                    !instrument.yahooSymbol.isNullOrBlank() ->
-                        fetchYahooQuote(instrument) ?: if (useStooqForGpw && instrument.stooqCode != null) fetchStooqQuote(instrument) else null
-                    useStooqForGpw && instrument.stooqCode != null ->
-                        fetchStooqQuote(instrument)
-                    else -> null
+        val warningRef = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val semaphore = Semaphore(10)
+        val updated = coroutineScope {
+            current.map { instrument ->
+                async {
+                    semaphore.withPermit {
+                        val fetched = runCatching {
+                            when {
+                                finnhubKey.isNotBlank() && instrument.category == MarketCategory.US ->
+                                    fetchFinnhubQuote(instrument, finnhubKey) ?: fetchYahooQuote(instrument)
+                                twelveDataKey.isNotBlank() && instrument.category == MarketCategory.US ->
+                                    fetchTwelveDataQuote(instrument, twelveDataKey) ?: fetchYahooQuote(instrument)
+                                // Yahoo jest szybszy i stabilniejszy niz Stooq — Stooq zostaje jako awaryjne zrodlo.
+                                !instrument.yahooSymbol.isNullOrBlank() ->
+                                    fetchYahooQuote(instrument) ?: if (useStooqForGpw && instrument.stooqCode != null) fetchStooqQuote(instrument) else null
+                                useStooqForGpw && instrument.stooqCode != null ->
+                                    fetchStooqQuote(instrument)
+                                else -> null
+                            }
+                        }.onFailure { err ->
+                            warningRef.compareAndSet(
+                                null,
+                                "Niektóre notowania nie zostały odświeżone: ${SecretSanitizer.sanitize(err.message)}"
+                            )
+                        }.getOrNull()
+                        fetched ?: instrument
+                    }
                 }
-            }.onFailure { err ->
-                warning = "Niektóre notowania nie zostały odświeżone: ${SecretSanitizer.sanitize(err.message)}"
-            }.getOrNull()
-
-            fetched ?: instrument
+            }.awaitAll()
         }
-        updated to warning
+        updated to warningRef.get()
     }
 
     private fun fetchYahooQuote(instrument: MarketInstrument): MarketInstrument? {
@@ -557,6 +1584,74 @@ class MarketDataRepository(
             }
         }.getOrDefault(emptyList())
 
+        fun fromBitstamp(coin: String): List<Candle> = runCatching {
+            val pair = "${coin.lowercase()}usd"
+            val (stepSec, isIntra) = when (interval.lowercase()) {
+                "1d" -> 300L to true
+                "5d" -> 900L to true
+                "1mo" -> 3600L to true
+                "2y", "w" -> 259200L to false
+                "5y", "m", "max" -> 259200L to false
+                else -> 86400L to false
+            }
+            val spanDays = when (interval.lowercase()) {
+                "1d" -> 1L; "5d" -> 5L; "1mo" -> 30L; "3mo" -> 90L; "1y" -> 365L; "2y", "w" -> 730L; "5y", "m" -> 1825L; "max" -> 3650L; else -> 180L
+            }
+            val startSec = java.time.Instant.now().minusSeconds(spanDays * 86400L).epochSecond
+            val lim = minOf(limit.coerceIn(20, 1000), 1000)
+            val url = "https://www.bitstamp.net/api/v2/ohlc/$pair/?step=$stepSec&limit=$lim&start=$startSec"
+            httpClient.newCall(Request.Builder().url(url).header("User-Agent", "XTBAnalizatorAndroid/3.2").get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching emptyList<Candle>()
+                val data = (json.parseToJsonElement(resp.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject)
+                    ?.get("data") as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val arr = data["ohlc"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                arr.mapNotNull { el ->
+                    val o = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                    val ts = (o["timestamp"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: return@mapNotNull null
+                    val op = (o["open"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val hi = (o["high"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val lo = (o["low"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val cl = (o["close"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val vol = (o["volume"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toLong() ?: 0L
+                    val zdt = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC)
+                    val dStr = if (isIntra) zdt.toLocalDateTime().toString().replace('T', ' ').take(16) else zdt.toLocalDate().toString()
+                    Candle(dStr, op, hi, lo, cl, vol)
+                }.sortedBy { it.date }.takeLast(limit.coerceIn(20, 520))
+            }
+        }.getOrDefault(emptyList())
+
+        fun fromOkx(coin: String): List<Candle> = runCatching {
+            val instId = "${coin.uppercase()}-USDT"
+            val bar = when (interval.lowercase()) {
+                "1d" -> "5m"; "5d" -> "15m"; "1mo" -> "1H"
+                "2y", "w" -> "1W"; "5y", "m", "max" -> "1M"
+                else -> "1D"
+            }
+            val isIntra = bar.endsWith("m") || bar.endsWith("H")
+            val lim = when {
+                isIntra -> 300
+                else -> limit.coerceIn(20, 300)
+            }
+            val url = "https://www.okx.com/api/v5/market/candles?instId=$instId&bar=$bar&limit=$lim"
+            httpClient.newCall(Request.Builder().url(url).header("User-Agent", "XTBAnalizatorAndroid/3.2").get().build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching emptyList<Candle>()
+                val root = json.parseToJsonElement(resp.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val arr = root["data"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                arr.mapNotNull { el ->
+                    val r = el as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
+                    if (r.size < 5) return@mapNotNull null
+                    val tsMs = (r[0] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: return@mapNotNull null
+                    val op = (r[1] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val hi = (r[2] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val lo = (r[3] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val cl = (r[4] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: return@mapNotNull null
+                    val zdt = java.time.Instant.ofEpochMilli(tsMs).atZone(java.time.ZoneOffset.UTC)
+                    val dStr = if (isIntra) zdt.toLocalDateTime().toString().replace('T', ' ').take(16) else zdt.toLocalDate().toString()
+                    Candle(dStr, op, hi, lo, cl)
+                }.sortedBy { it.date }.takeLast(lim)
+            }
+        }.getOrDefault(emptyList())
+
         fun fromStooq(): List<Candle> {
             val sc = stooqCode?.takeIf { it.isNotBlank() } ?: return emptyList()
             val sInt = if (interval in setOf("d", "w", "m")) interval else "d"
@@ -581,20 +1676,21 @@ class MarketDataRepository(
             }.getOrDefault(emptyList())
         }
 
-        val order = when (pref) {
-            "auto" -> when {
-                cryptoBase != null -> listOf("binance", "kraken", "coinbase", "yahoo", "coingecko", "stooq")
-                fxPair != null -> listOf("yahoo", "frankfurter", "stooq")
-                else -> listOf("yahoo", "stooq")
-            }
-            else -> listOf(pref)
+        val autoOrder = when {
+            cryptoBase != null -> listOf("binance", "kraken", "coinbase", "bitstamp", "okx", "yahoo", "coingecko", "stooq")
+            fxPair != null -> listOf("yahoo", "frankfurter", "stooq")
+            else -> listOf("yahoo", "stooq")
         }
+        // Jawne zrodlo, ktore zawiedzie, automatycznie schodzi do listy awaryjnej (jak na PC).
+        val order = if (pref == "auto") autoOrder else (listOf(pref) + autoOrder).distinct()
 
         for (src in order) {
             val data = when (src) {
                 "binance" -> cryptoBase?.let { fromBinance(it) }.orEmpty()
                 "kraken" -> cryptoBase?.let { fromKraken(it) }.orEmpty()
                 "coinbase" -> cryptoBase?.let { fromCoinbase(it) }.orEmpty()
+                "bitstamp" -> cryptoBase?.let { fromBitstamp(it) }.orEmpty()
+                "okx" -> cryptoBase?.let { fromOkx(it) }.orEmpty()
                 "coingecko" -> cryptoBase?.let { fromCoinGecko(it) }.orEmpty()
                 "frankfurter" -> fxPair?.let { (b, q) -> fromFrankfurter(b, q) }.orEmpty()
                 "yahoo" -> fromYahoo()
@@ -606,6 +1702,8 @@ class MarketDataRepository(
                     "binance" -> "Binance"
                     "kraken" -> "Kraken"
                     "coinbase" -> "Coinbase"
+                    "bitstamp" -> "Bitstamp"
+                    "okx" -> "OKX"
                     "coingecko" -> "CoinGecko"
                     "frankfurter" -> "Frankfurter (ECB)"
                     "yahoo" -> "Yahoo Finance"

@@ -54,7 +54,32 @@ private data class AiAnalysisJsonPayload(
     val profitabilityScore: Int = 58,
     val riskLevel: String = "MEDIUM",
     val justification: String = "",
-    val keyRisks: List<String> = emptyList()
+    val keyRisks: List<String> = emptyList(),
+    val verdict: String = "",
+    val confidenceLabel: String = "",
+    val riskPct: Int? = null,
+    val suggestedAmountPln: Double? = null,
+    val positionPercent: Double? = null,
+    val whyYes: String = "",
+    val whyNot: String = "",
+    val purpose: String = "",
+    val whatToDo: String = "",
+    val howToDo: String = ""
+)
+
+private data class DecisionBlock(
+    val verdict: String,
+    val isYes: Boolean,
+    val confidenceLabel: String,
+    val riskPercent: Int,
+    val amountPln: Double,
+    val positionPct: Double,
+    val amountLabel: String,
+    val whyYes: String,
+    val whyNot: String,
+    val purpose: String,
+    val whatToDo: String,
+    val howToDo: String
 )
 
 /**
@@ -195,7 +220,8 @@ class AiProviderClient(
         instrument: MarketInstrument,
         relatedNews: List<NewsArticle>,
         config: AiProviderConfig,
-        apiKey: String
+        apiKey: String,
+        chartSummary: String? = null
     ): Result<InstrumentAnalysis> = withContext(Dispatchers.IO) {
         runCatching {
             val avgSentiment = if (relatedNews.isEmpty()) 0.0 else relatedNews.map { it.sentimentScore }.average()
@@ -219,49 +245,102 @@ class AiProviderClient(
 
             val systemPrompt = """
                 Jesteś ostrożnym analitykiem rynków finansowych działającym w aplikacji informacyjnej (nie składasz zleceń i nie gwarantujesz zysku).
-                Oceń instrument wyłącznie jako szacunek modelu w języku polskim.
+                Odpowiedz po polsku, wyłącznie jako szacunek modelu. ZAWSZE wydaj jednoznaczną decyzję: TAK (inwestować) albo NIE (nie inwestować teraz).
+                Przyjmij przykładowy kapitał 10 000 PLN i podaj konkretną kwotę w PLN oraz % kapitału (przy NIE kwota = 0 PLN).
                 Zwróć WYŁĄCZNIE poprawny obiekt JSON bez markdownu, o dokładnie takich polach:
                 {
+                  "verdict": "TAK" | "NIE",
                   "stance": "CONSIDER_BUY" | "WATCH" | "CAUTION",
                   "successChancePercent": liczba całkowita 15..82,
                   "riskRewardRatio": liczba zmiennoprzecinkowa 0.4..4.0,
                   "profitabilityScore": liczba całkowita 10..95,
                   "riskLevel": "LOW" | "MEDIUM" | "HIGH",
-                  "justification": "zwięzłe uzasadnienie po polsku (2-3 zdania oparte na danych i sentymencie)",
+                  "riskPct": liczba całkowita 5..95,
+                  "suggestedAmountPln": liczba (kwota w PLN dla kapitału 10 000 PLN; 0 gdy NIE),
+                  "positionPercent": liczba (procent kapitału; 0 gdy NIE),
+                  "confidenceLabel": "Mocne TAK" | "Umiarkowane TAK" | "Ostrożne TAK" | "Blisko progu (NIE)" | "Wyraźne NIE",
+                  "justification": "zwięzłe uzasadnienie po polsku (2-3 zdania z konkretnymi liczbami)",
+                  "whyYes": "dlaczego TAK — konkretne argumenty za (jeśli NIE: co mogłoby zmienić decyzję na TAK)",
+                  "whyNot": "dlaczego NIE — konkretne ryzyka i słabe strony (jeśli TAK: na co uważać)",
+                  "purpose": "po co ta decyzja — do czego służy ten wniosek",
+                  "whatToDo": "co konkretnie zrobić (wejść z jaką kwotą / poczekać na co)",
+                  "howToDo": "jak to zrobić — praktycznie: limit ceny, stop-loss, wielkość pozycji, zabezpieczenie ryzyka",
                   "keyRisks": ["ryzyko 1", "ryzyko 2", "ryzyko 3"]
                 }
+                Zasady: verdict = "TAK" tylko gdy bilans trendu, wskaźników, ryzyka i newsów jest wyraźnie korzystny; w przeciwnym razie "NIE".
+                Nie używaj słów "może" bez liczby — podaj kwotę, procent i poziom stop-loss.
             """.trimIndent()
 
-            val userPrompt = """
-                Instrument: ${instrument.name} (${instrument.xtbSymbol}, waluta: ${instrument.currency})
-                Cena: ${instrument.lastPrice} | Zmiana dzienna: ${instrument.changePercent}% | Źródło: ${instrument.sourceBadge.label}
-                Średni sentyment mediów: ${sentimentType.label} (${"%.2f".format(avgSentiment)})
-                Wiadomości:
-                $newsContext
-            """.trimIndent()
+            val userPrompt = buildString {
+                appendLine("Instrument: ${instrument.name} (${instrument.xtbSymbol}, waluta: ${instrument.currency})")
+                appendLine("Cena: ${instrument.lastPrice} | Zmiana dzienna: ${instrument.changePercent}% | Źródło: ${instrument.sourceBadge.label}")
+                appendLine("Średni sentyment mediów: ${sentimentType.label} (${"%.2f".format(avgSentiment)})")
+                if (!chartSummary.isNullOrBlank()) appendLine("Analiza techniczna wykresu: $chartSummary")
+                appendLine("Wiadomości:")
+                append(newsContext)
+            }
 
             val rawText = sendPrompt(config, apiKey, systemPrompt, userPrompt)
             val parsed = parseAnalysisJson(rawText)
 
+            val chance = parsed.successChancePercent.coerceIn(15, 82)
+            val riskLevel = parseRisk(parsed.riskLevel)
+            val verdict = when {
+                parsed.verdict.trim().uppercase().startsWith("TAK") -> "TAK"
+                parsed.verdict.trim().uppercase().startsWith("NIE") -> "NIE"
+                parseStance(parsed.stance) == RecommendationStance.CONSIDER_BUY -> "TAK"
+                else -> "NIE"
+            }
+            val justification = parsed.justification.ifBlank {
+                "Szacunek modelu wygenerowany na podstawie bieżącej zmiany ceny i sentymentu mediów."
+            }
+            val risks = parsed.keyRisks.ifEmpty {
+                listOf("Zmienność rynkowa", "Ryzyko makroekonomiczne", "Brak gwarancji realizacji scenariusza")
+            }
+            val decision = composeDecision(
+                verdict = verdict,
+                chance = chance,
+                riskLevel = riskLevel,
+                riskPctRaw = parsed.riskPct,
+                amountPlnRaw = parsed.suggestedAmountPln,
+                positionPctRaw = parsed.positionPercent,
+                whyYesRaw = parsed.whyYes,
+                whyNotRaw = parsed.whyNot,
+                purposeRaw = parsed.purpose,
+                whatToDoRaw = parsed.whatToDo,
+                howToDoRaw = parsed.howToDo,
+                symbol = instrument.xtbSymbol,
+                currency = instrument.currency,
+                justification = justification,
+                risks = risks
+            )
+
             InstrumentAnalysis(
                 symbol = instrument.symbol,
                 stanceName = parseStance(parsed.stance).name,
-                successChancePercent = parsed.successChancePercent.coerceIn(15, 82),
+                successChancePercent = chance,
                 riskRewardRatio = parsed.riskRewardRatio.coerceIn(0.4, 4.0).let { (it * 100.0).roundToLong() / 100.0 },
-                riskLevelName = parseRisk(parsed.riskLevel).name,
+                riskLevelName = riskLevel.name,
                 profitabilityScore = parsed.profitabilityScore.coerceIn(10, 95),
                 sentimentName = sentimentType.name,
                 sentimentScore = avgSentiment,
-                justification = parsed.justification.ifBlank {
-                    "Szacunek modelu wygenerowany na podstawie bieżącej zmiany ceny i sentymentu mediów."
-                },
-                keyRisks = parsed.keyRisks.ifEmpty {
-                    listOf("Zmienność rynkowa", "Ryzyko makroekonomiczne", "Brak gwarancji realizacji scenariusza")
-                },
+                justification = justification,
+                keyRisks = risks,
                 providerUsed = "${config.type.displayName} (${config.model})",
                 isModelEstimate = true,
                 isLiveAiResult = true,
-                generatedAtEpochMs = System.currentTimeMillis()
+                generatedAtEpochMs = System.currentTimeMillis(),
+                verdictName = decision.verdict,
+                confidenceLabel = parsed.confidenceLabel.trim().ifBlank { decision.confidenceLabel },
+                riskPercent = decision.riskPercent,
+                suggestedAmountPln = decision.amountPln,
+                suggestedPositionPercent = decision.positionPct,
+                suggestedAmountLabel = decision.amountLabel,
+                whyYes = decision.whyYes,
+                whyNot = decision.whyNot,
+                purpose = decision.purpose,
+                whatToDo = decision.whatToDo,
+                howToDo = decision.howToDo
             )
         }.recoverCatching { err ->
             throw IllegalStateException(SecretSanitizer.sanitize(err.message))
@@ -315,8 +394,10 @@ class AiProviderClient(
         }.coerceIn(0.8, 3.1).let { (it * 100.0).roundToLong() / 100.0 }
 
         val profitability = (chance * 0.65 + rr * 14.0).roundToInt().coerceIn(22, 88)
+        val isYes = chance >= 58 && riskLevel != RiskLevel.HIGH
+        val verdict = if (isYes) "TAK" else "NIE"
         val stance = when {
-            chance >= 60 && riskLevel != RiskLevel.HIGH -> RecommendationStance.CONSIDER_BUY
+            isYes -> RecommendationStance.CONSIDER_BUY
             chance <= 43 || riskLevel == RiskLevel.HIGH -> RecommendationStance.CAUTION
             else -> RecommendationStance.WATCH
         }
@@ -343,6 +424,34 @@ class AiProviderClient(
             )
         }
 
+        val whyYes = if (isYes) {
+            "Szansa ~${chance}% (próg 58%), zmiana dzienna ${formatSigned(instrument.changePercent)}%, sentyment ${sentiment.label.lowercase()}, ryzyko ${riskLevel.label.lowercase()} — bilans argumentów sprzyja ostrożnemu wejściu."
+        } else {
+            "Co mogłoby zmienić decyzję na TAK: wyraźna poprawa trendu (cena nad SMA50/200), wzrost RSI/MACD, lepszy sentyment mediów i spadek ryzyka poniżej wysokiego."
+        }
+        val whyNot = if (isYes) {
+            "Na co uważać: ${risks.take(2).joinToString("; ")}. Przy pogorszeniu sentymentu lub braku potwierdzenia trendu wróć do analizy."
+        } else {
+            "Szansa ~${chance}% jest poniżej progu 58% przy ryzyku ${riskLevel.label.lowercase()} i zmianie dziennej ${formatSigned(instrument.changePercent)}%. Główne zagrożenia: ${risks.take(2).joinToString("; ")}."
+        }
+        val decision = composeDecision(
+            verdict = verdict,
+            chance = chance,
+            riskLevel = riskLevel,
+            riskPctRaw = null,
+            amountPlnRaw = null,
+            positionPctRaw = null,
+            whyYesRaw = whyYes,
+            whyNotRaw = whyNot,
+            purposeRaw = null,
+            whatToDoRaw = null,
+            howToDoRaw = null,
+            symbol = instrument.xtbSymbol,
+            currency = instrument.currency,
+            justification = justification,
+            risks = risks
+        )
+
         return InstrumentAnalysis(
             symbol = instrument.symbol,
             stanceName = stance.name,
@@ -356,7 +465,115 @@ class AiProviderClient(
             keyRisks = risks,
             providerUsed = "Szacunek lokalny (kliknij Analizuj AI)",
             isModelEstimate = true,
-            isLiveAiResult = false
+            isLiveAiResult = false,
+            verdictName = decision.verdict,
+            confidenceLabel = decision.confidenceLabel,
+            riskPercent = decision.riskPercent,
+            suggestedAmountPln = decision.amountPln,
+            suggestedPositionPercent = decision.positionPct,
+            suggestedAmountLabel = decision.amountLabel,
+            whyYes = decision.whyYes,
+            whyNot = decision.whyNot,
+            purpose = decision.purpose,
+            whatToDo = decision.whatToDo,
+            howToDo = decision.howToDo
+        )
+    }
+
+    private fun composeDecision(
+        verdict: String,
+        chance: Int,
+        riskLevel: RiskLevel,
+        riskPctRaw: Int?,
+        amountPlnRaw: Double?,
+        positionPctRaw: Double?,
+        whyYesRaw: String?,
+        whyNotRaw: String?,
+        purposeRaw: String?,
+        whatToDoRaw: String?,
+        howToDoRaw: String?,
+        symbol: String,
+        currency: String,
+        justification: String,
+        risks: List<String>
+    ): DecisionBlock {
+        val isYes = verdict.trim().uppercase().startsWith("TAK")
+        val baseRisk = when (riskLevel) {
+            RiskLevel.LOW -> 28
+            RiskLevel.MEDIUM -> 52
+            RiskLevel.HIGH -> 76
+        }
+        val riskPct = riskPctRaw?.takeIf { it in 5..95 }
+            ?: (baseRisk + (55 - chance) / 2).coerceIn(5, 95)
+        val basePct = when (riskLevel) {
+            RiskLevel.LOW -> 7.5
+            RiskLevel.MEDIUM -> 4.0
+            RiskLevel.HIGH -> 2.0
+        }
+        val derivedPct = (basePct + (chance - 58) * 0.12).coerceIn(1.0, 12.0)
+        val positionPct = if (!isYes) 0.0 else {
+            val rawPct = positionPctRaw?.takeIf { it > 0.0 }
+            val rawAmt = amountPlnRaw?.takeIf { it > 0.0 }
+            when {
+                rawPct != null -> rawPct.coerceIn(0.5, 20.0)
+                rawAmt != null -> (rawAmt / 100.0).coerceIn(0.5, 20.0)
+                else -> derivedPct
+            }
+        }
+        val amountPln = if (!isYes) 0.0 else {
+            amountPlnRaw?.takeIf { it > 0.0 }?.let { (it * 100.0).roundToLong() / 100.0 }
+                ?: ((10_000.0 * positionPct / 100.0) * 10.0).roundToLong() / 10.0
+        }
+        val roundedPct = ((positionPct * 10.0).roundToLong() / 10.0)
+        val amountLabel = if (isYes) {
+            val plnTxt = if (amountPln % 1.0 == 0.0) amountPln.toLong().toString() else "%.2f".format(amountPln)
+            "$plnTxt PLN (${"%.1f".format(roundedPct)}% kapitału, model 10 000 PLN)"
+        } else {
+            "0 PLN — nie inwestuj teraz (0% kapitału)"
+        }
+        val confidence = when {
+            isYes && chance >= 65 -> "Umiarkowane TAK"
+            isYes -> "Ostrożne TAK"
+            chance >= 48 -> "Blisko progu (NIE)"
+            else -> "Wyraźne NIE"
+        }
+        val riskNote = risks.take(2).joinToString("; ").ifBlank { "zmienność rynkowa i ryzyko walutowe" }
+        val curNote = if (currency != "PLN") " Pamiętaj o ryzyku walutowym ${currency}/PLN." else ""
+        val whyYes = whyYesRaw?.trim()?.takeIf { it.isNotBlank() } ?: if (isYes) {
+            justification
+        } else {
+            "Argumenty, które mogłyby zmienić decyzję na TAK: poprawa trendu (cena nad SMA50/200), wzrost RSI/MACD i lepszy sentyment mediów."
+        }
+        val whyNot = whyNotRaw?.trim()?.takeIf { it.isNotBlank() } ?: if (!isYes) {
+            "$justification Główne zagrożenia: $riskNote."
+        } else {
+            "Na co uważać: $riskNote.$curNote"
+        }
+        val purpose = purposeRaw?.trim()?.takeIf { it.isNotBlank() }
+            ?: "Jasna decyzja screeningowa, czy $symbol zasługuje na dalszą analizę i ewentualne wejście po potwierdzeniu. To nie jest zlecenie ani gwarancja zysku."
+        val whatToDo = whatToDoRaw?.trim()?.takeIf { it.isNotBlank() } ?: if (isYes) {
+            "Rozważ niewielką pozycję w ramach limitu ryzyka (max ${"%.1f".format(roundedPct)}% kapitału, czyli ok. ${amountLabel.substringBefore(" PLN").trim()} PLN); nie wchodź całością kapitału."
+        } else {
+            "Nie otwieraj pozycji teraz — obserwuj $symbol i wróć do analizy po poprawie sygnałów."
+        }
+        val howToDo = howToDoRaw?.trim()?.takeIf { it.isNotBlank() } ?: if (isYes) {
+            "Ustal zlecenie z limitem ceny, stop-lossem (np. 1,5–2× ATR lub 5–8% od wejścia) i wielkością pozycji tak, by maksymalna strata nie przekraczała 1–2% kapitału.$curNote"
+        } else {
+            "Poczekaj na potwierdzenie: powrót ceny nad SMA50/200, poprawę RSI/MACD lub pozytywny katalizator; ustaw alert cenowy i przeanalizuj ponownie."
+        }
+        return DecisionBlock(
+            verdict = if (isYes) "TAK" else "NIE",
+            isYes = isYes,
+            confidenceLabel = confidence,
+            riskPercent = riskPct,
+            amountPln = amountPln,
+            positionPct = roundedPct,
+            amountLabel = amountLabel,
+            whyYes = whyYes,
+            whyNot = whyNot,
+            purpose = purpose,
+            whatToDo = whatToDo,
+            howToDo = howToDo
         )
     }
 

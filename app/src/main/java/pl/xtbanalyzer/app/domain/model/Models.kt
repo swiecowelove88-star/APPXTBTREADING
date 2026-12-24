@@ -79,7 +79,18 @@ data class InstrumentAnalysis(
     val providerUsed: String,
     val isModelEstimate: Boolean = true,
     val isLiveAiResult: Boolean = false,
-    val generatedAtEpochMs: Long = System.currentTimeMillis()
+    val generatedAtEpochMs: Long = System.currentTimeMillis(),
+    val verdictName: String = "",
+    val confidenceLabel: String = "",
+    val riskPercent: Int = 0,
+    val suggestedAmountPln: Double = 0.0,
+    val suggestedPositionPercent: Double = 0.0,
+    val suggestedAmountLabel: String = "",
+    val whyYes: String = "",
+    val whyNot: String = "",
+    val purpose: String = "",
+    val whatToDo: String = "",
+    val howToDo: String = ""
 ) {
     val stance: RecommendationStance
         get() = runCatching { RecommendationStance.valueOf(stanceName) }.getOrDefault(RecommendationStance.WATCH)
@@ -89,6 +100,48 @@ data class InstrumentAnalysis(
 
     val sentiment: SentimentType
         get() = runCatching { SentimentType.valueOf(sentimentName) }.getOrDefault(SentimentType.NEUTRAL)
+
+    /** Jawne TAK / NIE inwestować — starsze zapisane analizy wyprowadzają je z oceny. */
+    val isYes: Boolean
+        get() = when (verdictName.trim().uppercase()) {
+            "TAK", "YES", "TRUE" -> true
+            "NIE", "NO", "FALSE" -> false
+            else -> stance == RecommendationStance.CONSIDER_BUY && riskLevel != RiskLevel.HIGH && successChancePercent >= 55
+        }
+
+    val verdictLabel: String
+        get() = when (verdictName.trim().uppercase()) {
+            "TAK", "YES", "TRUE" -> "TAK"
+            "NIE", "NO", "FALSE" -> "NIE"
+            else -> if (isYes) "TAK" else "NIE"
+        }
+
+    val effectiveConfidenceLabel: String
+        get() = confidenceLabel.ifBlank {
+            if (isYes) {
+                if (successChancePercent >= 65) "Umiarkowane TAK" else "Ostrożne TAK"
+            } else {
+                if (successChancePercent >= 48) "Blisko progu (NIE)" else "Wyraźne NIE"
+            }
+        }
+
+    val effectiveRiskPercent: Int
+        get() = if (riskPercent in 5..95) riskPercent else when (riskLevel) {
+            RiskLevel.LOW -> 28
+            RiskLevel.MEDIUM -> 52
+            RiskLevel.HIGH -> 76
+        }
+
+    val effectiveAmountLabel: String
+        get() = suggestedAmountLabel.ifBlank {
+            if (isYes && suggestedAmountPln > 0.0) {
+                "${suggestedAmountPln.toInt()} PLN (${"%.1f".format(suggestedPositionPercent)}% kapitału, model 10 000 PLN)"
+            } else if (isYes) {
+                "Rozważ niewielką pozycję (1–5% kapitału) po potwierdzeniu sygnału"
+            } else {
+                "0 PLN — nie inwestuj teraz"
+            }
+        }
 }
 
 data class NewsArticle(

@@ -117,7 +117,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
         AppTab.MARKET -> buildString {
             append("Rynek. Filtr: ${uiState.selectedCategory.label}. ")
             if (focusedInstrument != null) append("Instrument ${focusedInstrument.xtbSymbol}, ${focusedInstrument.name}; kurs ${if (focusedInstrument.lastPrice > 0) "${focusedInstrument.lastPrice} ${focusedInstrument.currency}" else "brak bieżącego kursu"}; zmiana ${focusedInstrument.changePercent}%; źródło ${focusedInstrument.sourceBadge.label}. ")
-            append("Na karcie instrumentu użytkownik widzi wykres, wskaźniki i ryzyka.")
+            append("Na karcie instrumentu użytkownik widzi wykres, wskaźniki, ryzyka oraz jasną decyzję AI: TAK/NIE inwestować, ile PLN, dlaczego, po co, co i jak zrobić. Dostępna jest też Heatmapa rynku, auto-odświeżanie 60s, trafność AI i dodawanie własnego tickera.")
         }
         AppTab.NEWS -> "Media. Wyszukiwana fraza: ${uiState.newsSearchQuery.ifBlank { "wiadomości rynkowe" }}. Źródła: ${uiState.newsSourcesStatus}."
         AppTab.SUITE -> "Narzędzia XTB. Można wybrać wykres, skaner, backtest, obligacje, portfel lub kalkulator. Backtest sprawdza historyczne świece i porównuje strategię z kupnem i trzymaniem."
@@ -201,7 +201,8 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                             emailSheetSymbols = symbols
                             showEmailSheet = true
                         },
-                        onOpenDisclaimer = { showDisclaimer = true }
+                        onOpenDisclaimer = { showDisclaimer = true },
+                        onAddCustomInstrument = vm::addCustomInstrument
                     )
 
                     AppTab.NEWS -> NewsScreen(
@@ -246,7 +247,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
 
     BorysekMascot(
         state = borysek,
-        symbols = uiState.instruments.map { it.symbol }.ifEmpty { listOf("NVDA", "XTB.PL", "EURUSD", "CDR.PL", "BTC") },
+        symbols = uiState.instruments.map { it.symbol }.ifEmpty { listOf("NVDA", "XTB.PL", "EURUSD", "CDR.PL", "BTC") }, marketBias = uiState.instruments.map { it.changePercent }.average().let { if (it.isNaN()) 0f else it.toFloat() },
         onTap = { showBorysekChat = true }
     )
     }

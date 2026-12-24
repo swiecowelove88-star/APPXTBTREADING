@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +53,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +87,7 @@ import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
 import pl.xtbanalyzer.app.domain.model.MarketSessionState
 import pl.xtbanalyzer.app.domain.model.RecommendationStance
+import pl.xtbanalyzer.app.ui.AiTrackRecord
 import pl.xtbanalyzer.app.ui.MainUiState
 import pl.xtbanalyzer.app.ui.components.AnimatedMetricBar
 import pl.xtbanalyzer.app.ui.components.CompactDisclaimerBanner
@@ -94,6 +99,8 @@ import pl.xtbanalyzer.app.ui.components.ShimmerBox
 import pl.xtbanalyzer.app.ui.components.StatusPill
 import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
 import pl.xtbanalyzer.app.ui.theme.XtbColors
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 @Composable
 fun MarketScreen(
@@ -105,7 +112,8 @@ fun MarketScreen(
     onAnalyzeAi: (String) -> Unit,
     onLoadChart: (String, String) -> Unit,
     onOpenEmailReport: (List<String>?) -> Unit,
-    onOpenDisclaimer: () -> Unit
+    onOpenDisclaimer: () -> Unit,
+    onAddCustomInstrument: (String, String) -> Unit
 ) {
     val activeProvider = uiState.providerConfigs.firstOrNull { it.isActive }
     val filtered = remember(uiState.instruments, uiState.selectedCategory, uiState.searchQuery) {
@@ -125,8 +133,21 @@ fun MarketScreen(
     }
 
     var expandedSymbol by remember { mutableStateOf<String?>(null) }
+    var showHeatmap by remember { mutableStateOf(false) }
+    var heatmapSymbol by remember { mutableStateOf<String?>(null) }
+    var autoRefresh by remember { mutableStateOf(false) }
+    var showAddTicker by remember { mutableStateOf(false) }
+    var showAiAccuracy by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(uiState.instruments) {
         if (expandedSymbol == null && uiState.instruments.isNotEmpty()) expandedSymbol = uiState.instruments.first().symbol
+    }
+    androidx.compose.runtime.LaunchedEffect(autoRefresh) {
+        if (autoRefresh) {
+            while (true) {
+                delay(60_000)
+                onRefresh()
+            }
+        }
     }
 
     LazyColumn(
@@ -244,6 +265,60 @@ fun MarketScreen(
             }
         }
 
+        // Pasek skrótów: Heatmapa, auto-odświeżanie, trafność AI, dodawanie tickera (jak na PC).
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+            ) {
+                FilterChip(
+                    selected = showHeatmap,
+                    onClick = {
+                        val next = !showHeatmap
+                        showHeatmap = next
+                        if (next) {
+                            val pick = filtered.firstOrNull()?.symbol
+                            heatmapSymbol = pick
+                            if (pick != null) expandedSymbol = pick
+                        }
+                    },
+                    label = { Text(if (showHeatmap) "Lista" else "Heatmapa", fontWeight = FontWeight.SemiBold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = XtbColors.Red,
+                        selectedLabelColor = Color.White,
+                        containerColor = XtbColors.Surface,
+                        labelColor = XtbColors.TextSecondary
+                    )
+                )
+                FilterChip(
+                    selected = autoRefresh,
+                    onClick = { autoRefresh = !autoRefresh },
+                    label = { Text(if (autoRefresh) "Auto 60s: ON" else "Auto 60s", fontWeight = FontWeight.SemiBold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = XtbColors.RedDarkContainer,
+                        selectedLabelColor = XtbColors.TextPrimary,
+                        containerColor = XtbColors.Surface,
+                        labelColor = XtbColors.TextSecondary
+                    )
+                )
+                OutlinedButton(
+                    onClick = { showAiAccuracy = true },
+                    border = BorderStroke(1.dp, XtbColors.Border),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) { Text("Trafność AI", fontSize = 12.sp, color = XtbColors.TextPrimary) }
+                OutlinedButton(
+                    onClick = { showAddTicker = true },
+                    border = BorderStroke(1.dp, XtbColors.BorderStrong),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) { Text("+ Dodaj ticker", fontSize = 12.sp, color = XtbColors.RedBright) }
+            }
+        }
+
         if (uiState.isRefreshingMarket && filtered.isEmpty()) {
             items(3) { ShimmerBox(height = 120.dp) }
         } else if (filtered.isEmpty()) {
@@ -260,6 +335,37 @@ fun MarketScreen(
                         modifier = Modifier.padding(24.dp)
                     )
                 }
+            }
+        } else if (showHeatmap) {
+            val selected = filtered.firstOrNull { it.symbol == heatmapSymbol } ?: filtered.first()
+            item {
+                HeatmapPanel(
+                    instruments = filtered,
+                    analyses = uiState.analyses,
+                    selectedSymbol = selected.symbol,
+                    onSelect = { sym ->
+                        heatmapSymbol = sym
+                        expandedSymbol = sym
+                    }
+                )
+            }
+            item {
+                val analysis = uiState.analyses[selected.symbol]
+                InstrumentCard(
+                    instrument = selected,
+                    analysis = analysis,
+                    isExpanded = true,
+                    isAnalyzing = selected.symbol in uiState.analyzingSymbols,
+                    onClick = {},
+                    onToggleWatched = { onToggleWatched(selected.symbol) },
+                    onAnalyzeAi = { onAnalyzeAi(selected.symbol) },
+                    onLoadChart = { interval -> onLoadChart(selected.symbol, interval) },
+                    candles = uiState.chartCandles[selected.symbol].orEmpty(),
+                    chartInterval = uiState.chartIntervals[selected.symbol] ?: "6mo",
+                    chartSource = uiState.chartSources[selected.symbol],
+                    isRefreshingMarket = uiState.isRefreshingMarket,
+                    onSendEmail = { onOpenEmailReport(listOf(selected.symbol)) }
+                )
             }
         } else {
             items(filtered, key = { it.symbol }) { instrument ->
@@ -285,6 +391,325 @@ fun MarketScreen(
             }
         }
     }
+
+    if (showAddTicker) {
+        AddTickerDialog(
+            onDismiss = { showAddTicker = false },
+            onAdd = { symbol, name -> onAddCustomInstrument(symbol, name) }
+        )
+    }
+    if (showAiAccuracy) {
+        AiAccuracyDialog(
+            records = uiState.aiTrackRecords,
+            instruments = uiState.instruments,
+            onDismiss = { showAiAccuracy = false }
+        )
+    }
+}
+
+@Composable
+private fun HeatmapPanel(
+    instruments: List<MarketInstrument>,
+    analyses: Map<String, InstrumentAnalysis>,
+    selectedSymbol: String?,
+    onSelect: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = XtbColors.Surface,
+        border = BorderStroke(1.dp, XtbColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Heatmapa rynku (dzienna zmiana %)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("${instruments.size} inst.", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            }
+            Text(
+                "Zieleń = wzrost, czerwień = spadek. Kliknij kafelek, aby zobaczyć wykres i decyzję TAK/NIE.",
+                style = MaterialTheme.typography.bodySmall,
+                color = XtbColors.TextSecondary
+            )
+            instruments.chunked(3).forEach { rowItems ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    rowItems.forEach { inst ->
+                        val hasPrice = inst.lastPrice > 0.0 && inst.sourceBadge != DataSourceBadge.DEMO
+                        val chg = inst.changePercent
+                        val intensity = (0.14 + abs(chg) * 0.10).coerceAtMost(0.68).toFloat()
+                        val tileBg = when {
+                            !hasPrice -> XtbColors.SurfaceElevated
+                            chg >= 0.0 -> XtbColors.Positive.copy(alpha = intensity)
+                            else -> XtbColors.Negative.copy(alpha = intensity)
+                        }
+                        val tileBorder = if (inst.symbol == selectedSymbol) {
+                            BorderStroke(1.5.dp, XtbColors.RedBright)
+                        } else {
+                            BorderStroke(1.dp, XtbColors.Border)
+                        }
+                        val a = analyses[inst.symbol]
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = tileBg,
+                            border = tileBorder,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onSelect(inst.symbol) }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    inst.xtbSymbol.take(10),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = XtbColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    if (hasPrice) "${if (chg >= 0) "+" else ""}${"%.2f".format(chg)}%" else "brak kursu",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (hasPrice) XtbColors.TextPrimary else XtbColors.TextMuted,
+                                    maxLines = 1
+                                )
+                                if (a != null) {
+                                    Text(
+                                        if (a.isYes) "TAK" else "NIE",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = if (a.isYes) XtbColors.Positive else XtbColors.Negative
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerdictDecisionBox(analysis: InstrumentAnalysis) {
+    val yes = analysis.isYes
+    val accent = if (yes) XtbColors.Positive else XtbColors.Negative
+    val bg = if (yes) XtbColors.PositiveBg.copy(alpha = 0.55f) else XtbColors.NegativeBg.copy(alpha = 0.55f)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = if (analysis.isLiveAiResult) {
+                    "Decyzja AI: ${if (yes) "TAK — warto rozważyć inwestycję" else "NIE — nie inwestuj teraz"}"
+                } else {
+                    "Werdykt wstępny (TAK/NIE): ${if (yes) "TAK — warto rozważyć" else "NIE — na razie odpuść"}"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatusPill(analysis.effectiveConfidenceLabel, accent, if (yes) XtbColors.PositiveBg else XtbColors.NegativeBg)
+                StatusPill("% ryzyka: ${analysis.effectiveRiskPercent}%", XtbColors.TextPrimary, XtbColors.SurfaceElevated)
+                StatusPill(
+                    if (analysis.isLiveAiResult) "AI live" else "lokalnie",
+                    XtbColors.TextSecondary,
+                    XtbColors.SurfaceElevated
+                )
+            }
+            Text(
+                text = "ILE: ${analysis.effectiveAmountLabel}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = XtbColors.TextPrimary
+            )
+            VerdictLine(
+                label = if (yes) "Dlaczego TAK" else "Dlaczego NIE",
+                text = if (yes) {
+                    analysis.whyYes.ifBlank { analysis.justification }
+                } else {
+                    analysis.whyNot.ifBlank { analysis.justification }
+                }
+            )
+            VerdictLine(
+                label = if (yes) "Dlaczego NIE / na co uważać" else "Dlaczego TAK / co musiałoby się zmienić",
+                text = if (yes) {
+                    analysis.whyNot.ifBlank { analysis.keyRisks.joinToString("; ") }
+                } else {
+                    analysis.whyYes.ifBlank { "Poprawa trendu, wskaźników i sentymentu mediów." }
+                }
+            )
+            VerdictLine(
+                label = "Po co",
+                text = analysis.purpose.ifBlank {
+                    "Jasna decyzja screeningowa, czy instrument zasługuje na dalszą analizę. To nie jest zlecenie ani gwarancja zysku."
+                }
+            )
+            VerdictLine(
+                label = "Co zrobić",
+                text = analysis.whatToDo.ifBlank {
+                    if (yes) "Rozważ niewielką pozycję po potwierdzeniu sygnału; nie wchodź całością kapitału."
+                    else "Nie otwieraj pozycji teraz — obserwuj instrument i wróć do analizy po poprawie sygnałów."
+                }
+            )
+            VerdictLine(
+                label = "Jak",
+                text = analysis.howToDo.ifBlank {
+                    if (yes) "Ustal limit ceny, stop-loss (np. 1,5–2× ATR lub 5–8% od wejścia) i wielkość pozycji tak, by strata nie przekraczała 1–2% kapitału."
+                    else "Poczekaj na potwierdzenie trendu lub katalizator; ustaw alert cenowy i przeanalizuj ponownie."
+                }
+            )
+            Text(
+                "To szacunek modelu, nie porada inwestycyjna ani gwarancja zysku.",
+                style = MaterialTheme.typography.labelSmall,
+                color = XtbColors.TextMuted
+            )
+        }
+    }
+}
+
+@Composable
+private fun VerdictLine(label: String, text: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary, fontWeight = FontWeight.Bold)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun AddTickerDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, String) -> Unit
+) {
+    var symbol by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = XtbColors.Surface,
+        title = { Text("Dodaj własny ticker", color = XtbColors.TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Wpisz symbol, np. AMD, XTB.PL, BTC-USD, EURUSD=X lub SAP.DE. Notowanie pobierzemy automatycznie z Yahoo/Stooq.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = XtbColors.TextSecondary
+                )
+                OutlinedTextField(
+                    value = symbol,
+                    onValueChange = { symbol = it.uppercase() },
+                    label = { Text("Symbol (ticker)") },
+                    singleLine = true,
+                    colors = redBlackTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nazwa (opcjonalnie)") },
+                    singleLine = true,
+                    colors = redBlackTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (symbol.isNotBlank()) {
+                        onAdd(symbol, name)
+                        onDismiss()
+                    }
+                },
+                enabled = symbol.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red)
+            ) { Text("Dodaj") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Anuluj", color = XtbColors.TextSecondary) }
+        }
+    )
+}
+
+@Composable
+private fun AiAccuracyDialog(
+    records: List<AiTrackRecord>,
+    instruments: List<MarketInstrument>,
+    onDismiss: () -> Unit
+) {
+    val evaluated = records.map { rec ->
+        val currentPrice = instruments.firstOrNull { it.symbol == rec.symbol }?.lastPrice ?: 0.0
+        val changePct = if (rec.priceAtCall > 0.0 && currentPrice > 0.0) {
+            ((currentPrice - rec.priceAtCall) / rec.priceAtCall) * 100.0
+        } else null
+        val hit = changePct?.let { pct -> if (rec.verdict == "TAK") pct > 0.0 else pct <= 0.0 }
+        Triple(rec, changePct, hit)
+    }
+    val scored = evaluated.mapNotNull { it.third }
+    val accuracyText = if (scored.isEmpty()) {
+        "Brak jeszcze ocenionych prognoz — potrzeba aktualnego kursu dla zapisanych analiz."
+    } else {
+        "Skuteczność: ${scored.count { it }} / ${scored.size} (${(scored.count { it } * 100) / scored.size}%)"
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = XtbColors.Surface,
+        title = { Text("Trafność AI (dziennik)", color = XtbColors.TextPrimary) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(accuracyText, style = MaterialTheme.typography.bodySmall, color = XtbColors.RedBright, fontWeight = FontWeight.Bold)
+                Text(
+                    "Przy TAK liczymy wzrost kursu od chwili oceny, przy NIE — spadek lub brak wzrostu.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = XtbColors.TextMuted
+                )
+                if (records.isEmpty()) {
+                    Text(
+                        "Brak zapisów. Kliknij „Analizuj AI” na instrumencie, aby zapisać cenę i werdykt.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = XtbColors.TextSecondary
+                    )
+                }
+                evaluated.forEach { (rec, changePct, hit) ->
+                    val mark = when (hit) {
+                        true -> "✔ trafione"
+                        false -> "✘ nietrafione"
+                        null -> "… brak kursu"
+                    }
+                    val pctTxt = changePct?.let { "${if (it >= 0) "+" else ""}${"%.2f".format(it)}%" } ?: "brak danych"
+                    val verdictTxt = rec.verdict.ifBlank { "?" }
+                    Text(
+                        "• ${rec.xtbSymbol} · $verdictTxt @ ${"%.2f".format(rec.priceAtCall)} → $pctTxt · $mark\n  ${rec.provider}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = when (hit) {
+                            true -> XtbColors.Positive
+                            false -> XtbColors.Negative
+                            null -> XtbColors.TextSecondary
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Zamknij", color = XtbColors.TextPrimary) }
+        }
+    )
 }
 
 @Composable
@@ -433,32 +858,57 @@ private fun InstrumentCard(
                 }
             }
 
-            // Summary badges
+            // Summary badges — jawne TAK/NIE + kwota (ILE) juz na zwiniętej karcie
             if (analysis != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val (stanceColor, stanceBg) = when (analysis.stance) {
-                        RecommendationStance.CONSIDER_BUY -> XtbColors.Positive to XtbColors.PositiveBg
-                        RecommendationStance.WATCH -> XtbColors.TextPrimary to XtbColors.SurfaceElevated
-                        RecommendationStance.CAUTION -> XtbColors.Negative to XtbColors.NegativeBg
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val verdictColor = if (analysis.isYes) XtbColors.Positive else XtbColors.Negative
+                        val verdictBg = if (analysis.isYes) XtbColors.PositiveBg else XtbColors.NegativeBg
+                        StatusPill(
+                            text = if (analysis.isYes) "TAK" else "NIE",
+                            textColor = verdictColor,
+                            backgroundColor = verdictBg
+                        )
+                        StatusPill(
+                            text = analysis.stance.label,
+                            textColor = when (analysis.stance) {
+                                RecommendationStance.CONSIDER_BUY -> XtbColors.Positive
+                                RecommendationStance.WATCH -> XtbColors.TextPrimary
+                                RecommendationStance.CAUTION -> XtbColors.Negative
+                            },
+                            backgroundColor = XtbColors.SurfaceElevated
+                        )
+                        RiskBadge(analysis.riskLevel)
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "Szansa ~${analysis.successChancePercent}%",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = XtbColors.RedBright
+                        )
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = XtbColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
-                    StatusPill(analysis.stance.label, stanceColor, stanceBg)
-                    RiskBadge(analysis.riskLevel)
-                    Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        text = "Szansa ~${analysis.successChancePercent}%",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = XtbColors.RedBright
+                        text = "Decyzja: ${if (analysis.isYes) "TAK — inwestować" else "NIE — nie inwestować teraz"} · Ile: ${analysis.effectiveAmountLabel}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (analysis.isYes) XtbColors.Positive else XtbColors.Negative,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = XtbColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
+                    Text(
+                        text = "Ryzyko: ${analysis.effectiveRiskPercent}% · ${analysis.effectiveConfidenceLabel}",
+                        fontSize = 11.sp,
+                        color = XtbColors.TextSecondary
                     )
                 }
             }
@@ -471,6 +921,7 @@ private fun InstrumentCard(
             ) {
                 if (analysis != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        VerdictDecisionBox(analysis)
                         PriceHistoryChart(candles, instrument.currency, chartSource, chartInterval, onLoadChart)
                         Box(
                             modifier = Modifier

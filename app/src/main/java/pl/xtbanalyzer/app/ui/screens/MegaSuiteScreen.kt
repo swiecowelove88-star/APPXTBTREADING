@@ -154,7 +154,7 @@ fun MegaSuiteScreen(uiState: MainUiState) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Narzędzia XTB", style = MaterialTheme.typography.headlineSmall)
-                    Text("Pełny pakiet analityczny v3.1", style = MaterialTheme.typography.bodySmall)
+                    Text("Pełny pakiet analityczny v3.2", style = MaterialTheme.typography.bodySmall)
                 }
                 StatusPill(
                     text = if (isRealMode) "TRYB REAL" else "TRYB DEMO",
@@ -259,7 +259,7 @@ private fun ChartModuleCard(repo: MarketDataRepository, tickers: List<Triple<Str
     var showPatterns by remember { mutableStateOf(true) }
     var zoomBars by remember { mutableStateOf(0) }
     val ranges = listOf("1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M", "6mo" to "6M", "1y" to "1R", "5y" to "5L", "max" to "MAX")
-    val sources = listOf("auto" to "Auto", "yahoo" to "Yahoo", "stooq" to "Stooq", "binance" to "Binance", "kraken" to "Kraken", "coinbase" to "Coinbase", "coingecko" to "CoinGecko", "frankfurter" to "ECB FX")
+    val sources = listOf("auto" to "Auto", "yahoo" to "Yahoo", "stooq" to "Stooq", "binance" to "Binance", "kraken" to "Kraken", "coinbase" to "Coinbase", "bitstamp" to "Bitstamp", "okx" to "OKX", "coingecko" to "CoinGecko", "frankfurter" to "ECB FX")
     val visibleTickers = tickers.filter { it.first.contains(tickerQuery, ignoreCase = true) }
 
     ModuleCard("Wykres świecowy i analiza techniczna", "Pełny wykres jak na PC: SMA, EMA, Bollinger, Fibonacci, S/R, formacje, RSI, MACD, Stochastic i ADX.") {

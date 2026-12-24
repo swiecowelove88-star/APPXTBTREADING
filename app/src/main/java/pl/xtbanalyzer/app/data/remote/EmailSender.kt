@@ -65,12 +65,20 @@ class EmailSender(
                 appendLine("  Cena: ${inst.lastPrice} ${inst.currency} ($sign${"%.2f".format(inst.changePercent)}%) | Źródło: ${inst.sourceBadge.label}")
                 if (a != null) {
                     if (includeRecommendations) {
-                        appendLine("  Ocena: ${a.stance.label} | Szansa powodzenia (szacunek): ${a.successChancePercent}%")
+                        appendLine("  DECYZJA AI: ${a.verdictLabel} — ${if (a.isYes) "inwestować (ostrożnie)" else "nie inwestować teraz"} | ${a.effectiveConfidenceLabel}")
+                        appendLine("  ILE: ${a.effectiveAmountLabel}")
+                        appendLine("  Ocena: ${a.stance.label} | Szansa powodzenia (szacunek): ${a.successChancePercent}% | Ryzyko: ${a.effectiveRiskPercent}%")
                         appendLine("  Opłacalność (Zysk/Ryzyko): 1:${"%.2f".format(a.riskRewardRatio)} (indeks ${a.profitabilityScore}/100)")
+                        appendLine("  Dlaczego TAK: ${a.whyYes.ifBlank { a.justification }}")
+                        appendLine("  Dlaczego NIE / na co uważać: ${a.whyNot.ifBlank { a.justification }}")
+                        appendLine("  Po co: ${a.purpose}")
+                        appendLine("  Co zrobić: ${a.whatToDo}")
+                        appendLine("  Jak: ${a.howToDo}")
                     }
                     if (includeRiskDetails) {
                         appendLine("  Ryzyko: ${a.riskLevel.label} | Sentyment mediów: ${a.sentiment.label}")
                         appendLine("  Uzasadnienie: ${a.justification}")
+                        a.keyRisks.forEach { r -> appendLine("  • $r") }
                     }
                     appendLine("  Źródło oceny: ${a.providerUsed}")
                 }

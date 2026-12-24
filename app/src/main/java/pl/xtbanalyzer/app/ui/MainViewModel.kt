@@ -15,10 +15,14 @@ import pl.xtbanalyzer.app.data.remote.EmailSender
 import pl.xtbanalyzer.app.data.remote.MarketDataRepository
 import pl.xtbanalyzer.app.data.remote.NewsRepository
 import pl.xtbanalyzer.app.data.storage.SecureSettingsStore
+import org.json.JSONArray
+import org.json.JSONObject
 import pl.xtbanalyzer.app.domain.model.AiProviderConfig
 import pl.xtbanalyzer.app.domain.model.AiProviderType
 import pl.xtbanalyzer.app.domain.model.AlertHistoryItem
 import pl.xtbanalyzer.app.domain.analysis.Candle
+import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
+import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
 import pl.xtbanalyzer.app.domain.model.AlertPreferences
 import pl.xtbanalyzer.app.domain.model.EmailDeliveryMode
 import pl.xtbanalyzer.app.domain.model.EmailSettings
@@ -65,10 +69,21 @@ data class MainUiState(
     val providerTestMessage: String? = null,
     val userBannerMessage: String? = null,
     val borysekMessages: List<BorysekChatMessage> = emptyList(),
-    val isBorysekThinking: Boolean = false
+    val isBorysekThinking: Boolean = false,
+    val aiTrackRecords: List<AiTrackRecord> = emptyList()
 )
 
 data class BorysekChatMessage(val fromUser: Boolean, val text: String)
+
+data class AiTrackRecord(
+    val symbol: String,
+    val xtbSymbol: String,
+    val verdict: String,
+    val priceAtCall: Double,
+    val chance: Int,
+    val provider: String,
+    val timestampEpochMs: Long
+)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SecureSettingsStore(application)
@@ -80,9 +95,173 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private val customPrefs
+        get() = getApplication<Application>().getSharedPreferences("xtb_custom_instruments", android.content.Context.MODE_PRIVATE)
+    private val aiTrackPrefs
+        get() = getApplication<Application>().getSharedPreferences("xtb_ai_track", android.content.Context.MODE_PRIVATE)
+
     init {
+        _uiState.update { it.copy(aiTrackRecords = loadAiTrackRecords()) }
         observeSettings()
         bootstrapData()
+    }
+
+    private fun buildCatalog(watched: Set<String>): List<MarketInstrument> {
+        val custom = loadCustomInstruments().map { it.copy(isWatched = it.symbol in watched) }
+        return (marketRepo.baseCatalog(watched) + custom).distinctBy { it.symbol }
+    }
+
+    private fun loadCustomInstruments(): List<MarketInstrument> {
+        val raw = customPrefs.getString("items", "[]") ?: "[]"
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { idx ->
+                val o = arr.optJSONObject(idx) ?: return@mapNotNull null
+                val symbol = o.optString("symbol").trim()
+                if (symbol.isBlank()) return@mapNotNull null
+                MarketInstrument(
+                    symbol = symbol,
+                    xtbSymbol = o.optString("xtbSymbol", symbol),
+                    name = o.optString("name", symbol),
+                    categoryName = o.optString("categoryName", MarketCategory.US.name),
+                    currency = o.optString("currency", "USD"),
+                    stooqCode = o.optString("stooqCode").takeIf { it.isNotBlank() },
+                    yahooSymbol = o.optString("yahooSymbol").takeIf { it.isNotBlank() },
+                    lastPrice = 0.0,
+                    previousClose = 0.0,
+                    changePercent = 0.0,
+                    dataSource = pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO.name
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistCustomInstruments(list: List<MarketInstrument>) {
+        val arr = JSONArray()
+        list.forEach { inst ->
+            arr.put(JSONObject().apply {
+                put("symbol", inst.symbol)
+                put("xtbSymbol", inst.xtbSymbol)
+                put("name", inst.name)
+                put("categoryName", inst.categoryName)
+                put("currency", inst.currency)
+                put("stooqCode", inst.stooqCode ?: "")
+                put("yahooSymbol", inst.yahooSymbol ?: "")
+            })
+        }
+        customPrefs.edit().putString("items", arr.toString()).apply()
+    }
+
+    private fun loadAiTrackRecords(): List<AiTrackRecord> {
+        val raw = aiTrackPrefs.getString("records", "[]") ?: "[]"
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { idx ->
+                val o = arr.optJSONObject(idx) ?: return@mapNotNull null
+                val symbol = o.optString("symbol")
+                if (symbol.isBlank()) return@mapNotNull null
+                AiTrackRecord(
+                    symbol = symbol,
+                    xtbSymbol = o.optString("xtbSymbol", symbol),
+                    verdict = o.optString("verdict", "NIE"),
+                    priceAtCall = o.optDouble("priceAtCall", 0.0),
+                    chance = o.optInt("chance", 50),
+                    provider = o.optString("provider", ""),
+                    timestampEpochMs = o.optLong("timestampEpochMs", 0L)
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistAiTrackRecords(list: List<AiTrackRecord>) {
+        val arr = JSONArray()
+        list.forEach { rec ->
+            arr.put(JSONObject().apply {
+                put("symbol", rec.symbol)
+                put("xtbSymbol", rec.xtbSymbol)
+                put("verdict", rec.verdict)
+                put("priceAtCall", rec.priceAtCall)
+                put("chance", rec.chance)
+                put("provider", rec.provider)
+                put("timestampEpochMs", rec.timestampEpochMs)
+            })
+        }
+        aiTrackPrefs.edit().putString("records", arr.toString()).apply()
+    }
+
+    fun addCustomInstrument(rawSymbol: String, rawName: String) {
+        val sym = rawSymbol.trim().uppercase().replace(" ", "")
+        if (sym.isBlank()) {
+            _uiState.update { it.copy(userBannerMessage = "Wpisz symbol instrumentu (np. AMD, XTB.PL, BTC-USD).") }
+            return
+        }
+        val existing = _uiState.value.instruments.any { it.symbol.equals(sym, ignoreCase = true) }
+        if (existing) {
+            _uiState.update { it.copy(userBannerMessage = "$sym jest już na liście instrumentów.") }
+            return
+        }
+        val category: MarketCategory
+        val yahoo: String
+        val stooq: String?
+        val currency: String
+        when {
+            sym.endsWith(".PL") -> {
+                category = MarketCategory.GPW; yahoo = sym.removeSuffix(".PL") + ".WA"
+                stooq = sym.removeSuffix(".PL").lowercase(); currency = "PLN"
+            }
+            sym.endsWith(".WA") -> {
+                category = MarketCategory.GPW; yahoo = sym
+                stooq = sym.removeSuffix(".WA").lowercase(); currency = "PLN"
+            }
+            sym.endsWith(".US") -> {
+                category = MarketCategory.US; yahoo = sym.removeSuffix(".US")
+                stooq = yahoo.lowercase() + ".us"; currency = "USD"
+            }
+            sym.endsWith(".DE") -> {
+                category = MarketCategory.EUROPE; yahoo = sym
+                stooq = sym.lowercase(); currency = "EUR"
+            }
+            sym.endsWith(".UK") -> {
+                category = MarketCategory.EUROPE; yahoo = sym.removeSuffix(".UK") + ".L"
+                stooq = sym.lowercase(); currency = "GBP"
+            }
+            sym.endsWith("=X") -> {
+                category = MarketCategory.FOREX_CRYPTO; yahoo = sym
+                stooq = sym.removeSuffix("=X").lowercase(); currency = if (sym.endsWith("PLN=X")) "PLN" else "USD"
+            }
+            sym.endsWith("-USD") -> {
+                category = MarketCategory.FOREX_CRYPTO; yahoo = sym
+                stooq = sym.removeSuffix("-USD").lowercase() + ".v"; currency = "USD"
+            }
+            else -> {
+                category = MarketCategory.US; yahoo = sym; stooq = sym.lowercase() + ".us"; currency = "USD"
+            }
+        }
+        val inst = MarketInstrument(
+            symbol = sym,
+            xtbSymbol = if (sym.endsWith(".PL") || sym.endsWith(".DE") || sym.endsWith(".UK")) sym else sym,
+            name = rawName.trim().ifBlank { sym },
+            categoryName = category.name,
+            currency = currency,
+            stooqCode = stooq,
+            yahooSymbol = yahoo,
+            lastPrice = 0.0,
+            previousClose = 0.0,
+            changePercent = 0.0,
+            dataSource = pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO.name,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        val customList = loadCustomInstruments() + inst
+        persistCustomInstruments(customList)
+        val baseline = aiClient.buildLocalBaselineEstimate(inst, _uiState.value.news.filter { sym in it.relatedSymbols })
+        _uiState.update {
+            it.copy(
+                instruments = it.instruments + inst,
+                analyses = it.analyses + (sym to baseline),
+                userBannerMessage = "Dodano $sym. Pobieram notowanie..."
+            )
+        }
+        refreshMarket()
     }
 
     private fun observeSettings() {
@@ -98,9 +277,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.collect { (providers, dataCfg, emailCfg, alertCfg, watched) ->
                 _uiState.update { state ->
                     val currentInstruments = if (state.instruments.isEmpty()) {
-                        marketRepo.baseCatalog(watched)
+                        buildCatalog(watched)
                     } else {
-                        state.instruments.map { it.copy(isWatched = it.symbol in watched) }
+                        val existingSymbols = state.instruments.map { it.symbol }.toSet()
+                        state.instruments.map { it.copy(isWatched = it.symbol in watched) } +
+                            loadCustomInstruments().filter { it.symbol !in existingSymbols }
+                                .map { it.copy(isWatched = it.symbol in watched) }
                     }
                     state.copy(
                         instruments = currentInstruments,
@@ -117,7 +299,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun bootstrapData() {
         viewModelScope.launch {
             val watched = store.watchedSymbolsFlow.first()
-            val catalog = marketRepo.baseCatalog(watched)
+            val catalog = buildCatalog(watched)
             val demoNews = newsRepo.demoNewsFallback()
             val baseline = catalog.associate { inst ->
                 val rel = demoNews.filter { inst.symbol in it.relatedSymbols }
@@ -217,7 +399,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val finnhubKey = store.getDecryptedFinnhubKey()
             val twelveKey = store.getDecryptedTwelveDataKey()
             val watched = store.watchedSymbolsFlow.first()
-            val base = _uiState.value.instruments.ifEmpty { marketRepo.baseCatalog(watched) }
+            val base = _uiState.value.instruments.ifEmpty { buildCatalog(watched) }
 
             val (updated, warning) = marketRepo.refreshInstruments(
                 current = base,
@@ -297,14 +479,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val relatedNews = _uiState.value.news.filter {
                 symbol in it.relatedSymbols || it.title.contains(instrument.name.substringBefore(" "), ignoreCase = true)
             }
+            val candles = _uiState.value.chartCandles[symbol].orEmpty()
+            val chartSummary = if (candles.size >= 20) {
+                val snap = TechnicalIndicators.calculate(candles)
+                val pa = MegaTradingEngine.analyzeChartPatterns(candles)
+                buildString {
+                    if (snap != null) {
+                        append("trend ${snap.trendLabel}, konfluencja ${snap.confluenceScore}/100")
+                        snap.rsi14?.let { append(", RSI14 ${"%.1f".format(it)}") }
+                        snap.macd?.let { append(", MACD ${"%.3f".format(it)} / sygnał ${"%.3f".format(snap.macdSignal ?: 0.0)}") }
+                        snap.sma20?.let { append(", SMA20 ${"%.2f".format(it)}") }
+                        snap.sma50?.let { append(", SMA50 ${"%.2f".format(it)}") }
+                        append(", ATR% ${"%.2f".format(snap.atrPercent)}")
+                        append(", wsparcie ${"%.2f".format(snap.support20)}, opór ${"%.2f".format(snap.resistance20)}")
+                    } else {
+                        append("trend: brak wystarczających danych")
+                    }
+                    if (pa != null) {
+                        pa.fib382?.let { append(", Fib38.2 ${"%.2f".format(it)}") }
+                        pa.fib618?.let { append(", Fib61.8 ${"%.2f".format(it)}") }
+                        val patterns = pa.chartPatterns.take(2)
+                        if (patterns.isNotEmpty()) append(", formacje: ${patterns.joinToString(", ") { it.name }}")
+                    }
+                }
+            } else null
 
-            val result = aiClient.analyzeInstrument(instrument, relatedNews, activeConfig, apiKey)
+            val result = aiClient.analyzeInstrument(instrument, relatedNews, activeConfig, apiKey, chartSummary)
             result.onSuccess { analysis ->
+                val priceAtCall = instrument.lastPrice
+                if (analysis.isLiveAiResult && priceAtCall > 0.0) {
+                    val rec = AiTrackRecord(
+                        symbol = symbol,
+                        xtbSymbol = instrument.xtbSymbol,
+                        verdict = analysis.verdictLabel,
+                        priceAtCall = priceAtCall,
+                        chance = analysis.successChancePercent,
+                        provider = analysis.providerUsed,
+                        timestampEpochMs = analysis.generatedAtEpochMs
+                    )
+                    val records = (listOf(rec) + _uiState.value.aiTrackRecords).take(80)
+                    persistAiTrackRecords(records)
+                    _uiState.update { it.copy(aiTrackRecords = records) }
+                }
                 _uiState.update { state ->
                     state.copy(
                         analyses = state.analyses + (symbol to analysis),
                         analyzingSymbols = state.analyzingSymbols - symbol,
-                        userBannerMessage = "Zaktualizowano analizę AI dla ${instrument.xtbSymbol} (${activeConfig.type.displayName})."
+                        userBannerMessage = "Zaktualizowano analizę AI dla ${instrument.xtbSymbol}: ${analysis.verdictLabel} (${activeConfig.type.displayName})."
                     )
                 }
             }.onFailure { err ->
