@@ -4,8 +4,8 @@ import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -38,11 +38,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -70,6 +69,8 @@ enum class BorysekMood(val label: String) {
     SAD("Spadki..."),
     SLEEPY("Drzemka...")
 }
+
+private enum class EyeStyle { OPEN, HAPPY_ARC, SLEEPY_ARC }
 
 private fun borysekBubble(mood: BorysekMood, symbol: String, bias: Float): String? = when (mood) {
     BorysekMood.IDLE -> null
@@ -162,6 +163,7 @@ fun BorysekMascot(
         }
     }
 
+    // Pozycja kursora/myszy (np. na tablecie lub w emulatorze) kieruje wzrokiem byczka.
     var cursorPosition by remember { mutableStateOf<Offset?>(null) }
     BoxWithConstraints(
         modifier.fillMaxSize().pointerInput(Unit) {
@@ -298,6 +300,14 @@ fun BorysekMascot(
             if (walkTo(Offset(tx, ty))) scanAfterWalk()
         }
 
+        fun endDrag(landed: Boolean) {
+            state.dragging = false
+            state.savePos(pos.x, pos.y)
+            landMs = clockMs
+            mood = if (landed) BorysekMood.HAPPY else BorysekMood.IDLE
+            bubble = if (landed) "Wylądowałem!" else null
+        }
+
         // Swobodny spacer po ekranie + udawane analizowanie rynku
         LaunchedEffect(state.roamEnabled, maxL, maxT) {
             if (!state.roamEnabled) return@LaunchedEffect
@@ -316,7 +326,7 @@ fun BorysekMascot(
             if (state.roamEnabled) return@LaunchedEffect
             while (isActive) {
                 delay(Random.nextLong(6500L, 12000L))
-                if (!state.dragging && mood == BorysekMood.IDLE && !state.roamEnabled) {
+                if (!state.dragging && mood == BorysekMood.IDLE) {
                     val idleFor = clockMs - lastTouchMs
                     val next = when {
                         idleFor > 26000L && Random.nextFloat() < 0.6f -> BorysekMood.SLEEPY
@@ -393,29 +403,16 @@ fun BorysekMascot(
                                 (pos.x + dragAmount.x).coerceIn(0f, maxL),
                                 (pos.y + dragAmount.y).coerceIn(0f, maxT)
                             )
-                            if (mood != BorysekMood.DRAG) {
-                                mood = BorysekMood.DRAG
-                                bubble = borysekBubble(BorysekMood.DRAG, "", marketBias)
-                            }
                         },
-                        onDragEnd = {
-                            state.dragging = false
-                            state.savePos(pos.x, pos.y)
-                            landMs = clockMs
-                            mood = BorysekMood.HAPPY
-                            bubble = "Wylądowałem!"
-                        },
-                        onDragCancel = {
-                            state.dragging = false
-                            state.savePos(pos.x, pos.y)
-                            landMs = clockMs
-                            mood = BorysekMood.IDLE
-                            bubble = null
-                        }
+                        onDragEnd = { endDrag(true) },
+                        onDragCancel = { endDrag(false) }
                     )
                 }
-                .clickable(role = Role.Button, onClickLabel = "Otwórz czat z Boryskiem") {
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = {
                         if (!state.dragging) {
+                            // Odpięcie czatu Boryska: klikniecie otwiera rozmowę (onTap)
+                            // i pokazuje kolejna emocje byczka.
                             onTap()
                             lastTouchMs = clockMs
                             val sym = fallbackSymbols.randomOrNull() ?: "rynek"
@@ -424,6 +421,7 @@ fun BorysekMascot(
                             mood = next
                             bubble = borysekBubble(next, sym, marketBias)
                         }
+                    })
                 }
         ) {
             // Dymek nad maskotka
@@ -512,6 +510,12 @@ private fun DrawScope.fillAndStroke(path: Path, fill: Color, stroke: Color, widt
     drawPath(path, color = stroke, style = Stroke(width = width, cap = StrokeCap.Round))
 }
 
+private fun DrawScope.curve(x1: Float, y1: Float, cx: Float, cy: Float, x2: Float, y2: Float): Path =
+    Path().apply {
+        moveTo(x1, y1)
+        quadraticBezierTo(cx, cy, x2, y2)
+    }
+
 private fun DrawScope.drawBull(
     clockMs: Long,
     mood: BorysekMood,
@@ -542,8 +546,9 @@ private fun DrawScope.drawBull(
         val c = color.copy(alpha = alpha.coerceIn(0f, 1f))
         drawLine(c, Offset(cx - r, cy), Offset(cx + r, cy), strokeWidth = 1.8f, cap = StrokeCap.Round)
         drawLine(c, Offset(cx, cy - r), Offset(cx, cy + r), strokeWidth = 1.8f, cap = StrokeCap.Round)
-        drawLine(c.copy(alpha = c.alpha * 0.6f), Offset(cx - r * 0.55f, cy - r * 0.55f), Offset(cx + r * 0.55f, cy + r * 0.55f), strokeWidth = 1.1f, cap = StrokeCap.Round)
-        drawLine(c.copy(alpha = c.alpha * 0.6f), Offset(cx - r * 0.55f, cy + r * 0.55f), Offset(cx + r * 0.55f, cy - r * 0.55f), strokeWidth = 1.1f, cap = StrokeCap.Round)
+        val soft = c.copy(alpha = c.alpha * 0.6f)
+        drawLine(soft, Offset(cx - r * 0.55f, cy - r * 0.55f), Offset(cx + r * 0.55f, cy + r * 0.55f), strokeWidth = 1.1f, cap = StrokeCap.Round)
+        drawLine(soft, Offset(cx - r * 0.55f, cy + r * 0.55f), Offset(cx + r * 0.55f, cy - r * 0.55f), strokeWidth = 1.1f, cap = StrokeCap.Round)
         drawCircle(c, radius = r * 0.22f, center = Offset(cx, cy))
     }
 
@@ -553,40 +558,81 @@ private fun DrawScope.drawBull(
         val tipY = cy + dir * sz
         val col = color.copy(alpha = alpha.coerceIn(0f, 1f))
         drawLine(col, Offset(cx, cy - dir * sz * 0.8f), Offset(cx, tipY), strokeWidth = 2f, cap = StrokeCap.Round)
-        val head = Path().apply {
-            moveTo(cx - sz * 0.8f, cy + dir * sz * 0.1f)
-            lineTo(cx, tipY)
-            lineTo(cx + sz * 0.8f, cy + dir * sz * 0.1f)
-        }
-        strokePath(head, col, 2f)
+        strokePath(
+            Path().apply {
+                moveTo(cx - sz * 0.8f, cy + dir * sz * 0.1f)
+                lineTo(cx, tipY)
+                lineTo(cx + sz * 0.8f, cy + dir * sz * 0.1f)
+            },
+            col, 2f
+        )
     }
 
-    fun veinArc(x1: Float, y1: Float, cx: Float, cy: Float, x2: Float, y2: Float, color: Color) {
-        val p = Path().apply {
-            moveTo(x1, y1)
-            quadraticBezierTo(cx, cy, x2, y2)
+    fun sparkles(points: List<Triple<Float, Float, Float>>, color: Color, size: Float, speed: Float) {
+        points.forEach { (x, y, ph) ->
+            val a = abs(sin(twoPi * (t * speed + ph)))
+            sparkle(x, y, size + 2f * a, color, 0.3f + 0.7f * a)
         }
-        strokePath(p, color, 2.4f)
+    }
+
+    fun driftingArrows(up: Boolean, color: Color, period: Float, baseY: Float, travel: Float, alpha: Float = 0.95f, sz: Float = 4.2f) {
+        for (i in 0..1) {
+            val p = ((t / period) + i * 0.5f).mod(1f)
+            val y = if (up) baseY - travel * p else baseY + travel * p
+            arrow(118f + i * 12f, y, up = up, color = color, alpha = (1f - p) * alpha, sz = sz)
+        }
+    }
+
+    fun drawLeg(x: Float, angle: Float) {
+        rotate(degrees = angle, pivot = Offset(x + 7f, 115f)) {
+            val size = Size(14f, 17f)
+            drawRoundRect(fur, Offset(x, 114f), size, CornerRadius(7f, 7f))
+            drawRoundRect(red, Offset(x, 114f), size, CornerRadius(7f, 7f), style = Stroke(1.1f))
+            drawRoundRect(furDark, Offset(x + 1f, 126f), Size(12f, 6f), CornerRadius(2.5f, 2.5f))
+            drawRoundRect(redB, Offset(x + 1f, 126f), Size(12f, 6f), CornerRadius(2.5f, 2.5f), style = Stroke(1f))
+        }
+    }
+
+    fun drawEar(cx: Float, angle: Float) {
+        rotate(degrees = angle, pivot = Offset(cx, 46f)) {
+            oval(fur, cx, 46f, 12f, 6.5f, red, 1.3f)
+            oval(Color(0xFF5C202C), cx, 46f, 7f, 3.2f)
+        }
+    }
+
+    fun drawBrow(cx: Float, dir: Float, angle: Float, dy: Float) {
+        translate(left = 0f, top = dy) {
+            rotate(degrees = angle, pivot = Offset(cx, 44f)) {
+                strokePath(curve(cx + dir * 8f, 46f, cx, 41.5f, cx - dir * 7f, 45f), light, 2.1f)
+            }
+        }
     }
 
     val wSin = osc(t / 0.44f)
     val dSin = osc(t / 0.85f)
     val bounce = maxOf(0f, osc(t / 0.34f))
+    val slow = osc(t / 2.4f)
+
+    // Wspolny "podskok" dla wesolych/energicznych emocji
+    val lift = when (mood) {
+        BorysekMood.HAPPY -> maxOf(0f, osc(t / 0.52f))
+        BorysekMood.EXCITED -> bounce
+        BorysekMood.WALK -> maxOf(0f, osc(t / 0.22f))
+        else -> 0f
+    }
 
     val legL = when (mood) {
         BorysekMood.DRAG -> -24f + 52f * osc(t / 0.4f)
         BorysekMood.WALK -> -24f + 48f * wSin
-        BorysekMood.HAPPY -> -10f - 6f * maxOf(0f, osc(t / 0.52f))
-        BorysekMood.EXCITED -> -8f - 10f * bounce
-        BorysekMood.SLEEPY -> 4f + 3f * osc(t / 2.4f)
+        BorysekMood.HAPPY, BorysekMood.EXCITED -> -9f - 8f * lift
+        BorysekMood.SLEEPY -> 4f + 3f * slow
         else -> 0f
     }
     val legR = when (mood) {
         BorysekMood.DRAG -> 24f - 50f * osc(t / 0.36f)
         BorysekMood.WALK -> 24f - 48f * wSin
-        BorysekMood.HAPPY -> 10f + 6f * maxOf(0f, osc(t / 0.52f))
-        BorysekMood.EXCITED -> 8f + 10f * bounce
-        BorysekMood.SLEEPY -> -4f - 3f * osc(t / 2.4f)
+        BorysekMood.HAPPY, BorysekMood.EXCITED -> 9f + 8f * lift
+        BorysekMood.SLEEPY -> -4f - 3f * slow
         else -> 0f
     }
     val armWave = when (mood) {
@@ -597,9 +643,8 @@ private fun DrawScope.drawBull(
         BorysekMood.HAPPY -> -34f + 42f * osc(t / 0.52f)
         BorysekMood.EXCITED -> -64f + 26f * osc(t / 0.34f)
         BorysekMood.GRUMPY -> 14f + 2.5f * osc(t / 0.16f)
-        BorysekMood.SAD -> 24f + 3f * osc(t / 2.2f)
-        BorysekMood.SLEEPY -> 28f + 2f * osc(t / 2.4f)
         BorysekMood.SCAN -> -16f + 5f * osc(t / 0.9f)
+        BorysekMood.SAD, BorysekMood.SLEEPY -> 26f + 2.5f * slow
         else -> 4f * osc(t / 3.2f)
     }
     val armHold = when (mood) {
@@ -610,8 +655,7 @@ private fun DrawScope.drawBull(
         BorysekMood.HAPPY -> 10f + 16f * osc(t / 0.52f)
         BorysekMood.EXCITED -> -40f + 20f * osc(t / 0.34f)
         BorysekMood.GRUMPY -> 8f + 2f * osc(t / 0.18f)
-        BorysekMood.SAD -> 12f + 2f * osc(t / 2.2f)
-        BorysekMood.SLEEPY -> 14f + 2f * osc(t / 2.4f)
+        BorysekMood.SAD, BorysekMood.SLEEPY -> 13f + 2f * slow
         else -> -3f * osc(t / 3.4f)
     }
     val headRot = when (mood) {
@@ -623,8 +667,7 @@ private fun DrawScope.drawBull(
         BorysekMood.HAPPY -> 2f * osc(t / 0.52f)
         BorysekMood.EXCITED -> 3f * osc(t / 0.34f)
         BorysekMood.GRUMPY -> -2f + 1.6f * osc(t / 0.16f)
-        BorysekMood.SAD -> 9f + 1.5f * osc(t / 2.4f)
-        BorysekMood.SLEEPY -> 9f + 2.2f * osc(t / 2.4f)
+        BorysekMood.SAD, BorysekMood.SLEEPY -> 9f + 2f * slow
         else -> 2.5f * osc(t / 4.8f)
     }
     val tailWag = when (mood) {
@@ -633,15 +676,14 @@ private fun DrawScope.drawBull(
         BorysekMood.HAPPY -> 22f * osc(t / 0.32f)
         BorysekMood.EXCITED -> 26f * osc(t / 0.2f)
         BorysekMood.GRUMPY -> 6f * osc(t / 0.12f)
-        BorysekMood.SAD -> 4f * osc(t / 2.6f)
-        BorysekMood.SLEEPY -> 5f * osc(t / 2.4f)
+        BorysekMood.SAD, BorysekMood.SLEEPY -> 4.5f * osc(t / 2.5f)
         else -> 16f * osc(t / 1.8f)
     }
     val hop = when (mood) {
-        BorysekMood.HAPPY -> -15f * maxOf(0f, osc(t / 0.52f))
-        BorysekMood.EXCITED -> -17f * bounce
-        BorysekMood.WALK -> -4f * maxOf(0f, osc(t / 0.22f))
-        BorysekMood.SLEEPY -> 2f * osc(t / 2.4f)
+        BorysekMood.HAPPY -> -15f * lift
+        BorysekMood.EXCITED -> -17f * lift
+        BorysekMood.WALK -> -4f * lift
+        BorysekMood.SLEEPY -> 2f * slow
         else -> 0f
     }
     val levY = if (mood == BorysekMood.DRAG) -12f - 5f * dSin else 0f
@@ -649,10 +691,9 @@ private fun DrawScope.drawBull(
 
     val shadowSx = when (mood) {
         BorysekMood.DRAG -> 0.5f
-        BorysekMood.WALK -> 0.95f + 0.1f * osc(t / 0.44f)
-        BorysekMood.EXCITED -> 0.85f + 0.18f * bounce
-        BorysekMood.HAPPY -> 0.85f + 0.18f * maxOf(0f, osc(t / 0.52f))
-        BorysekMood.SLEEPY -> 1.04f + 0.03f * osc(t / 2.4f)
+        BorysekMood.WALK -> 0.95f + 0.1f * wSin
+        BorysekMood.HAPPY, BorysekMood.EXCITED -> 0.85f + 0.18f * lift
+        BorysekMood.SLEEPY -> 1.04f + 0.03f * slow
         else -> 0.97f + 0.04f * osc(t / 3f)
     }
     val shadowAlpha = when (mood) {
@@ -687,23 +728,13 @@ private fun DrawScope.drawBull(
                         // Smugi pedu podczas przeciagania
                         if (mood == BorysekMood.DRAG) {
                             val streakA = 0.35f + 0.25f * osc(t / 0.3f)
-                            drawLine(
-                                Color.White.copy(alpha = streakA), Offset(22f, 72f + 5f * dSin), Offset(4f, 64f + 5f * dSin),
-                                strokeWidth = 2f, cap = StrokeCap.Round
-                            )
-                            drawLine(
-                                Color.White.copy(alpha = streakA * 0.8f), Offset(20f, 98f + 4f * dSin), Offset(3f, 92f + 4f * dSin),
-                                strokeWidth = 2f, cap = StrokeCap.Round
-                            )
+                            drawLine(Color.White.copy(alpha = streakA), Offset(22f, 72f + 5f * dSin), Offset(4f, 64f + 5f * dSin), strokeWidth = 2f, cap = StrokeCap.Round)
+                            drawLine(Color.White.copy(alpha = streakA * 0.8f), Offset(20f, 98f + 4f * dSin), Offset(3f, 92f + 4f * dSin), strokeWidth = 2f, cap = StrokeCap.Round)
                         }
 
                         // Ogon
                         rotate(degrees = tailWag, pivot = Offset(54f, 112f)) {
-                            val tail = Path().apply {
-                                moveTo(53f, 111f)
-                                quadraticBezierTo(34f, 108f, 32f, 95f)
-                            }
-                            strokePath(tail, Color(0xFF221D26), 5f)
+                            strokePath(curve(53f, 111f, 34f, 108f, 32f, 95f), Color(0xFF221D26), 5f)
                             val tip = Path().apply {
                                 moveTo(32f, 97f)
                                 quadraticBezierTo(23f, 89f, 31f, 82f)
@@ -714,19 +745,17 @@ private fun DrawScope.drawBull(
                         }
 
                         // Cialo z oddechem / pochyleniem w spacerze
-                        val walkLean = if (mood == BorysekMood.WALK) 3f * wSin else 0f
-                        val bodyShake = when (mood) {
+                        val bodyRot = when (mood) {
+                            BorysekMood.WALK -> 3f * wSin
                             BorysekMood.GRUMPY -> 1.4f * osc(t / 0.14f)
-                            BorysekMood.EXCITED -> 1.2f * osc(t / 0.34f)
                             else -> 0f
                         }
                         val breathe = when (mood) {
                             BorysekMood.IDLE -> 0.025f * osc(t / 3f)
-                            BorysekMood.SLEEPY -> 0.05f * osc(t / 2.4f)
-                            BorysekMood.SAD -> 0.015f * osc(t / 2.6f)
+                            BorysekMood.SLEEPY -> 0.05f * slow
                             else -> 0f
                         }
-                        rotate(degrees = walkLean + bodyShake, pivot = Offset(74f, 106f)) {
+                        rotate(degrees = bodyRot, pivot = Offset(74f, 106f)) {
                             scale(1f, 1f + breathe, pivot = Offset(74f, 106f)) {
 
                                 // Machajaca lapka (prawa)
@@ -741,52 +770,20 @@ private fun DrawScope.drawBull(
                                     }
                                     fillAndStroke(arm, fur, red, 1.3f)
                                     oval(furDark, 30f, 65f, 7f, 6f, redB, 1.1f)
-                                    val hoof = Path().apply {
-                                        moveTo(26f, 60f)
-                                        quadraticBezierTo(28f, 57f, 30f, 61f)
-                                        moveTo(31f, 59f)
-                                        quadraticBezierTo(33f, 56f, 35f, 61f)
-                                    }
-                                    strokePath(hoof, light, 1.2f)
+                                    strokePath(
+                                        Path().apply {
+                                            moveTo(26f, 60f)
+                                            quadraticBezierTo(28f, 57f, 30f, 61f)
+                                            moveTo(31f, 59f)
+                                            quadraticBezierTo(33f, 56f, 35f, 61f)
+                                        },
+                                        light, 1.2f
+                                    )
                                 }
 
-                                // Nozki (lewa i prawa)
-                                rotate(degrees = legL, pivot = Offset(64f, 115f)) {
-                                    drawRoundRect(
-                                        color = fur, topLeft = Offset(57f, 114f), size = Size(14f, 17f),
-                                        cornerRadius = CornerRadius(7f, 7f)
-                                    )
-                                    drawRoundRect(
-                                        color = red, topLeft = Offset(57f, 114f), size = Size(14f, 17f),
-                                        cornerRadius = CornerRadius(7f, 7f), style = Stroke(1.1f)
-                                    )
-                                    drawRoundRect(
-                                        color = furDark, topLeft = Offset(58f, 126f), size = Size(12f, 6f),
-                                        cornerRadius = CornerRadius(2.5f, 2.5f)
-                                    )
-                                    drawRoundRect(
-                                        color = redB, topLeft = Offset(58f, 126f), size = Size(12f, 6f),
-                                        cornerRadius = CornerRadius(2.5f, 2.5f), style = Stroke(1f)
-                                    )
-                                }
-                                rotate(degrees = legR, pivot = Offset(85f, 115f)) {
-                                    drawRoundRect(
-                                        color = fur, topLeft = Offset(78f, 114f), size = Size(14f, 17f),
-                                        cornerRadius = CornerRadius(7f, 7f)
-                                    )
-                                    drawRoundRect(
-                                        color = red, topLeft = Offset(78f, 114f), size = Size(14f, 17f),
-                                        cornerRadius = CornerRadius(7f, 7f), style = Stroke(1.1f)
-                                    )
-                                    drawRoundRect(
-                                        color = furDark, topLeft = Offset(79f, 126f), size = Size(12f, 6f),
-                                        cornerRadius = CornerRadius(2.5f, 2.5f)
-                                    )
-                                    drawRoundRect(
-                                        color = redB, topLeft = Offset(79f, 126f), size = Size(12f, 6f),
-                                        cornerRadius = CornerRadius(2.5f, 2.5f), style = Stroke(1f)
-                                    )
-                                }
+                                // Nozki
+                                drawLeg(57f, legL)
+                                drawLeg(78f, legR)
 
                                 // Brzuszek
                                 oval(fur, 74f, 102f, 26f, 23f, red, 1.6f)
@@ -832,19 +829,17 @@ private fun DrawScope.drawBull(
                                     color = red, topLeft = Offset(64f, 92f),
                                     size = Size(20f, 17f), cornerRadius = CornerRadius(5f, 5f), style = Stroke(1.7f)
                                 )
-                                val badgeLine = when (mood) {
-                                    BorysekMood.GRUMPY, BorysekMood.SAD -> Path().apply {
+                                val bear = mood == BorysekMood.GRUMPY || mood == BorysekMood.SAD
+                                val badgeLine = if (bear) {
+                                    Path().apply {
                                         moveTo(68f, 96f); lineTo(72f, 100f); lineTo(75f, 98.5f); lineTo(80f, 103.5f)
                                     }
-                                    else -> Path().apply {
+                                } else {
+                                    Path().apply {
                                         moveTo(68f, 103f); lineTo(72f, 99f); lineTo(75f, 101.5f); lineTo(80f, 96f)
                                     }
                                 }
-                                strokePath(
-                                    badgeLine,
-                                    if (mood == BorysekMood.GRUMPY || mood == BorysekMood.SAD) redB else green,
-                                    2.1f
-                                )
+                                strokePath(badgeLine, if (bear) redB else green, 2.1f)
                             }
                         }
 
@@ -852,58 +847,53 @@ private fun DrawScope.drawBull(
                         val holoDx = when (mood) {
                             BorysekMood.SCAN -> -9f + 2.5f * osc(t / 1.1f)
                             BorysekMood.THINK -> -2f
-                            BorysekMood.EXCITED -> 2f * bounce
-                            BorysekMood.GRUMPY -> 1.5f * osc(t / 0.16f)
-                            BorysekMood.SAD -> 0f
                             else -> 0f
                         }
                         val holoDy = when (mood) {
                             BorysekMood.SCAN -> -4f + 2f * osc(t / 1.1f)
                             BorysekMood.THINK -> -3f + 2f * osc(t / 1f)
-                            BorysekMood.EXCITED -> -5f * bounce
+                            BorysekMood.EXCITED -> -5f * lift
                             BorysekMood.GRUMPY -> 2f * maxOf(0f, osc(t / 0.5f))
-                            BorysekMood.SAD -> 3f + 1.5f * osc(t / 2.6f)
-                            BorysekMood.SLEEPY -> 4f + 2f * osc(t / 2.4f)
+                            BorysekMood.SAD -> 3f
+                            BorysekMood.SLEEPY -> 4f
                             else -> 2f * osc(t / 2.8f)
                         }
                         val holoRot = when (mood) {
-                            BorysekMood.GRUMPY -> 3f * osc(t / 0.18f)
-                            BorysekMood.SAD -> -8f + 2f * osc(t / 2.6f)
+                            BorysekMood.SAD -> -8f
                             BorysekMood.SLEEPY -> 10f
-                            BorysekMood.EXCITED -> 4f * osc(t / 0.34f)
                             else -> 2.5f * osc(t / 2.8f)
                         }
                         translate(left = holoDx, top = holoDy) {
                             rotate(degrees = holoRot, pivot = Offset(124f, 70f)) {
-                                val holoRectTop = Offset(106f, 54f)
-                                val holoRectSize = Size(38f, 32f)
-                                drawRoundRect(
-                                    color = Color(0x33EF233C), topLeft = holoRectTop, size = holoRectSize,
-                                    cornerRadius = CornerRadius(6f, 6f)
-                                )
-                                drawRoundRect(
-                                    color = redB, topLeft = holoRectTop, size = holoRectSize,
-                                    cornerRadius = CornerRadius(6f, 6f), style = Stroke(1.5f)
-                                )
-                                if (mood == BorysekMood.SAD || mood == BorysekMood.GRUMPY) {
-                                    drawRoundRect(redB, Offset(112f, 62f), Size(4f, 8f), CornerRadius(1f, 1f))
-                                    drawRoundRect(redB, Offset(119f, 66f), Size(4f, 12f), CornerRadius(1f, 1f))
-                                    drawRoundRect(Color(0xFFF87171), Offset(126f, 70f), Size(4f, 14f), CornerRadius(1f, 1f))
-                                    drawRoundRect(Color(0xFFF87171), Offset(133f, 74f), Size(4f, 18f), CornerRadius(1f, 1f))
-                                    val down = Path().apply {
+                                val holoTop = Offset(106f, 54f)
+                                val holoSize = Size(38f, 32f)
+                                drawRoundRect(Color(0x33EF233C), holoTop, holoSize, CornerRadius(6f, 6f))
+                                drawRoundRect(redB, holoTop, holoSize, CornerRadius(6f, 6f), style = Stroke(1.5f))
+                                val bear = mood == BorysekMood.GRUMPY || mood == BorysekMood.SAD
+                                val bars = if (bear) {
+                                    listOf(
+                                        Triple(112f, 62f, 8f) to redB, Triple(119f, 66f, 12f) to redB,
+                                        Triple(126f, 70f, 14f) to Color(0xFFF87171), Triple(133f, 74f, 18f) to Color(0xFFF87171)
+                                    )
+                                } else {
+                                    listOf(
+                                        Triple(112f, 74f, 8f) to Color(0xD9EF233C), Triple(119f, 70f, 12f) to green,
+                                        Triple(126f, 66f, 16f) to green, Triple(133f, 62f, 20f) to greenL
+                                    )
+                                }
+                                bars.forEach { (bar, color) ->
+                                    drawRoundRect(color, Offset(bar.first, bar.second), Size(4f, bar.third), CornerRadius(1f, 1f))
+                                }
+                                val trend = if (bear) {
+                                    Path().apply {
                                         moveTo(111f, 74f); lineTo(120f, 80f); lineTo(126f, 79f); lineTo(137f, 90f)
                                     }
-                                    strokePath(down, Color(0xFFF87171), 2f)
                                 } else {
-                                    drawRoundRect(Color(0xD9EF233C), Offset(112f, 74f), Size(4f, 8f), CornerRadius(1f, 1f))
-                                    drawRoundRect(green, Offset(119f, 70f), Size(4f, 12f), CornerRadius(1f, 1f))
-                                    drawRoundRect(green, Offset(126f, 66f), Size(4f, 16f), CornerRadius(1f, 1f))
-                                    drawRoundRect(greenL, Offset(133f, 62f), Size(4f, 20f), CornerRadius(1f, 1f))
-                                    val up = Path().apply {
+                                    Path().apply {
                                         moveTo(111f, 75f); lineTo(120f, 69f); lineTo(126f, 70f); lineTo(137f, 59f)
                                     }
-                                    strokePath(up, greenL, 2f)
                                 }
+                                strokePath(trend, if (bear) Color(0xFFF87171) else greenL, 2f)
                             }
                         }
 
@@ -934,21 +924,14 @@ private fun DrawScope.drawBull(
                                 BorysekMood.EXCITED -> -10f
                                 else -> 0f
                             }
-                            val earTw = maxOf(0f, osc(t / 2.7f)).let { it * it * it } * 14f
-                            val earTwR = maxOf(0f, osc(t / 2.7f - 0.08f)).let { it * it * it } * 14f
-                            rotate(degrees = -14f + earDroop - earTw, pivot = Offset(42f, 46f)) {
-                                oval(fur, 42f, 46f, 12f, 6.5f, red, 1.3f)
-                                oval(Color(0xFF5C202C), 42f, 46f, 7f, 3.2f)
-                            }
-                            rotate(degrees = 14f - earDroop + earTwR, pivot = Offset(106f, 46f)) {
-                                oval(fur, 106f, 46f, 12f, 6.5f, red, 1.3f)
-                                oval(Color(0xFF5C202C), 106f, 46f, 7f, 3.2f)
-                            }
+                            val earTwitch = maxOf(0f, osc(t / 2.7f)).let { it * it * it } * 14f
+                            drawEar(42f, -14f + earDroop - earTwitch)
+                            drawEar(106f, 14f - earDroop + earTwitch)
 
                             // Glowa i czub
                             oval(fur, 74f, 55f, 31f, 26f, redB, 1.8f)
-                            val tuftRate = if (mood == BorysekMood.EXCITED || mood == BorysekMood.GRUMPY) 0.34f else 3.2f
-                            rotate(degrees = (if (mood == BorysekMood.EXCITED) 9f else 6f) * osc(t / tuftRate), pivot = Offset(74f, 30f)) {
+                            val fastTuft = mood == BorysekMood.EXCITED || mood == BorysekMood.GRUMPY
+                            rotate(degrees = (if (fastTuft) 8f else 6f) * osc(t / if (fastTuft) 0.34f else 3.2f), pivot = Offset(74f, 30f)) {
                                 val tuft = Path().apply {
                                     moveTo(64f, 31f)
                                     quadraticBezierTo(68f, 20f, 75f, 26f)
@@ -975,29 +958,35 @@ private fun DrawScope.drawBull(
                                 BorysekMood.SLEEPY -> { browL = 2f to 3f; browR = -2f to 3f }
                                 else -> { browL = 0f to 0f; browR = 0f to 0f }
                             }
-                            val browY = if (mood == BorysekMood.EXCITED) browL.second - 1.5f * bounce else browL.second
-                            translate(left = 0f, top = browY) {
-                                rotate(degrees = browL.first, pivot = Offset(60f, 44f)) {
-                                    val bl = Path().apply {
-                                        moveTo(52f, 46f); quadraticBezierTo(60f, 41.5f, 67f, 45f)
-                                    }
-                                    strokePath(bl, light, 2.1f)
-                                }
-                            }
-                            translate(left = 0f, top = browY) {
-                                rotate(degrees = browR.first, pivot = Offset(88f, 44f)) {
-                                    val br = Path().apply {
-                                        moveTo(96f, 46f); quadraticBezierTo(88f, 41.5f, 81f, 45f)
-                                    }
-                                    strokePath(br, light, 2.1f)
-                                }
-                            }
+                            drawBrow(60f, -1f, browL.first, browL.second)
+                            drawBrow(88f, 1f, browR.first, browR.second)
 
                             // Oczy z emocjami
-                            val blinkCycle = t % 3.7f
+                            val eyeStyle = when (mood) {
+                                BorysekMood.HAPPY -> EyeStyle.HAPPY_ARC
+                                BorysekMood.SLEEPY -> EyeStyle.SLEEPY_ARC
+                                else -> EyeStyle.OPEN
+                            }
+                            val eyeScale = when (mood) {
+                                BorysekMood.EXCITED, BorysekMood.DRAG -> 1.12f
+                                BorysekMood.CURIOUS -> 1.1f
+                                else -> 1f
+                            }
+                            val pupilScale = when (mood) {
+                                BorysekMood.GRUMPY -> 0.7f
+                                BorysekMood.DRAG -> 0.72f
+                                BorysekMood.EXCITED, BorysekMood.SCAN -> 0.85f
+                                BorysekMood.SAD -> 0.9f
+                                else -> 1f
+                            }
+                            val eyeIris = when (mood) {
+                                BorysekMood.GRUMPY -> Color(0xFFC81E2B)
+                                BorysekMood.EXCITED, BorysekMood.SCAN -> Color(0xFF14532D)
+                                else -> Color(0xFF2C1620)
+                            }
                             val blink = when {
-                                mood == BorysekMood.SLEEPY || mood == BorysekMood.HAPPY -> 1f
-                                blinkCycle > 3.58f -> 0.12f
+                                eyeStyle != EyeStyle.OPEN -> 1f
+                                t % 3.7f > 3.58f -> 0.12f
                                 else -> 1f
                             }
                             val moodLookX = when (mood) {
@@ -1020,79 +1009,43 @@ private fun DrawScope.drawBull(
                             }
                             val lookX = (moodLookX + cursorGaze.x) * if (faceLeft) -1f else 1f
                             val lookY = moodLookY + cursorGaze.y
-                            fun openEye(cx: Float, eyeScale: Float, pupilScale: Float, iris: Color = Color(0xFF2C1620)) {
-                                scale(eyeScale, eyeScale * blink, pivot = Offset(cx, 55f)) {
-                                    oval(ink, cx, 55f, 7.2f, 7.8f, light, 1.1f)
-                                    oval(iris, cx + lookX, 55.5f + lookY, 4.6f * pupilScale, 4.6f * pupilScale)
-                                    oval(Color.White, cx + lookX - 2.2f, 52.6f + lookY, 2.2f, 2.2f)
-                                    oval(Color.White.copy(alpha = 0.85f), cx + lookX + 2.2f, 57.6f + lookY, 1.1f, 1.1f)
+
+                            // Oczy: 60 = lewe (dir -1), 88 = prawe (dir +1)
+                            val eyeCenters = listOf(60f to -1f, 88f to 1f)
+                            eyeCenters.forEach { (cx, _) ->
+                                when (eyeStyle) {
+                                    EyeStyle.HAPPY_ARC -> strokePath(curve(cx - 7.5f, 59f, cx, 48f, cx + 7.5f, 59f), light, 2.8f)
+                                    EyeStyle.SLEEPY_ARC -> strokePath(curve(cx - 6.5f, 55f, cx, 62f, cx + 6.5f, 55f), light, 2.4f)
+                                    EyeStyle.OPEN -> scale(eyeScale, eyeScale * blink, pivot = Offset(cx, 55f)) {
+                                        oval(ink, cx, 55f, 7.2f, 7.8f, light, 1.1f)
+                                        oval(eyeIris, cx + lookX, 55.5f + lookY, 4.6f * pupilScale, 4.6f * pupilScale)
+                                        oval(Color.White, cx + lookX - 2.2f, 52.6f + lookY, 2.2f, 2.2f)
+                                        oval(Color.White.copy(alpha = 0.85f), cx + lookX + 2.2f, 57.6f + lookY, 1.1f, 1.1f)
+                                    }
                                 }
                             }
-                            when (mood) {
-                                BorysekMood.HAPPY -> {
-                                    for (cx in listOf(60f, 88f)) {
-                                        val p = Path().apply {
-                                            moveTo(cx - 7.5f, 59f)
-                                            quadraticBezierTo(cx, 48f, cx + 7.5f, 59f)
-                                        }
-                                        strokePath(p, light, 2.8f)
+
+                            // Dodatki na oczach: powieki, gwiazdki, lza
+                            eyeCenters.forEach { (cx, dir) ->
+                                when (mood) {
+                                    BorysekMood.GRUMPY -> drawLine(light, Offset(cx + dir * 8f, 47.5f), Offset(cx - dir * 8f, 50f), strokeWidth = 2.4f, cap = StrokeCap.Round)
+                                    BorysekMood.SAD -> drawLine(light, Offset(cx + dir * 7.5f, 48f), Offset(cx - dir * 7.5f, 50.5f), strokeWidth = 2.2f, cap = StrokeCap.Round)
+                                    BorysekMood.EXCITED -> {
+                                        drawLine(Color(0xFFFDE047), Offset(cx - 3f, 53f), Offset(cx + 3f, 53f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+                                        drawLine(Color(0xFFFDE047), Offset(cx, 50f), Offset(cx, 56f), strokeWidth = 1.6f, cap = StrokeCap.Round)
                                     }
+                                    else -> Unit
                                 }
-                                BorysekMood.SLEEPY -> {
-                                    for (cx in listOf(60f, 88f)) {
-                                        val p = Path().apply {
-                                            moveTo(cx - 6.5f, 55f)
-                                            quadraticBezierTo(cx, 62f, cx + 6.5f, 55f)
-                                        }
-                                        strokePath(p, light, 2.4f)
-                                    }
-                                }
-                                BorysekMood.GRUMPY -> {
-                                    openEye(60f, 1f, 0.7f, Color(0xFFC81E2B))
-                                    openEye(88f, 1f, 0.7f, Color(0xFFC81E2B))
-                                    drawLine(light, Offset(52f, 47.5f), Offset(68f, 50f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-                                    drawLine(light, Offset(96f, 47.5f), Offset(80f, 50f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-                                }
-                                BorysekMood.EXCITED -> {
-                                    openEye(60f, 1.12f, 0.85f, Color(0xFF14532D))
-                                    openEye(88f, 1.12f, 0.85f, Color(0xFF14532D))
-                                    val tw = 0.7f + 0.3f * bounce
-                                    for (cx in listOf(60f, 88f)) {
-                                        drawLine(Color(0xFFFDE047), Offset(cx - 3f * tw, 53f), Offset(cx + 3f * tw, 53f), strokeWidth = 1.6f, cap = StrokeCap.Round)
-                                        drawLine(Color(0xFFFDE047), Offset(cx, 53f - 3f * tw), Offset(cx, 53f + 3f * tw), strokeWidth = 1.6f, cap = StrokeCap.Round)
-                                    }
-                                }
-                                BorysekMood.SAD -> {
-                                    openEye(60f, 1f, 0.9f)
-                                    openEye(88f, 1f, 0.9f)
-                                    drawLine(light, Offset(52.5f, 48f), Offset(67.5f, 50.5f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-                                    drawLine(light, Offset(95.5f, 48f), Offset(80.5f, 50.5f), strokeWidth = 2.2f, cap = StrokeCap.Round)
-                                    val tearCycle = t % 1.9f
-                                    if (tearCycle < 1.2f) {
-                                        val p = tearCycle / 1.2f
-                                        val ty = 61f + 14f * p
-                                        val ta = (1f - p) * 0.95f
-                                        oval(
-                                            Color(0xFF60A5FA).copy(alpha = ta), 52f, ty, 2.4f, 3.4f,
-                                            Color(0xFF93C5FD).copy(alpha = ta), 0.8f
-                                        )
-                                    }
-                                }
-                                BorysekMood.DRAG -> {
-                                    openEye(60f, 1.12f, 0.72f)
-                                    openEye(88f, 1.12f, 0.72f)
-                                }
-                                BorysekMood.CURIOUS -> {
-                                    openEye(60f, 1.1f, 1f)
-                                    openEye(88f, 1.1f, 1f)
-                                }
-                                BorysekMood.SCAN -> {
-                                    openEye(60f, 1f, 0.85f, Color(0xFF14532D))
-                                    openEye(88f, 1f, 0.85f, Color(0xFF14532D))
-                                }
-                                else -> {
-                                    openEye(60f, 1f, 1f)
-                                    openEye(88f, 1f, 1f)
+                            }
+                            if (mood == BorysekMood.SAD) {
+                                val tearCycle = t % 1.9f
+                                if (tearCycle < 1.2f) {
+                                    val p = tearCycle / 1.2f
+                                    val ta = (1f - p) * 0.95f
+                                    oval(
+                                        Color(0xFF60A5FA).copy(alpha = ta), 52f, 61f + 14f * p, 2.4f, 3.4f,
+                                        Color(0xFF93C5FD).copy(alpha = ta), 0.8f
+                                    )
                                 }
                             }
 
@@ -1114,21 +1067,27 @@ private fun DrawScope.drawBull(
                             // Para z nozdrzy przy zlosci
                             if (mood == BorysekMood.GRUMPY) {
                                 val steamP = (t % 0.9f) / 0.9f
-                                val sa = (1f - steamP) * 0.8f
-                                drawCircle(
-                                    Color(0xFFE5E3EC).copy(alpha = sa), radius = 2f + 3.5f * steamP,
-                                    center = Offset(65f - 6f * steamP, 64f - 7f * steamP)
-                                )
-                                drawCircle(
-                                    Color(0xFFE5E3EC).copy(alpha = sa), radius = 2f + 3.5f * steamP,
-                                    center = Offset(83f + 6f * steamP, 64f - 7f * steamP)
-                                )
+                                val steamAlpha = (1f - steamP) * 0.8f
+                                for (side in listOf(-1f, 1f)) {
+                                    drawCircle(
+                                        Color(0xFFE5E3EC).copy(alpha = steamAlpha),
+                                        radius = 2f + 3.5f * steamP,
+                                        center = Offset(74f + side * (9f + 6f * steamP), 64f - 7f * steamP)
+                                    )
+                                }
                             }
 
+                            // Pyszczek: usta
                             when (mood) {
-                                BorysekMood.DRAG, BorysekMood.CURIOUS -> {
-                                    val pulse = 1f + 0.12f * osc(t / 0.45f)
-                                    oval(Color(0xFF6B0F18), 74f, 72f, 3.4f * pulse, 4f * pulse, redB, 0.9f)
+                                BorysekMood.DRAG, BorysekMood.CURIOUS, BorysekMood.SLEEPY -> {
+                                    val sleepy = mood == BorysekMood.SLEEPY
+                                    val pulse = 1f + 0.12f * osc(t / if (sleepy) 2.4f else 0.45f)
+                                    oval(
+                                        Color(0xFF6B0F18), 74f, 72f,
+                                        (if (sleepy) 2.8f else 3.4f) * pulse,
+                                        (if (sleepy) 3.3f else 4f) * pulse,
+                                        redB, 0.9f
+                                    )
                                 }
                                 BorysekMood.EXCITED -> {
                                     val open = 0.85f + 0.25f * bounce
@@ -1146,35 +1105,15 @@ private fun DrawScope.drawBull(
                                     oval(Color(0xFFFF5C72), 74f, 74.4f, 4.8f, 2.3f)
                                 }
                                 BorysekMood.GRUMPY -> {
-                                    drawRoundRect(
-                                        Color(0xFFE5E3EC), topLeft = Offset(67f, 69.5f),
-                                        size = Size(14f, 5.6f), cornerRadius = CornerRadius(2f, 2f)
-                                    )
-                                    drawRoundRect(
-                                        redB, topLeft = Offset(67f, 69.5f),
-                                        size = Size(14f, 5.6f), cornerRadius = CornerRadius(2f, 2f), style = Stroke(1f)
-                                    )
+                                    val teethTop = Offset(67f, 69.5f)
+                                    val teethSize = Size(14f, 5.6f)
+                                    drawRoundRect(Color(0xFFE5E3EC), teethTop, teethSize, CornerRadius(2f, 2f))
+                                    drawRoundRect(redB, teethTop, teethSize, CornerRadius(2f, 2f), style = Stroke(1f))
                                     drawLine(furDark, Offset(71.7f, 70f), Offset(71.7f, 74.6f), strokeWidth = 0.9f)
                                     drawLine(furDark, Offset(76.3f, 70f), Offset(76.3f, 74.6f), strokeWidth = 0.9f)
                                 }
-                                BorysekMood.SAD -> {
-                                    val quiver = 0.6f * osc(t / 0.8f)
-                                    val p = Path().apply {
-                                        moveTo(67.5f, 74.5f + quiver)
-                                        quadraticBezierTo(74f, 67.5f, 80.5f, 74.5f - quiver)
-                                    }
-                                    strokePath(p, furDark, 2.2f)
-                                }
-                                BorysekMood.SLEEPY -> {
-                                    val p = 0.85f + 0.15f * osc(t / 2.4f)
-                                    oval(Color(0xFF3B0A10), 74f, 72.5f, 2.8f * p, 3.3f * p, redB, 0.8f)
-                                }
-                                BorysekMood.THINK, BorysekMood.SCAN -> {
-                                    val p = Path().apply {
-                                        moveTo(68f, 72.5f); quadraticBezierTo(74f, 70.5f, 80f, 72f)
-                                    }
-                                    strokePath(p, furDark, 2f)
-                                }
+                                BorysekMood.SAD -> strokePath(curve(67.5f, 74.5f, 74f, 67.5f, 80.5f, 74.5f), furDark, 2.2f)
+                                BorysekMood.THINK, BorysekMood.SCAN -> strokePath(curve(68f, 72.5f, 74f, 70.5f, 80f, 72f), furDark, 2f)
                                 else -> {
                                     val p = Path().apply {
                                         moveTo(66.5f, 70f)
@@ -1195,66 +1134,47 @@ private fun DrawScope.drawBull(
         // Efekty nad glowa i przy hologramie
         when (mood) {
             BorysekMood.THINK -> {
-                val dots = listOf(
-                    Triple(98f, 20f, 3f) to 0f,
-                    Triple(107f, 14f, 4f) to 0.2f,
-                    Triple(118f, 8f, 5f) to 0.4f
-                )
-                dots.forEach { (d, delayPhase) ->
-                    val phase = ((t / 1.2f) - delayPhase).mod(1f)
-                    val bounceD = -4f * maxOf(0f, sin(twoPi * ((t / 1.2f) - delayPhase)))
-                    val alpha = 0.35f + 0.65f * (1f - phase)
+                val dots = listOf(Triple(98f, 20f, 3f), Triple(107f, 14f, 4f), Triple(118f, 8f, 5f))
+                dots.forEachIndexed { i, (dx, dy, radius) ->
+                    val phase = (t / 1.2f) - i * 0.2f
+                    val bounceD = -4f * maxOf(0f, sin(twoPi * phase))
                     drawCircle(
-                        color = Color(0xFFF59E0B).copy(alpha = alpha),
-                        radius = d.third,
-                        center = Offset(d.first, d.second + bounceD)
+                        Color(0xFFF59E0B).copy(alpha = 0.35f + 0.65f * (1f - phase.mod(1f))),
+                        radius, Offset(dx, dy + bounceD)
                     )
                 }
             }
             BorysekMood.CURIOUS -> {
-                val pop = 1f + 0.08f * osc(t / 1f)
-                drawCircle(Color(0xFF15151B), radius = 11f * pop, center = Offset(112f, 16f))
-                drawCircle(Color(0xFFF59E0B), radius = 11f * pop, center = Offset(112f, 16f), style = Stroke(1.8f))
-                val q = Path().apply {
-                    moveTo(108f, 12.5f)
-                    quadraticBezierTo(112f, 8.5f, 116f, 12.5f)
-                    quadraticBezierTo(117f, 15f, 112f, 17.5f)
-                    lineTo(112f, 19f)
-                }
-                strokePath(q, Color(0xFFFDE68A), 2.2f)
-                drawCircle(Color(0xFFFDE68A), radius = 1.5f, center = Offset(112f, 22.5f))
+                val pop = 1f + 0.08f * osc(t)
+                drawCircle(Color(0xFF15151B), 11f * pop, Offset(112f, 16f))
+                drawCircle(Color(0xFFF59E0B), 11f * pop, Offset(112f, 16f), style = Stroke(1.8f))
+                strokePath(
+                    Path().apply {
+                        moveTo(108f, 12.5f)
+                        quadraticBezierTo(112f, 8.5f, 116f, 12.5f)
+                        quadraticBezierTo(117f, 15f, 112f, 17.5f)
+                        lineTo(112f, 19f)
+                    },
+                    Color(0xFFFDE68A), 2.2f
+                )
+                drawCircle(Color(0xFFFDE68A), 1.5f, Offset(112f, 22.5f))
             }
             BorysekMood.EXCITED -> {
-                val sp = listOf(Triple(40f, 18f, 0f), Triple(112f, 9f, 0.35f), Triple(132f, 30f, 0.7f))
-                sp.forEach { (sx, sy, ph) ->
-                    val a = abs(sin(twoPi * (t * 0.9f + ph)))
-                    sparkle(sx, sy, 5.5f + 2f * a, Color(0xFFFDE047), 0.35f + 0.65f * a)
-                }
-                for (i in 0..1) {
-                    val p = ((t / 0.9f) + i * 0.5f).mod(1f)
-                    arrow(118f + i * 12f, 46f - 22f * p, up = true, color = greenL, alpha = (1f - p) * 0.95f, sz = 4.2f)
-                }
+                sparkles(listOf(Triple(40f, 18f, 0f), Triple(112f, 9f, 0.35f), Triple(132f, 30f, 0.7f)), Color(0xFFFDE047), 5.5f, 0.9f)
+                driftingArrows(up = true, color = greenL, period = 0.9f, baseY = 46f, travel = 22f)
             }
             BorysekMood.GRUMPY -> {
-                val pulse = 1f + 0.15f * osc(t / 0.24f)
+                val a = 7f * (1f + 0.15f * osc(t / 0.24f))
                 val ax = 114f
                 val ay = 17f
-                val a = 7f * pulse
-                veinArc(ax - a, ay - 3f, ax - a, ay - a, ax - 3f, ay - a, redB)
-                veinArc(ax + 3f, ay - a, ax + a, ay - a, ax + a, ay - 3f, redB)
-                veinArc(ax + a, ay + 3f, ax + a, ay + a, ax + 3f, ay + a, redB)
-                veinArc(ax - 3f, ay + a, ax - a, ay + a, ax - a, ay + 3f, redB)
-                for (i in 0..1) {
-                    val p = ((t / 1f) + i * 0.5f).mod(1f)
-                    arrow(118f + i * 12f, 34f + 16f * p, up = false, color = Color(0xFFF87171), alpha = (1f - p) * 0.95f, sz = 4.2f)
-                }
+                // Znaczek zlosci (cztery wygiecia)
+                strokePath(curve(ax - a, ay - 3f, ax - a, ay - a, ax - 3f, ay - a), redB, 2.4f)
+                strokePath(curve(ax + 3f, ay - a, ax + a, ay - a, ax + a, ay - 3f), redB, 2.4f)
+                strokePath(curve(ax + a, ay + 3f, ax + a, ay + a, ax + 3f, ay + a), redB, 2.4f)
+                strokePath(curve(ax - 3f, ay + a, ax - a, ay + a, ax - a, ay + 3f), redB, 2.4f)
+                driftingArrows(up = false, color = Color(0xFFF87171), period = 1f, baseY = 34f, travel = 16f)
             }
-            BorysekMood.SAD -> {
-                for (i in 0..1) {
-                    val p = ((t / 1.6f) + i * 0.5f).mod(1f)
-                    arrow(118f + i * 12f, 36f + 14f * p, up = false, color = Color(0xFF60A5FA), alpha = (1f - p) * 0.8f, sz = 3.8f)
-                }
-            }
+            BorysekMood.SAD -> driftingArrows(up = false, color = Color(0xFF60A5FA), period = 1.6f, baseY = 36f, travel = 14f, alpha = 0.8f, sz = 3.8f)
             BorysekMood.SLEEPY -> {
                 val zs = listOf(Triple(104f, 26f, 0f), Triple(114f, 16f, 0.33f), Triple(126f, 5f, 0.66f))
                 zs.forEach { (zx, zy, ph) ->
@@ -1268,13 +1188,7 @@ private fun DrawScope.drawBull(
                     drawLine(col, Offset(cx - sz, cy + sz), Offset(cx + sz, cy + sz), strokeWidth = 2.1f, cap = StrokeCap.Round)
                 }
             }
-            BorysekMood.HAPPY -> {
-                val sp = listOf(Triple(42f, 16f, 0f), Triple(110f, 10f, 0.5f))
-                sp.forEach { (sx, sy, ph) ->
-                    val a = abs(sin(twoPi * (t * 1.1f + ph)))
-                    sparkle(sx, sy, 5f + 2f * a, Color(0xFF4ADE80), 0.3f + 0.7f * a)
-                }
-            }
+            BorysekMood.HAPPY -> sparkles(listOf(Triple(42f, 16f, 0f), Triple(110f, 10f, 0.5f)), Color(0xFF4ADE80), 5f, 1.1f)
             else -> Unit
         }
     }

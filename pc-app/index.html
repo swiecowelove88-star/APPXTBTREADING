@@ -388,8 +388,8 @@
 
   /* === MASKOTKA BORYSEK: ZYWY BYCZEK (OBSYDIAN + CZERWIEN) === */
   .mascot-dock {
-    position: fixed; left: calc(100vw - 156px); top: calc(100vh - 156px); z-index: 80;
-    width: 138px; height: 146px;
+    position: fixed; left: calc(100vw - 130px); top: calc(100vh - 138px); z-index: 80;
+    width: 112px; height: 120px;
     pointer-events: auto;
     will-change: left, top;
   }
@@ -408,7 +408,7 @@
   .mascot-tip strong { color: var(--red-bright); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
 
   .mascot-fab {
-    width: 138px; height: 146px; padding: 0; margin: 0;
+    width: 112px; height: 120px; padding: 0; margin: 0;
     border: none; background: transparent; box-shadow: none;
     cursor: grab; position: relative; outline: none;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
@@ -419,19 +419,10 @@
   .mascot-fab:hover { filter: drop-shadow(0 12px 20px rgba(217,28,43,.32)); }
   .mascot-fab.is-dragged { cursor: grabbing; }
   .mascot-fab .bull-svg {
-    width: 136px; height: 132px; display: block; overflow: visible;
+    width: 112px; height: 108px; display: block; overflow: visible;
     transform-origin: 74px 100px;
     transition: transform .26s cubic-bezier(.22,1,.36,1);
   }
-  .mascot-mood {
-    margin-top: -6px; font-size: 9.5px; font-weight: 700; letter-spacing: .05em;
-    color: #fff; background: rgba(15,15,19,.92); border: 1px solid var(--red);
-    border-radius: 99px; padding: 1.5px 9px; text-transform: uppercase;
-    box-shadow: 0 2px 10px rgba(217,28,43,.45);
-    transition: border-color .2s, color .2s;
-    white-space: nowrap;
-  }
-
   /* Niezalezne animacje ciala, konczyn i mimiki Boryska */
   .chibi-flip { transform-origin: 74px 80px; transition: transform .26s cubic-bezier(.22,1,.36,1); }
   .mascot-dock.face-left .chibi-flip { transform: scaleX(-1); }
@@ -478,7 +469,6 @@
   .mascot-fab.state-drag .chibi-mouth-smile { opacity: 0; }
   .mascot-fab.state-drag .chibi-mouth-o { opacity: 1; animation: mouthO .45s ease-in-out infinite; }
   .mascot-fab.state-drag .chibi-tail { animation-duration: .26s; }
-  .mascot-fab.state-drag .mascot-mood { border-color: #38bdf8; color: #7dd3fc; }
 
   /* CHODZENIE: pelny krok nozek, balans rak, pochylenie tulowia, ruch glowy i ogona */
   .mascot-fab.state-walk .bull-svg { animation: walkBob .44s ease-in-out infinite; }
@@ -492,7 +482,6 @@
   .mascot-fab.state-walk .chibi-tail { animation: chibiTailWag .52s ease-in-out infinite; }
   .mascot-fab.state-walk .chibi-ear-l { animation: earBounce .44s ease-in-out infinite; }
   .mascot-fab.state-walk .chibi-ear-r { animation: earBounce .44s ease-in-out .12s infinite; }
-  .mascot-fab.state-walk .mascot-mood { border-color: #a78bfa; color: #c4b5fd; }
 
   /* MYSLENIE: lapka przy brodzie, asymetryczne brwi, kropki mysli, zamyślony pyszczek */
   .mascot-fab.state-think .chibi-head { animation: bullThinkHead 1.6s ease-in-out infinite; }
@@ -507,7 +496,6 @@
   .mascot-fab.state-think .chibi-fx-think circle:nth-child(3) { animation: thinkDot 1.2s ease-in-out .4s infinite; }
   .mascot-fab.state-think .chibi-holo { animation: holoThink 1s ease-in-out infinite; }
   .mascot-fab.state-think .chibi-tail { animation-duration: 2.8s; }
-  .mascot-fab.state-think .mascot-mood { border-color: #f59e0b; color: #fbbf24; }
 
   /* CIEKAWOSC (najechanie na ?): przekrzywiona glowa, uniesiona brew, znak ?, usta w "o" */
   .mascot-fab.state-curious .chibi-head { animation: curiousTilt 1.1s ease-in-out infinite; }
@@ -518,7 +506,6 @@
   .mascot-fab.state-curious .chibi-mouth-o { opacity: 1; }
   .mascot-fab.state-curious .chibi-fx-curious { opacity: 1; animation: curiousPop 1s ease-in-out infinite; }
   .mascot-fab.state-curious .chibi-holo { animation: holoThink .9s ease-in-out infinite; }
-  .mascot-fab.state-curious .mascot-mood { border-color: #f59e0b; color: #fde68a; }
 
   /* SKANOWANIE RYNKU: hologram blizej oczu, glowa wodzi lewo/prawo */
   .mascot-fab.state-scan .chibi-head { animation: scanHead 1.6s ease-in-out infinite; }
@@ -528,7 +515,6 @@
   .mascot-fab.state-scan .chibi-mouth-smile { opacity: 0; }
   .mascot-fab.state-scan .chibi-mouth-think { opacity: 1; }
   .mascot-fab.state-scan .chibi-arm-hold { animation: armScan .9s ease-in-out infinite; }
-  .mascot-fab.state-scan .mascot-mood { border-color: #22c55e; color: #4ade80; }
 
   /* ROZMOWA: gestykulacja obiema lapkami, ruch ust i brwi */
   .mascot-fab.state-talk .chibi-head { animation: bullTalkHead .38s ease-in-out infinite; }
@@ -536,7 +522,6 @@
   .mascot-fab.state-talk .chibi-arm-wave { animation: armWaveFast .65s ease-in-out infinite; }
   .mascot-fab.state-talk .chibi-arm-hold { animation: armTalkHold .72s ease-in-out infinite; }
   .mascot-fab.state-talk .chibi-brow-l, .mascot-fab.state-talk .chibi-brow-r { animation: browTalk .52s ease-in-out infinite; }
-  .mascot-fab.state-talk .mascot-mood { border-color: var(--red-bright); color: var(--red-bright); }
 
   /* RADOSC: podskok, machanie rekami, szybki ogon, rumience */
   .mascot-fab.state-happy { animation: bullHop .52s cubic-bezier(.22,1,.36,1) 2; }
@@ -546,7 +531,57 @@
   .mascot-fab.state-happy .chibi-brow-r { transform: translateY(-2.5px) rotate(6deg); }
   .mascot-fab.state-happy .chibi-tail { animation-duration: .32s; }
   .mascot-fab.state-happy .chibi-cheek-l, .mascot-fab.state-happy .chibi-cheek-r { opacity: 1; transform: scale(1.15); }
-  .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
+
+  /* HOSSA: gwiazdy w oczach, rumience i radosne podskoki */
+  .mascot-fab.state-excited .bull-svg { animation: bullHop .62s cubic-bezier(.22,1,.36,1) infinite; }
+  .mascot-fab.state-excited .chibi-arm-wave { animation: armWaveFast .38s ease-in-out infinite; }
+  .mascot-fab.state-excited .chibi-arm-hold { animation: armTalkHold .42s ease-in-out infinite; }
+  .mascot-fab.state-excited .chibi-tail { animation-duration: .28s; }
+  .mascot-fab.state-excited .chibi-cheek-l, .mascot-fab.state-excited .chibi-cheek-r { opacity: 1; transform: scale(1.18); }
+  .mascot-fab.state-excited .chibi-fx-excited { opacity: 1; }
+  .mascot-fab.state-excited .chibi-brow-l, .mascot-fab.state-excited .chibi-brow-r { transform: translateY(-3px); }
+  .mascot-fab.state-excited .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-excited .chibi-mouth-o { opacity: 1; animation: mouthO .42s ease-in-out infinite; }
+
+  /* BESSA: grozne brwi, dygot i para z nozdrzy */
+  .mascot-fab.state-grumpy .chibi-body { animation: angryShake .16s linear infinite; }
+  .mascot-fab.state-grumpy .chibi-brow-l { transform: translateY(2px) rotate(18deg); }
+  .mascot-fab.state-grumpy .chibi-brow-r { transform: translateY(2px) rotate(-18deg); }
+  .mascot-fab.state-grumpy .chibi-arm-wave { animation: armAngry .22s ease-in-out infinite; }
+  .mascot-fab.state-grumpy .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-grumpy .chibi-mouth-o { opacity: 1; transform: scaleY(.55); }
+  .mascot-fab.state-grumpy .chibi-fx-grumpy { opacity: 1; }
+
+  /* SPADKI: smutne oczy, opadniete uszy i lza */
+  .mascot-fab.state-sad .chibi-ear-l { transform: rotate(16deg) translateY(3px); }
+  .mascot-fab.state-sad .chibi-ear-r { transform: rotate(-16deg) translateY(3px); }
+  .mascot-fab.state-sad .chibi-head { animation: sadDroop 2.4s ease-in-out infinite; }
+  .mascot-fab.state-sad .chibi-arm-wave { animation: armSad 2s ease-in-out infinite; }
+  .mascot-fab.state-sad .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-sad .chibi-mouth-sad { opacity: 1; }
+  .mascot-fab.state-sad .chibi-fx-sad { opacity: 1; }
+
+  /* DRZEMKA: przymkniete oczy i unoszace sie Zzz */
+  .mascot-fab.state-sleepy .chibi-head { animation: sleepyNod 2.6s ease-in-out infinite; }
+  .mascot-fab.state-sleepy .chibi-eye-l, .mascot-fab.state-sleepy .chibi-eye-r { transform: scaleY(.48); }
+  .mascot-fab.state-sleepy .chibi-ear-l { transform: rotate(12deg) translateY(2px); }
+  .mascot-fab.state-sleepy .chibi-ear-r { transform: rotate(-12deg) translateY(2px); }
+  .mascot-fab.state-sleepy .chibi-arm-wave { animation: armSleepy 2.4s ease-in-out infinite; }
+  .mascot-fab.state-sleepy .chibi-mouth-smile { opacity: 0; }
+  .mascot-fab.state-sleepy .chibi-mouth-think { opacity: 1; }
+  .mascot-fab.state-sleepy .chibi-fx-sleepy { opacity: 1; }
+  .mascot-fab.state-grumpy #bullPupilL, .mascot-fab.state-grumpy #bullPupilR { fill: #c81e2b; }
+  .mascot-fab.state-sad #bullPupilL, .mascot-fab.state-sad #bullPupilR { transform: translateY(1px); }
+
+  .chibi-fx-excited, .chibi-fx-grumpy, .chibi-fx-sad, .chibi-fx-sleepy { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .chibi-mouth-sad { transform-origin: 74px 72px; opacity: 0; transition: opacity .15s ease; }
+
+  @keyframes angryShake { 0%,100% { transform: translateX(-1px) rotate(-1.5deg); } 50% { transform: translateX(1px) rotate(1.5deg); } }
+  @keyframes armAngry { 0%,100% { transform: rotate(12deg); } 50% { transform: rotate(28deg); } }
+  @keyframes sadDroop { 0%,100% { transform: rotate(7deg) translateY(1px); } 50% { transform: rotate(10deg) translateY(3px); } }
+  @keyframes armSad { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(30deg); } }
+  @keyframes sleepyNod { 0%,100% { transform: rotate(8deg) translateY(1px); } 50% { transform: rotate(11deg) translateY(4px); } }
+  @keyframes armSleepy { 0%,100% { transform: rotate(26deg); } 50% { transform: rotate(31deg); } }
 
   @keyframes bullLevitate { 0%,100% { transform: translateY(-10px) rotate(-4deg); } 50% { transform: translateY(-18px) rotate(4deg); } }
   @keyframes legDangleL { 0%,100% { transform: rotate(-22deg); } 50% { transform: rotate(24deg); } }
@@ -1638,6 +1673,9 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
           <g class="chibi-mouth-think">
             <path d="M68 72.5 Q74 70.5 80 72" fill="none" stroke="#181116" stroke-width="2" stroke-linecap="round"/>
           </g>
+          <g class="chibi-mouth-sad">
+            <path d="M66 75 Q74 67.5 82 75" fill="none" stroke="#181116" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
         </g>
       </g>
 
@@ -1651,8 +1689,25 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
         <circle cx="108" cy="16" r="10" fill="#15151b" stroke="#f59e0b" stroke-width="1.8"/>
         <text x="108" y="21" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800" font-family="Segoe UI, sans-serif">?</text>
       </g>
+      <g class="chibi-fx-excited" fill="#fde047" stroke="#f59e0b" stroke-width=".8">
+        <path d="M47 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+        <path d="M111 23l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/>
+        <path d="M126 43l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/>
+      </g>
+      <g class="chibi-fx-grumpy" fill="#e5e3ec">
+        <circle cx="56" cy="61" r="3"/><circle cx="52" cy="54" r="4" opacity=".7"/>
+        <circle cx="92" cy="61" r="3"/><circle cx="96" cy="54" r="4" opacity=".7"/>
+        <path d="M111 20h12v2h-12z"/>
+      </g>
+      <g class="chibi-fx-sad">
+        <path d="M54 61 C50 68 51 72 54 72 C58 72 58 68 54 61Z" fill="#60a5fa" stroke="#93c5fd" stroke-width=".8"/>
+      </g>
+      <g class="chibi-fx-sleepy" fill="#a5b4fc" font-family="Segoe UI, sans-serif" font-weight="800">
+        <text x="105" y="23" font-size="8">Z</text>
+        <text x="114" y="15" font-size="11">z</text>
+        <text x="124" y="7" font-size="14">z</text>
+      </g>
     </svg>
-    <span class="mascot-mood" id="mascotMood">Czuwa</span>
   </button>
 </div>
 
@@ -4635,11 +4690,9 @@ function setMascotState(mode, statusTxt) {
   mascotMoodNow = mode || "";
   const fab = $("mascotFab");
   if (fab) {
-    fab.classList.remove("state-talk", "state-think", "state-happy", "state-drag", "state-walk", "state-scan", "state-curious");
+    fab.classList.remove("state-talk", "state-think", "state-happy", "state-drag", "state-walk", "state-scan", "state-curious", "state-excited", "state-grumpy", "state-sad", "state-sleepy");
     if (mode) fab.classList.add("state-" + mode);
   }
-  const moodMap = { talk: "Rozmawia", think: "Myśli...", happy: "Hossa!", drag: "Ojej, lecę!", walk: "Spaceruje", scan: "Skanuje rynek", curious: "Hmm...?" };
-  if ($("mascotMood")) $("mascotMood").textContent = moodMap[mode] || "Czuwa";
   if (statusTxt && $("mascotStatus")) $("mascotStatus").textContent = statusTxt;
   if (pupilScanTimer) { clearInterval(pupilScanTimer); pupilScanTimer = null; }
   const pL = $("bullPupilL"), pR = $("bullPupilR");
@@ -4655,6 +4708,43 @@ function setMascotState(mode, statusTxt) {
     }, 360);
   }
 }
+
+function borysekMarketBias() {
+  const prices = (state.instruments || []).filter(i => Number(i.price) > 0 && Number.isFinite(Number(i.chg)));
+  return prices.length ? prices.reduce((sum, i) => sum + Number(i.chg), 0) / prices.length : 0;
+}
+function borysekMoodForMarket() {
+  const bias = borysekMarketBias();
+  return bias > 0.8 ? "excited" : bias < -0.8 ? "grumpy" : "curious";
+}
+let borysekTapStep = 0;
+let lastBullInteractionAt = Date.now();
+let borysekMoodTimer = null;
+function scheduleBorysekIdleMood() {
+  clearTimeout(borysekMoodTimer);
+  borysekMoodTimer = setTimeout(() => {
+    const panelOpen = $("mascotPanel")?.classList.contains("open");
+    const roaming = $("cfgBullRoam")?.checked || Boolean(roamAnim);
+    if (!document.hidden && !panelOpen && !roaming && !isDraggingBull && !mascotMoodNow) {
+      const bias = borysekMarketBias();
+      const idleTooLong = Date.now() - lastBullInteractionAt > 26000;
+      const mood = idleTooLong && Math.random() < 0.6
+        ? "sleepy"
+        : bias > 0.8 && Math.random() < 0.5
+          ? "excited"
+          : bias < -0.8 && Math.random() < 0.5
+            ? "grumpy"
+            : ["curious", "happy", "think", "sleepy", "excited", "grumpy", "sad"][Math.floor(Math.random() * 7)];
+      const label = { curious: "Hmm, ciekawe...", happy: "Zielone świeczki!", think: "Myślę...", sleepy: "Zzz...", excited: "Byki górą!", grumpy: "Niedźwiedzie na rynku", sad: "Czerwono dziś..." }[mood];
+      setMascotState(mood, label);
+      setTimeout(() => {
+        if (mascotMoodNow === mood) setMascotState("", "Gotowy");
+      }, mood === "sleepy" ? 5000 : 2100);
+    }
+    scheduleBorysekIdleMood();
+  }, 6000 + Math.random() * 6000);
+}
+scheduleBorysekIdleMood();
 
 // Źrenice Boryska śledzą kursor (gdy nie myśli ani nie skanuje wykresu)
 document.addEventListener("mousemove", e => {
@@ -5036,6 +5126,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveB
 
 $("mascotFab").addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
+  lastBullInteractionAt = Date.now();
   const r = bullDock.getBoundingClientRect();
   isDraggingBull = true; dragMoved = false;
   dragOffX = e.clientX - r.left; dragOffY = e.clientY - r.top;
@@ -5071,8 +5162,15 @@ $("mascotFab").addEventListener("pointercancel", endBullDrag);
 $("mascotFab").onclick = () => {
   if (dragMoved) { dragMoved = false; return; }
   const p = $("mascotPanel");
-  if (p.classList.contains("open")) p.classList.remove("open");
+  const opening = !p.classList.contains("open");
+  if (!opening) p.classList.remove("open");
   else openMascotPanel();
+  lastBullInteractionAt = Date.now();
+  const bias = borysekMarketBias();
+  const moods = ["think", bias >= 0 ? "excited" : "grumpy", "curious", bias >= 0 ? "happy" : "sad"];
+  const mood = moods[borysekTapStep++ % moods.length];
+  const label = { think: "Hmm, sprawdzam...", excited: "Byki górą!", grumpy: "Uwaga, presja spadkowa", curious: "Hmm, ciekawe...", happy: "Zielone świeczki!", sad: "Czerwono dziś..." }[mood];
+  setMascotState(mood, label);
 };
 
 function stopBullRoam() {
@@ -5117,7 +5215,13 @@ function walkBullTo(targetL, targetT, onDone = null) {
         positionMascotPopups();
         setTimeout(() => tip.classList.remove("show"), 3600);
       }
-      setTimeout(() => { if (!isDraggingBull && !roamAnim && mascotMoodNow === "scan") setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 3400);
+      setTimeout(() => {
+        if (isDraggingBull || roamAnim || mascotMoodNow !== "scan") return;
+        const mood = borysekMoodForMarket();
+        const label = mood === "excited" ? "Byki górą!" : mood === "grumpy" ? "Presja spadkowa" : "Rynek bez wyraźnego kierunku";
+        setMascotState(mood, label);
+        setTimeout(() => { if (mascotMoodNow === mood) setMascotState("", "Gotowy"); }, 2200);
+      }, 3400);
     }
   };
   roamAnim = requestAnimationFrame(step);
