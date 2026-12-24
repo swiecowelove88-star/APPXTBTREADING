@@ -14,7 +14,7 @@ object SecretSanitizer {
 
     fun sanitize(message: String?): String {
         if (message.isNullOrBlank()) return "Nieznany błąd komunikacji."
-        var result = message
+        var result: String = message
         secretPatterns.forEach { regex ->
             result = result.replace(regex, "[UKRYTO]")
         }
