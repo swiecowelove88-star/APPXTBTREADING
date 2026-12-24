@@ -21,7 +21,7 @@ enum class AiProviderType(
         displayName = "OpenAI",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "https://api.openai.com/v1",
-        defaultModel = "gpt-4o-mini",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "sk-..."
@@ -29,8 +29,8 @@ enum class AiProviderType(
     DEEPSEEK(
         displayName = "DeepSeek",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
-        defaultEndpoint = "https://api.deepseek.com",
-        defaultModel = "deepseek-chat",
+        defaultEndpoint = "https://api.deepseek.com/v1",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "sk-..."
@@ -39,7 +39,7 @@ enum class AiProviderType(
         displayName = "Groq",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "https://api.groq.com/openai/v1",
-        defaultModel = "llama-3.3-70b-versatile",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "gsk_..."
@@ -48,7 +48,7 @@ enum class AiProviderType(
         displayName = "Google (Gemini)",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai",
-        defaultModel = "gemini-2.0-flash",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "AIza..."
@@ -57,7 +57,7 @@ enum class AiProviderType(
         displayName = "Ollama",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "http://10.0.2.2:11434/v1",
-        defaultModel = "llama3.1:8b",
+        defaultModel = "",
         requiresApiKey = false,
         requiresCustomEndpoint = true,
         apiKeyHint = "Opcjonalnie (np. dla proxy)"
@@ -66,7 +66,7 @@ enum class AiProviderType(
         displayName = "LM Studio",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "http://10.0.2.2:1234/v1",
-        defaultModel = "local-model",
+        defaultModel = "",
         requiresApiKey = false,
         requiresCustomEndpoint = true,
         apiKeyHint = "Opcjonalnie"
@@ -75,7 +75,7 @@ enum class AiProviderType(
         displayName = "Anthropic (Claude)",
         protocol = AiProtocol.ANTHROPIC_MESSAGES,
         defaultEndpoint = "https://api.anthropic.com/v1",
-        defaultModel = "claude-3-5-sonnet-20241022",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "sk-ant-..."
@@ -94,7 +94,7 @@ enum class AiProviderType(
         displayName = "Azure AI",
         protocol = AiProtocol.AZURE_AI_INFERENCE,
         defaultEndpoint = "https://TWOJ-ENDPOINT.services.ai.azure.com/models",
-        defaultModel = "gpt-4o-mini",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = true,
         apiKeyHint = "Klucz Azure AI Foundry"
@@ -103,7 +103,7 @@ enum class AiProviderType(
         displayName = "NVIDIA (klucze nvapi-)",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "https://integrate.api.nvidia.com/v1",
-        defaultModel = "meta/llama-3.1-70b-instruct",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "nvapi-...",
@@ -113,7 +113,7 @@ enum class AiProviderType(
         displayName = "Mistral",
         protocol = AiProtocol.OPENAI_COMPATIBLE,
         defaultEndpoint = "https://api.mistral.ai/v1",
-        defaultModel = "mistral-small-latest",
+        defaultModel = "",
         requiresApiKey = true,
         requiresCustomEndpoint = false,
         apiKeyHint = "Klucz API Mistral"

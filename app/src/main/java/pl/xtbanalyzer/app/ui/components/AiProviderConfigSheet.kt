@@ -55,10 +55,13 @@ import pl.xtbanalyzer.app.ui.theme.XtbColors
 fun AiProviderConfigSheet(
     config: AiProviderConfig,
     isTesting: Boolean,
+    isLoadingModels: Boolean,
+    availableModels: List<String>,
     testResultMessage: String?,
     onDismiss: () -> Unit,
     onSave: (newApiKey: String?, endpoint: String, model: String, deployment: String, setAsActive: Boolean) -> Unit,
     onTest: (newApiKey: String?, endpoint: String, model: String, deployment: String) -> Unit,
+    onFetchModels: (newApiKey: String?, endpoint: String, model: String) -> Unit,
     onClearKey: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -66,6 +69,7 @@ fun AiProviderConfigSheet(
     var showKey by remember { mutableStateOf(false) }
     var endpoint by remember(config.type, config.endpoint) { mutableStateOf(config.endpoint) }
     var model by remember(config.type, config.model) { mutableStateOf(config.model) }
+    var modelSearch by remember(config.type) { mutableStateOf("") }
     var deployment by remember(config.type, config.deploymentName) { mutableStateOf(config.deploymentName) }
     var setAsActive by remember(config.type, config.isActive) { mutableStateOf(config.isActive) }
 
@@ -171,19 +175,114 @@ fun AiProviderConfigSheet(
                 )
             }
 
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (config.type.requiresDeploymentField) "Wersja API / Wdrożenie" else "Wybór modelu",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = XtbColors.TextSecondary
+                )
+                OutlinedButton(
+                    onClick = {
+                        onFetchModels(apiKeyInput.takeIf { it.isNotBlank() }, endpoint, model)
+                    },
+                    enabled = !isLoadingModels,
+                    border = BorderStroke(1.dp, XtbColors.Red.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    if (isLoadingModels) {
+                        CircularProgressIndicator(
+                            color = XtbColors.RedBright,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    } else {
+                        Text("Pobierz modele", color = XtbColors.RedBright, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = model,
                 onValueChange = { model = it },
                 label = {
                     Text(
                         if (config.type.requiresDeploymentField) "Wersja API (api-version)"
-                        else "Nazwa modelu"
+                        else "Wybrany model"
                     )
                 },
+                placeholder = { Text("Kliknij „Pobierz modele” i wybierz 1") },
                 singleLine = true,
                 colors = redBlackTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            AnimatedVisibility(visible = availableModels.isNotEmpty()) {
+                val filtered = availableModels.filter {
+                    modelSearch.isBlank() || it.contains(modelSearch.trim(), ignoreCase = true)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = modelSearch,
+                        onValueChange = { modelSearch = it },
+                        label = { Text("Szukaj modelu (${availableModels.size})") },
+                        placeholder = { Text("np. llama, gpt, gemini, claude, qwen") },
+                        singleLine = true,
+                        colors = redBlackTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = XtbColors.Surface,
+                        border = BorderStroke(1.dp, XtbColors.Border),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(8.dp)
+                        ) {
+                            filtered.take(25).forEach { mId ->
+                                val selected = if (config.type.requiresDeploymentField) deployment == mId else model == mId
+                                if (selected) {
+                                    Button(
+                                        onClick = {
+                                            if (config.type.requiresDeploymentField) deployment = mId else model = mId
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(mId, maxLines = 1) }
+                                } else {
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (config.type.requiresDeploymentField) deployment = mId else model = mId
+                                        },
+                                        border = BorderStroke(1.dp, XtbColors.Border),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(mId, color = XtbColors.TextPrimary, maxLines = 1) }
+                                }
+                            }
+                            if (filtered.isEmpty()) {
+                                Text(
+                                    "Brak modeli pasujących do wyszukiwania.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = XtbColors.TextMuted
+                                )
+                            } else if (filtered.size > 25) {
+                                Text(
+                                    "Wyświetlono 25 z ${filtered.size} modeli — zawęź wyszukiwanie.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = XtbColors.TextMuted
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             Surface(
                 shape = RoundedCornerShape(12.dp),

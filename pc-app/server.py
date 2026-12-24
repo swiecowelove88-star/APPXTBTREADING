@@ -1017,6 +1017,10 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 return
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             target_url = str(payload.get("url", "")).strip()
+            method = str(payload.get("method", "POST")).upper().strip()
+            if method not in ("GET", "POST"):
+                self._send_json(400, {"error": "Dozwolone metody proxy: GET, POST."})
+                return
             headers = payload.get("headers") or {}
             body = payload.get("body")
 
@@ -1026,13 +1030,15 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 self._send_json(400, {"error": "Dozwolony jest wyłącznie protokół HTTPS (lub HTTP dla localhost)."})
                 return
 
-            req_headers = {"Content-Type": "application/json", "User-Agent": "XTBAnalizatorPC/2.0"}
+            req_headers = {"User-Agent": "XTBAnalizatorPC/3.1"}
+            if method == "POST":
+                req_headers["Content-Type"] = "application/json"
             for k, v in headers.items():
                 if str(k).lower() in ("authorization", "x-api-key", "api-key", "anthropic-version", "content-type"):
                     req_headers[str(k)] = str(v)
 
-            data_bytes = json.dumps(body).encode("utf-8") if body is not None else None
-            req = urllib.request.Request(target_url, data=data_bytes, headers=req_headers, method="POST")
+            data_bytes = json.dumps(body).encode("utf-8") if (method == "POST" and body is not None) else None
+            req = urllib.request.Request(target_url, data=data_bytes, headers=req_headers, method=method)
             ctx = ssl.create_default_context() if parsed.scheme == "https" else None
             with urllib.request.urlopen(req, timeout=50, context=ctx) as resp:
                 resp_text = resp.read().decode("utf-8", "replace")

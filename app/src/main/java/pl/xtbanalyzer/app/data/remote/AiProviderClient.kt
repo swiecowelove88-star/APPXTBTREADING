@@ -14,6 +14,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import pl.xtbanalyzer.app.domain.model.AiProtocol
 import pl.xtbanalyzer.app.domain.model.AiProviderConfig
+import pl.xtbanalyzer.app.domain.model.AiProviderType
 import pl.xtbanalyzer.app.domain.model.InstrumentAnalysis
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
 import pl.xtbanalyzer.app.domain.model.NewsArticle
@@ -69,6 +70,99 @@ class AiProviderClient(
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true }
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    fun normalizeBaseUrl(type: AiProviderType, rawEndpoint: String): String {
+        var base = rawEndpoint.trim().trimEnd('/')
+        base = base.replace(Regex("/chat/completions$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("/messages$", RegexOption.IGNORE_CASE), "")
+        if (type.protocol != AiProtocol.AZURE_AI_INFERENCE) {
+            base = base.replace(Regex("/models$", RegexOption.IGNORE_CASE), "")
+        }
+        base = base.trimEnd('/')
+        when (type) {
+            AiProviderType.GROQ -> {
+                if (base.equals("https://api.groq.com", ignoreCase = true)) base += "/openai/v1"
+                else if (base.equals("https://api.groq.com/openai", ignoreCase = true)) base += "/v1"
+            }
+            AiProviderType.GOOGLE_GEMINI -> {
+                if (base.equals("https://generativelanguage.googleapis.com", ignoreCase = true)) base += "/v1beta/openai"
+                else if (base.equals("https://generativelanguage.googleapis.com/v1beta", ignoreCase = true)) base += "/openai"
+            }
+            AiProviderType.OPENAI, AiProviderType.DEEPSEEK, AiProviderType.ANTHROPIC,
+            AiProviderType.NVIDIA, AiProviderType.MISTRAL, AiProviderType.OLLAMA, AiProviderType.LM_STUDIO -> {
+                if (base.isNotBlank() && !Regex("/v\\d+$", RegexOption.IGNORE_CASE).containsMatchIn(base) &&
+                    !Regex("/openai$", RegexOption.IGNORE_CASE).containsMatchIn(base)
+                ) {
+                    base += "/v1"
+                }
+            }
+            else -> Unit
+        }
+        return base
+    }
+
+    suspend fun fetchAvailableModels(config: AiProviderConfig, apiKey: String): Result<List<String>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (config.type.requiresApiKey && apiKey.isBlank()) {
+                    throw IllegalArgumentException("Najpierw wpisz klucz API dla ${config.type.displayName}.")
+                }
+                val base = normalizeBaseUrl(config.type, config.endpoint)
+                if (base.isBlank()) throw IllegalArgumentException("Uzupełnij adres endpointu API.")
+
+                fun execGet(url: String): String {
+                    val rb = Request.Builder().url(url).get()
+                    when (config.type.protocol) {
+                        AiProtocol.ANTHROPIC_MESSAGES -> {
+                            rb.header("x-api-key", apiKey).header("anthropic-version", "2023-06-01")
+                        }
+                        AiProtocol.AZURE_OPENAI, AiProtocol.AZURE_AI_INFERENCE -> {
+                            rb.header("api-key", apiKey)
+                        }
+                        AiProtocol.OPENAI_COMPATIBLE -> {
+                            if (apiKey.isNotBlank()) rb.header("Authorization", "Bearer $apiKey")
+                        }
+                    }
+                    httpClient.newCall(rb.build()).execute().use { resp ->
+                        val body = resp.body?.string().orEmpty()
+                        if (!resp.isSuccessful) {
+                            throw IllegalStateException("HTTP ${resp.code}: ${SecretSanitizer.sanitize(body)}")
+                        }
+                        return body
+                    }
+                }
+
+                val ver = config.model.ifBlank { "2024-10-21" }
+                val rawBody = when (config.type.protocol) {
+                    AiProtocol.AZURE_OPENAI -> runCatching {
+                        execGet("$base/openai/deployments?api-version=$ver")
+                    }.getOrElse {
+                        execGet("$base/openai/models?api-version=$ver")
+                    }
+                    AiProtocol.AZURE_AI_INFERENCE -> execGet("$base/info")
+                    else -> execGet("$base/models")
+                }
+
+                val root = json.parseToJsonElement(rawBody).jsonObject
+                val ids = mutableSetOf<String>()
+                root["data"]?.jsonArray?.forEach { el ->
+                    val o = el.jsonObject
+                    val id = o["id"]?.jsonPrimitive?.content
+                        ?: o["model"]?.jsonPrimitive?.content
+                        ?: o["name"]?.jsonPrimitive?.content
+                    if (!id.isNullOrBlank()) ids.add(id)
+                }
+                root["models"]?.jsonArray?.forEach { el ->
+                    val o = el.jsonObject
+                    val id = o["id"]?.jsonPrimitive?.content ?: o["name"]?.jsonPrimitive?.content
+                    if (!id.isNullOrBlank()) ids.add(id)
+                }
+                root["model_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }?.let { ids.add(it) }
+                ids.sortedBy { it.lowercase() }
+            }.recoverCatching { err ->
+                throw IllegalStateException(SecretSanitizer.sanitize(err.message))
+            }
+        }
 
     suspend fun testConnection(config: AiProviderConfig, apiKey: String): Result<String> =
         withContext(Dispatchers.IO) {
@@ -263,12 +357,15 @@ class AiProviderClient(
         systemPrompt: String,
         userPrompt: String
     ): String {
-        val base = config.endpoint.trimEnd('/')
+        val base = normalizeBaseUrl(config.type, config.endpoint)
         val requestBuilder = Request.Builder()
 
         when (config.type.protocol) {
             AiProtocol.OPENAI_COMPATIBLE -> {
-                val url = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
+                if (config.model.isBlank()) {
+                    throw IllegalArgumentException("Brak wybranego modelu dla ${config.type.displayName}. Kliknij „Pobierz modele” i wybierz 1 model.")
+                }
+                val url = "$base/chat/completions"
                 val payload = json.encodeToString(
                     OpenAiChatRequest(
                         model = config.model,
@@ -285,7 +382,10 @@ class AiProviderClient(
             }
 
             AiProtocol.ANTHROPIC_MESSAGES -> {
-                val url = if (base.endsWith("/messages")) base else "$base/messages"
+                if (config.model.isBlank()) {
+                    throw IllegalArgumentException("Brak wybranego modelu dla Anthropic. Kliknij „Pobierz modele” i wybierz 1 model.")
+                }
+                val url = "$base/messages"
                 val payload = json.encodeToString(
                     AnthropicRequest(
                         model = config.model,
@@ -301,7 +401,7 @@ class AiProviderClient(
 
             AiProtocol.AZURE_OPENAI -> {
                 val deployment = config.deploymentName.ifBlank {
-                    throw IllegalArgumentException("Uzupełnij nazwę wdrożenia (deployment) dla Azure OpenAI.")
+                    throw IllegalArgumentException("Uzupełnij lub wybierz wdrożenie (deployment) dla Azure OpenAI.")
                 }
                 val apiVersion = config.model.ifBlank { "2024-10-21" }
                 val url = "$base/openai/deployments/$deployment/chat/completions?api-version=$apiVersion"
@@ -320,7 +420,10 @@ class AiProviderClient(
             }
 
             AiProtocol.AZURE_AI_INFERENCE -> {
-                val url = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
+                if (config.model.isBlank()) {
+                    throw IllegalArgumentException("Brak wybranego modelu dla Azure AI. Wpisz lub pobierz model.")
+                }
+                val url = "$base/chat/completions"
                 val payload = json.encodeToString(
                     OpenAiChatRequest(
                         model = config.model,
@@ -339,7 +442,11 @@ class AiProviderClient(
         httpClient.newCall(requestBuilder.build()).execute().use { response ->
             val rawBody = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Błąd HTTP ${response.code} z ${config.type.displayName}: ${SecretSanitizer.sanitize(rawBody)}")
+                val clean = SecretSanitizer.sanitize(rawBody)
+                if (response.code == 404 || clean.contains("model_not_found", ignoreCase = true) || clean.contains("does not exist", ignoreCase = true)) {
+                    throw IllegalStateException("Model „${config.model}” nie istnieje lub brak dostępu. Otwórz Ustawienia -> Ustaw -> Pobierz modele i wybierz dostępny model. ($clean)")
+                }
+                throw IllegalStateException("Błąd HTTP ${response.code} z ${config.type.displayName}: $clean")
             }
             val root = json.parseToJsonElement(rawBody).jsonObject
             return when (config.type.protocol) {

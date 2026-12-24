@@ -186,6 +186,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         uiState = uiState,
                         onSaveAiProvider = vm::saveAiProvider,
                         onTestAiProvider = vm::testAiProvider,
+                        onFetchAiModels = vm::fetchModelsForProvider,
                         onClearProviderKey = vm::clearProviderKey,
                         onClearTestMessage = vm::clearProviderTestMessage,
                         onSaveMarketData = vm::saveMarketDataSettings,

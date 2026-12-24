@@ -61,6 +61,7 @@ fun SettingsScreen(
     uiState: MainUiState,
     onSaveAiProvider: (AiProviderType, String?, String, String, String, Boolean) -> Unit,
     onTestAiProvider: (AiProviderType, String?, String, String, String) -> Unit,
+    onFetchAiModels: (AiProviderType, String?, String, String) -> Unit,
     onClearProviderKey: (AiProviderType) -> Unit,
     onClearTestMessage: () -> Unit,
     onSaveMarketData: (String?, String?, Boolean, Boolean) -> Unit,
@@ -367,6 +368,8 @@ fun SettingsScreen(
         AiProviderConfigSheet(
             config = activeModalConfig,
             isTesting = uiState.isTestingProvider,
+            isLoadingModels = uiState.isLoadingModels,
+            availableModels = uiState.availableModels,
             testResultMessage = uiState.providerTestMessage,
             onDismiss = {
                 editingProvider = null
@@ -378,6 +381,9 @@ fun SettingsScreen(
             },
             onTest = { newKey, endpoint, model, deployment ->
                 onTestAiProvider(activeModalConfig.type, newKey, endpoint, model, deployment)
+            },
+            onFetchModels = { newKey, endpoint, model ->
+                onFetchAiModels(activeModalConfig.type, newKey, endpoint, model)
             },
             onClearKey = {
                 onClearProviderKey(activeModalConfig.type)

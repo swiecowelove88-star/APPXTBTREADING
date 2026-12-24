@@ -55,6 +55,8 @@ data class MainUiState(
     val isRefreshingNews: Boolean = false,
     val isSendingEmail: Boolean = false,
     val isTestingProvider: Boolean = false,
+    val isLoadingModels: Boolean = false,
+    val availableModels: List<String> = emptyList(),
     val providerTestMessage: String? = null,
     val userBannerMessage: String? = null
 )
@@ -276,14 +278,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         setAsActive: Boolean
     ) {
         viewModelScope.launch {
-            store.saveAiProviderConfig(type, newApiKey, endpoint, model, deployment, setAsActive)
+            val normalizedBase = aiClient.normalizeBaseUrl(type, endpoint.ifBlank { type.defaultEndpoint })
+            store.saveAiProviderConfig(type, newApiKey, normalizedBase, model.trim(), deployment.trim(), setAsActive)
             _uiState.update {
                 it.copy(
                     providerTestMessage = null,
+                    availableModels = emptyList(),
                     userBannerMessage = if (setAsActive)
                         "Zapisano i aktywowano: ${type.displayName}"
                     else
                         "Zapisano konfigurację: ${type.displayName}"
+                )
+            }
+        }
+    }
+
+    fun fetchModelsForProvider(
+        type: AiProviderType,
+        newApiKey: String?,
+        endpoint: String,
+        model: String
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingModels = true, providerTestMessage = null) }
+            val effectiveKey = newApiKey ?: store.getDecryptedAiApiKey(type)
+            val normBase = aiClient.normalizeBaseUrl(type, endpoint.trim().ifBlank { type.defaultEndpoint })
+            val tempConfig = AiProviderConfig(
+                type = type,
+                hasApiKey = effectiveKey.isNotBlank(),
+                endpoint = normBase,
+                model = model.trim()
+            )
+            val res = aiClient.fetchAvailableModels(tempConfig, effectiveKey)
+            _uiState.update { state ->
+                res.fold(
+                    onSuccess = { list ->
+                        state.copy(
+                            isLoadingModels = false,
+                            availableModels = list,
+                            providerTestMessage = if (list.isNotEmpty())
+                                "Połączenie działa: pobrano ${list.size} modeli. Wybierz 1 z listy."
+                            else
+                                "API nie zwróciło listy modeli — wpisz nazwę ręcznie."
+                        )
+                    },
+                    onFailure = { e ->
+                        state.copy(
+                            isLoadingModels = false,
+                            availableModels = emptyList(),
+                            providerTestMessage = e.message ?: "Błąd pobierania modeli."
+                        )
+                    }
                 )
             }
         }
@@ -299,11 +344,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isTestingProvider = true, providerTestMessage = null) }
             val effectiveKey = newApiKey ?: store.getDecryptedAiApiKey(type)
+            val normBase = aiClient.normalizeBaseUrl(type, endpoint.trim().ifBlank { type.defaultEndpoint })
             val tempConfig = AiProviderConfig(
                 type = type,
                 hasApiKey = effectiveKey.isNotBlank(),
-                endpoint = endpoint.trim().ifBlank { type.defaultEndpoint },
-                model = model.trim().ifBlank { type.defaultModel },
+                endpoint = normBase,
+                model = model.trim(),
                 deploymentName = deployment.trim()
             )
             val res = aiClient.testConnection(tempConfig, effectiveKey)
@@ -324,7 +370,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearProviderTestMessage() {
-        _uiState.update { it.copy(providerTestMessage = null) }
+        _uiState.update { it.copy(providerTestMessage = null, availableModels = emptyList()) }
     }
 
     fun saveMarketDataSettings(

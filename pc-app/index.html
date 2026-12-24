@@ -816,7 +816,17 @@ TP3: 2660</textarea></div>
     </div>
     <div class="field"><label>Adres endpointu API</label><input class="input" id="pmEndpoint" /></div>
     <div class="field" id="pmDeployWrap" style="display:none;"><label>Nazwa wdrożenia (Deployment)</label><input class="input" id="pmDeploy" /></div>
-    <div class="field"><label id="pmModelLabel">Nazwa modelu</label><input class="input" id="pmModel" /></div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;">
+        <label id="pmModelLabel" style="margin:0;">Wybrany model</label>
+        <button class="btn btn-outline btn-sm" type="button" id="pmFetchModels">Pobierz modele</button>
+      </div>
+      <input class="input" id="pmModel" placeholder="Kliknij „Pobierz modele” i wybierz z listy..." />
+    </div>
+    <div id="pmModelPicker" style="display:none;gap:6px;" class="form-grid">
+      <input class="input" id="pmModelSearch" placeholder="Filtruj modele (np. llama, gpt, gemini, claude, qwen)..." />
+      <div id="pmModelList" style="display:grid;gap:4px;max-height:175px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:6px;"></div>
+    </div>
     <div class="switch-row"><div>Ustaw jako aktywnego dostawcę<small>Tylko jeden dostawca może być aktywny naraz.</small></div><input type="checkbox" id="pmActive" /></div>
     <div id="pmTestMsg" style="font-size:12px;"></div>
     <div style="display:flex;gap:8px;">
@@ -914,17 +924,17 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
 <script>
 // === DOKŁADNA LISTA 11 DOSTAWCÓW AI W WYMAGANEJ KOLEJNOŚCI ===
 const PROVIDERS = [
-  { id: "OPENAI", name: "OpenAI", proto: "openai", endpoint: "https://api.openai.com/v1", model: "gpt-4o-mini", reqKey: true, hint: "sk-..." },
-  { id: "DEEPSEEK", name: "DeepSeek", proto: "openai", endpoint: "https://api.deepseek.com", model: "deepseek-chat", reqKey: true, hint: "sk-..." },
-  { id: "GROQ", name: "Groq", proto: "openai", endpoint: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", reqKey: true, hint: "gsk_..." },
-  { id: "GOOGLE_GEMINI", name: "Google (Gemini)", proto: "openai", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash", reqKey: true, hint: "AIza..." },
-  { id: "OLLAMA", name: "Ollama", proto: "openai", endpoint: "http://127.0.0.1:11434/v1", model: "llama3.1:8b", reqKey: false, hint: "Opcjonalny" },
-  { id: "LM_STUDIO", name: "LM Studio", proto: "openai", endpoint: "http://127.0.0.1:1234/v1", model: "local-model", reqKey: false, hint: "Opcjonalny" },
-  { id: "ANTHROPIC", name: "Anthropic (Claude)", proto: "anthropic", endpoint: "https://api.anthropic.com/v1", model: "claude-3-5-sonnet-20241022", reqKey: true, hint: "sk-ant-..." },
+  { id: "OPENAI", name: "OpenAI", proto: "openai", endpoint: "https://api.openai.com/v1", model: "", reqKey: true, hint: "sk-..." },
+  { id: "DEEPSEEK", name: "DeepSeek", proto: "openai", endpoint: "https://api.deepseek.com/v1", model: "", reqKey: true, hint: "sk-..." },
+  { id: "GROQ", name: "Groq", proto: "openai", endpoint: "https://api.groq.com/openai/v1", model: "", reqKey: true, hint: "gsk_..." },
+  { id: "GOOGLE_GEMINI", name: "Google (Gemini)", proto: "openai", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai", model: "", reqKey: true, hint: "AIza..." },
+  { id: "OLLAMA", name: "Ollama", proto: "openai", endpoint: "http://127.0.0.1:11434/v1", model: "", reqKey: false, hint: "Opcjonalny" },
+  { id: "LM_STUDIO", name: "LM Studio", proto: "openai", endpoint: "http://127.0.0.1:1234/v1", model: "", reqKey: false, hint: "Opcjonalny" },
+  { id: "ANTHROPIC", name: "Anthropic (Claude)", proto: "anthropic", endpoint: "https://api.anthropic.com/v1", model: "", reqKey: true, hint: "sk-ant-..." },
   { id: "AZURE_OPENAI", name: "Azure OpenAI", proto: "azure_openai", endpoint: "https://TWOJ-ZASOB.openai.azure.com", model: "2024-10-21", reqKey: true, deploy: true, hint: "Klucz Azure OpenAI" },
-  { id: "AZURE_AI", name: "Azure AI", proto: "azure_ai", endpoint: "https://TWOJ-ENDPOINT.services.ai.azure.com/models", model: "gpt-4o-mini", reqKey: true, hint: "Klucz Azure AI Foundry" },
-  { id: "NVIDIA", name: "NVIDIA (klucze nvapi-)", proto: "openai", endpoint: "https://integrate.api.nvidia.com/v1", model: "meta/llama-3.1-70b-instruct", reqKey: true, hint: "nvapi-...", prefix: "nvapi-" },
-  { id: "MISTRAL", name: "Mistral", proto: "openai", endpoint: "https://api.mistral.ai/v1", model: "mistral-small-latest", reqKey: true, hint: "Klucz API Mistral" }
+  { id: "AZURE_AI", name: "Azure AI", proto: "azure_ai", endpoint: "https://TWOJ-ENDPOINT.services.ai.azure.com/models", model: "", reqKey: true, hint: "Klucz Azure AI Foundry" },
+  { id: "NVIDIA", name: "NVIDIA (klucze nvapi-)", proto: "openai", endpoint: "https://integrate.api.nvidia.com/v1", model: "", reqKey: true, hint: "nvapi-...", prefix: "nvapi-" },
+  { id: "MISTRAL", name: "Mistral", proto: "openai", endpoint: "https://api.mistral.ai/v1", model: "", reqKey: true, hint: "Klucz API Mistral" }
 ];
 
 const DEFAULT_CATALOG = [
@@ -1389,34 +1399,106 @@ function renderNews() {
 }
 
 // === DOSTAWCY AI ===
-async function callAi(cfg, systemPrompt, userPrompt) {
-  let url = "", headers = { "Content-Type": "application/json" }, body = {};
-  const base = cfg.endpoint.replace(/\/+$/, "");
+function normalizeAiBaseUrl(cfg) {
+  let base = String(cfg.endpoint || "").trim().replace(/\/+$/, "");
+  base = base.replace(/\/chat\/completions$/i, "").replace(/\/messages$/i, "");
+  if (cfg.proto !== "azure_ai") base = base.replace(/\/models$/i, "");
+  base = base.replace(/\/+$/, "");
+  if (cfg.id === "GROQ") {
+    if (/^https:\/\/api\.groq\.com$/i.test(base)) base += "/openai/v1";
+    else if (/^https:\/\/api\.groq\.com\/openai$/i.test(base)) base += "/v1";
+  } else if (cfg.id === "GOOGLE_GEMINI") {
+    if (/^https:\/\/generativelanguage\.googleapis\.com$/i.test(base)) base += "/v1beta/openai";
+    else if (/^https:\/\/generativelanguage\.googleapis\.com\/v1beta$/i.test(base)) base += "/openai";
+  } else if (["OPENAI","DEEPSEEK","ANTHROPIC","NVIDIA","MISTRAL","OLLAMA","LM_STUDIO"].includes(cfg.id)) {
+    if (base && !/\/v\d+$/i.test(base) && !/\/openai$/i.test(base)) base += "/v1";
+  }
+  return base;
+}
+
+async function aiProxyFetch(url, method, headers, body) {
+  if (state.hasProxy) {
+    const r = await fetch("/api/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, method, headers, body }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(sanitize(j.error || `HTTP ${r.status}`));
+    return JSON.parse(j.text);
+  }
+  const opts = { method, headers };
+  if (method === "POST" && body !== undefined) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  const txt = await r.text();
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${sanitize(txt)}`);
+  return JSON.parse(txt);
+}
+
+async function fetchAvailableModels(cfg) {
+  const base = normalizeAiBaseUrl(cfg);
+  if (!base) throw new Error("Uzupełnij adres endpointu API.");
+  let url = "", headers = {};
   if (cfg.proto === "anthropic") {
-    url = base.endsWith("/messages") ? base : base + "/messages";
-    headers["x-api-key"] = cfg.key; headers["anthropic-version"] = "2023-06-01";
-    body = { model: cfg.model, max_tokens: 750, system: systemPrompt, messages: [{ role: "user", content: userPrompt }] };
+    url = `${base}/models`;
+    if (cfg.key) headers["x-api-key"] = cfg.key;
+    headers["anthropic-version"] = "2023-06-01";
   } else if (cfg.proto === "azure_openai") {
-    if (!cfg.deployment) throw new Error("Uzupełnij Deployment dla Azure OpenAI.");
-    url = `${base}/openai/deployments/${cfg.deployment}/chat/completions?api-version=${cfg.model}`;
-    headers["api-key"] = cfg.key;
-    body = { model: cfg.deployment, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+    const ver = cfg.model || "2024-10-21";
+    url = `${base}/openai/deployments?api-version=${encodeURIComponent(ver)}`;
+    if (cfg.key) headers["api-key"] = cfg.key;
   } else if (cfg.proto === "azure_ai") {
-    url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
-    headers["api-key"] = cfg.key;
-    body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+    url = `${base}/info`;
+    if (cfg.key) headers["api-key"] = cfg.key;
   } else {
-    url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+    url = `${base}/models`;
     if (cfg.key) headers["Authorization"] = "Bearer " + cfg.key;
-    body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
   }
   let data;
-  if (state.hasProxy) {
-    const r = await fetch("/api/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, headers, body }) });
-    const j = await r.json(); if (!r.ok) throw new Error(sanitize(j.error || "Błąd proxy")); data = JSON.parse(j.text);
+  try {
+    data = await aiProxyFetch(url, "GET", headers, null);
+  } catch (err) {
+    if (cfg.proto === "azure_openai") {
+      const ver = cfg.model || "2024-10-21";
+      data = await aiProxyFetch(`${base}/openai/models?api-version=${encodeURIComponent(ver)}`, "GET", headers, null);
+    } else throw err;
+  }
+  let ids = [];
+  if (Array.isArray(data?.data)) ids = data.data.map(x => x.id || x.model || x.name).filter(Boolean);
+  else if (Array.isArray(data?.models)) ids = data.models.map(x => x.id || x.name).filter(Boolean);
+  else if (data?.model_name) ids = [data.model_name];
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
+}
+
+async function callAi(cfg, systemPrompt, userPrompt) {
+  let url = "", headers = { "Content-Type": "application/json" }, body = {};
+  const base = normalizeAiBaseUrl(cfg);
+  if (cfg.proto === "azure_openai") {
+    if (!cfg.deployment) throw new Error("Uzupełnij lub wybierz Deployment dla Azure OpenAI.");
+    url = `${base}/openai/deployments/${encodeURIComponent(cfg.deployment)}/chat/completions?api-version=${encodeURIComponent(cfg.model || "2024-10-21")}`;
+    headers["api-key"] = cfg.key;
+    body = { model: cfg.deployment, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
   } else {
-    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
-    const txt = await r.text(); if (!r.ok) throw new Error(`HTTP ${r.status}: ${sanitize(txt)}`); data = JSON.parse(txt);
+    if (!cfg.model) throw new Error(`Brak wybranego modelu dla ${cfg.name}. Otwórz Ustawienia -> Ustaw -> Pobierz modele i wybierz 1 model.`);
+    if (cfg.proto === "anthropic") {
+      url = `${base}/messages`;
+      headers["x-api-key"] = cfg.key; headers["anthropic-version"] = "2023-06-01";
+      body = { model: cfg.model, max_tokens: 750, system: systemPrompt, messages: [{ role: "user", content: userPrompt }] };
+    } else if (cfg.proto === "azure_ai") {
+      url = `${base}/chat/completions`;
+      headers["api-key"] = cfg.key;
+      body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+    } else {
+      url = `${base}/chat/completions`;
+      if (cfg.key) headers["Authorization"] = "Bearer " + cfg.key;
+      body = { model: cfg.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }], temperature: 0.25 };
+    }
+  }
+  let data;
+  try {
+    data = await aiProxyFetch(url, "POST", headers, body);
+  } catch (err) {
+    const msg = String(err.message || "");
+    if (/model_not_found|does not exist|HTTP 404/i.test(msg)) {
+      throw new Error(`Model „${cfg.model}” nie istnieje lub brak dostępu. Otwórz Ustawienia -> Ustaw -> Pobierz modele i wybierz dostępny model. (${sanitize(msg)})`);
+    }
+    throw err;
   }
   return cfg.proto === "anthropic" ? data.content?.[0]?.text : data.choices?.[0]?.message?.content;
 }
@@ -1470,7 +1552,7 @@ function renderProviders() {
     const isActive = state.activeProvider === p.id;
     const configured = p.reqKey ? Boolean(cfg.key) && (!p.deploy || Boolean(cfg.deployment)) : Boolean(cfg.endpoint);
     return `<div class="provider-row ${isActive ? "active" : ""}">
-      <div><div style="font-weight:700;font-size:15px;">${p.name}</div><div class="provider-meta"><span class="pill ${isActive ? "pill-red" : configured ? "pill-green" : "pill-muted"}">${isActive ? "✓ Aktywny" : configured ? "Skonfigurowany" : "Nieskonfigurowany"}</span>${cfg.key ? `<span style="font-size:11px;color:var(--text-muted);">${maskKey(cfg.key)}</span>` : ""}</div></div>
+      <div><div style="font-weight:700;font-size:15px;">${p.name}</div><div class="provider-meta"><span class="pill ${isActive ? "pill-red" : configured ? "pill-green" : "pill-muted"}">${isActive ? "✓ Aktywny" : configured ? "Skonfigurowany" : "Nieskonfigurowany"}</span>${cfg.model && !p.deploy ? `<span class="pill pill-muted">${esc(cfg.model)}</span>` : ""}${cfg.deployment && p.deploy ? `<span class="pill pill-muted">${esc(cfg.deployment)}</span>` : ""}${cfg.key ? `<span style="font-size:11px;color:var(--text-muted);">${maskKey(cfg.key)}</span>` : ""}</div></div>
       <button class="btn btn-outline btn-sm" data-cfg="${p.id}" style="${isActive ? "border-color:var(--red-bright);color:var(--red-bright);" : ""}">Ustaw</button>
     </div>`;
   }).join("");
@@ -1525,6 +1607,7 @@ function openProviderModal(id) {
   $("pmActive").checked = state.activeProvider === id;
   $("pmClearKey").style.display = cfg.key ? "block" : "none";
   $("pmTestMsg").textContent = ""; $("pmWarn").textContent = "";
+  fetchedModels = []; $("pmModelPicker").style.display = "none"; $("pmModelSearch").value = ""; $("pmModelList").innerHTML = "";
   $("providerModal").classList.add("open");
 }
 
@@ -1643,21 +1726,65 @@ $("btnConfirmAdd").onclick = async () => {
   renderChips(); renderTaSelect(); await refreshMarket(); toast(`Dodano ${symbol}.`);
 };
 
+let fetchedModels = [];
+function renderModelList() {
+  const q = $("pmModelSearch").value.trim().toLowerCase();
+  const list = fetchedModels.filter(m => !q || m.toLowerCase().includes(q));
+  const curVal = PROVIDERS.find(p => p.id === state.editingProvider)?.deploy ? $("pmDeploy").value : $("pmModel").value;
+  $("pmModelList").innerHTML = list.length
+    ? list.map(m => `<button type="button" class="btn ${m === curVal ? "" : "btn-outline"} btn-sm" data-pickmodel="${esc(m)}" style="justify-content:flex-start;text-align:left;font-family:var(--mono);">${esc(m)}</button>`).join("")
+    : `<div style="font-size:11px;color:var(--text-muted);padding:4px;">Brak pasujących modeli (${fetchedModels.length} pobranych).</div>`;
+  $("pmModelList").querySelectorAll("[data-pickmodel]").forEach(btn => btn.onclick = () => {
+    const m = btn.dataset.pickmodel;
+    if (PROVIDERS.find(p => p.id === state.editingProvider)?.deploy) $("pmDeploy").value = m;
+    else $("pmModel").value = m;
+    renderModelList();
+    toast(`Wybrano model: ${m}`);
+  });
+}
+$("pmModelSearch").oninput = renderModelList;
+$("pmFetchModels").onclick = async () => {
+  const cfg = getProviderConfig(state.editingProvider);
+  cfg.key = $("pmKey").value.trim() || cfg.key;
+  cfg.endpoint = $("pmEndpoint").value.trim() || cfg.endpoint;
+  cfg.model = $("pmModel").value.trim() || cfg.model;
+  if (cfg.reqKey && !cfg.key) { $("pmTestMsg").style.color = "var(--red-bright)"; $("pmTestMsg").textContent = "Najpierw wpisz klucz API."; return; }
+  $("pmFetchModels").disabled = true; $("pmFetchModels").textContent = "Pobieram...";
+  $("pmTestMsg").style.color = "var(--text-sec)"; $("pmTestMsg").textContent = "Pobieram listę dostępnych modeli...";
+  try {
+    fetchedModels = await fetchAvailableModels(cfg);
+    $("pmEndpoint").value = normalizeAiBaseUrl(cfg);
+    $("pmModelPicker").style.display = "grid";
+    $("pmModelSearch").value = "";
+    renderModelList();
+    $("pmTestMsg").style.color = "var(--green)";
+    $("pmTestMsg").textContent = fetchedModels.length ? `Pobrano ${fetchedModels.length} modeli. Wybierz 1 z listy powyżej.` : "API nie zwróciło modeli — wpisz nazwę ręcznie.";
+  } catch (err) {
+    $("pmTestMsg").style.color = "var(--red-bright)";
+    $("pmTestMsg").textContent = "Błąd pobierania modeli: " + sanitize(err.message);
+  } finally {
+    $("pmFetchModels").disabled = false; $("pmFetchModels").textContent = "Pobierz modele";
+  }
+};
+
 $("pmKey").oninput = () => { const def = PROVIDERS.find(p => p.id === state.editingProvider); const v = $("pmKey").value.trim(); $("pmWarn").textContent = (def?.prefix && v && !v.startsWith(def.prefix)) ? `Oczekiwany prefix klucza: ${def.prefix}` : ""; };
 $("pmSave").onclick = () => {
   const id = state.editingProvider, nk = $("pmKey").value.trim();
+  const def = PROVIDERS.find(p => p.id === id);
+  const normBase = normalizeAiBaseUrl({ ...def, endpoint: $("pmEndpoint").value.trim() || def.endpoint });
   if (nk) state.providerKeys[id] = nk;
-  state.providerMeta[id] = { endpoint: $("pmEndpoint").value.trim(), model: $("pmModel").value.trim(), deployment: $("pmDeploy").value.trim() };
+  state.providerMeta[id] = { endpoint: normBase, model: $("pmModel").value.trim(), deployment: $("pmDeploy").value.trim() };
   if ($("pmActive").checked) state.activeProvider = id;
   sessionStorage.setItem("xtb_ai_keys", JSON.stringify(state.providerKeys));
   sessionStorage.setItem("xtb_ai_meta", JSON.stringify(state.providerMeta));
   sessionStorage.setItem("xtb_active_ai", state.activeProvider);
-  $("providerModal").classList.remove("open"); renderProviders(); toast(`Zapisano: ${PROVIDERS.find(p => p.id === id).name}`);
+  $("providerModal").classList.remove("open"); renderProviders(); toast(`Zapisano: ${def.name}`);
 };
 $("pmClearKey").onclick = () => { delete state.providerKeys[state.editingProvider]; sessionStorage.setItem("xtb_ai_keys", JSON.stringify(state.providerKeys)); $("providerModal").classList.remove("open"); renderProviders(); toast("Usunięto klucz API."); };
 $("pmTest").onclick = async () => {
   const cfg = getProviderConfig(state.editingProvider);
-  cfg.key = $("pmKey").value.trim() || cfg.key; cfg.endpoint = $("pmEndpoint").value.trim(); cfg.model = $("pmModel").value.trim(); cfg.deployment = $("pmDeploy").value.trim();
+  cfg.key = $("pmKey").value.trim() || cfg.key; cfg.endpoint = normalizeAiBaseUrl({ ...cfg, endpoint: $("pmEndpoint").value.trim() || cfg.endpoint }); cfg.model = $("pmModel").value.trim(); cfg.deployment = $("pmDeploy").value.trim();
+  $("pmEndpoint").value = cfg.endpoint;
   $("pmTestMsg").style.color = "var(--text-sec)"; $("pmTestMsg").textContent = "Testowanie...";
   try { const res = await callAi(cfg, "Odpowiedz jednym słowem: OK", "Test"); $("pmTestMsg").style.color = "var(--green)"; $("pmTestMsg").textContent = `Połączenie działa: ${sanitize(res)}`; }
   catch (err) { $("pmTestMsg").style.color = "var(--red-bright)"; $("pmTestMsg").textContent = sanitize(err.message); }
