@@ -30,8 +30,8 @@ if exist "gradlew.bat" (
         pause
         exit /b 1
     )
-    echo [INFO] Generuje wrapper Gradle 8.11.1 i buduje APK...
-    call gradle --no-daemon assembleDebug
+    echo [INFO] Buduje APK przez Gradle 8.11.1...
+    call gradle --no-daemon --stacktrace assembleDebug
 )
 
 if errorlevel 1 (

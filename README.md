@@ -1,4 +1,18 @@
-# XTB Analizator — Aplikacja Android (Kotlin + Jetpack Compose)
+# XTB Analizator PRO — Android & PC
+
+<p align="left">
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk">
+    <img src="https://img.shields.io/badge/POBIERZ%20APK-Android-E11D2E?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK" />
+  </a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-PC.zip">
+    <img src="https://img.shields.io/badge/POBIERZ%20PC-Windows-18181F?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz wersję PC" />
+  </a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/actions">
+    <img src="https://img.shields.io/badge/GITHUB%20ACTIONS-Status%20Buildu-22C55E?style=for-the-badge&logo=githubactions&logoColor=white" alt="Status buildu" />
+  </a>
+</p>
+
+> **Uwaga:** Przyciski pobierania działają po pierwszym zakończonym na zielono buildzie w zakładce **Actions** (repozytorium automatycznie publikuje najnowszy Release `latest`).
 
 Aplikacja analityczno-informacyjna na Androida w stylistyce **czerwono-czarnej** z płynnymi animacjami, wspierająca ocenę instrumentów finansowych dostępnych na platformie XTB, analizę sentymentu mediów, powiadomienia push (sesje GPW / NYSE / NASDAQ, sygnały i newsy), wysyłkę raportów na e-mail oraz konfigurację **11 dostawców AI**.
 
