@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Testy jednostkowe zjednoczonego silnika XTB MEGA SUITE (pc-app/mega_engine.py)."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pc-app"))
+import mega_engine as me  # noqa: E402
+
+
+class TestMegaEngine(unittest.TestCase):
+    def test_telegram_gold_signal_parser(self):
+        msg = "XAUUSD BUY\nENTRADA: 2630\nSL: 2615\nTP1: 2635\nTP2: 2645\nTP3: 2660"
+        sig = me.parse_telegram_signal(msg)
+        self.assertIsNotNone(sig)
+        self.assertEqual(sig["symbol"], "GOLD")
+        self.assertEqual(sig["side"], "BUY")
+        self.assertEqual(sig["entry"], 2630.0)
+        self.assertEqual(sig["sl"], 2615.0)
+        self.assertEqual(sig["tps"], [2635.0, 2645.0, 2660.0])
+
+    def test_kingbot_break_even_and_trailing_sl(self):
+        tp1 = me.calculate_family_trailing_sl("SELL", 67458.03, 67122.13, 70239.44, digits=2)
+        self.assertIn("TP1", tp1["stage"])
+        self.assertLess(tp1["newStopLoss"], 67458.03)
+        self.assertAlmostEqual(tp1["newStopLoss"], 67437.79, places=1)
+
+        tp2 = me.calculate_family_trailing_sl("SELL", 67458.03, 66994.74, 67437.79, digits=2)
+        self.assertIn("TP2+", tp2["stage"])
+        self.assertAlmostEqual(tp2["newStopLoss"], 67206.15, delta=0.5)
+
+    def test_xtb_profit_and_margin(self):
+        res = me.xtb_profit_margin_calc("GOLD", "BUY", 2600.0, 2610.0, 0.1, contract_size=100.0, leverage=20.0)
+        self.assertEqual(res["grossProfit"], 100.0)
+        self.assertEqual(res["requiredMargin"], 1300.0)
+
+    def test_bulls_and_bears_macro_calendar(self):
+        events = [
+            {"title": "NFP", "currency": "USD", "direction": "Better Up", "actual": 250, "forecast": 180},
+            {"title": "CPI DE", "currency": "EUR", "direction": "Better Down", "actual": 2.9, "forecast": 2.2},
+        ]
+        res = me.bulls_and_bears_score(events, ["EURUSD", "USDPLN"])
+        self.assertEqual(res["bullCurrencies"], ["USD"])
+        self.assertEqual(res["bearCurrencies"], ["EUR"])
+        self.assertEqual(res["pairSignals"]["EURUSD"], "SELL")
+        self.assertEqual(res["pairSignals"]["USDPLN"], "BUY")
+
+    def test_rebalance_5_25_water_filling(self):
+        values = {"Akcje": 4000.0, "Obligacje": 6000.0}
+        targets = [{"tag": "Akcje", "target": 60.0}, {"tag": "Obligacje", "target": 40.0}]
+        res = me.rebalance_portfolio(values, targets, cash=2000.0, mode="buy")
+        akcje = next(r for r in res["rows"] if r["tag"] == "Akcje")
+        self.assertAlmostEqual(akcje["delta"], 2000.0, places=1)
+        self.assertEqual(akcje["status"], "below")
+
+    def test_xirr_calculation(self):
+        irr = me.calculate_xirr([("2025-01-01", -1000.0), ("2026-01-01", 1100.0)])
+        self.assertIsNotNone(irr)
+        self.assertAlmostEqual(irr, 10.0, delta=0.2)
+
+    def test_polish_bond_valuation_and_swap(self):
+        reg = me.evaluate_polish_bond("EDO", 10, 6.0, 2.0, 3.0, 5.0, 12, account_type="regular")
+        ike = me.evaluate_polish_bond("EDO", 10, 6.0, 2.0, 3.0, 5.0, 12, account_type="IKE")
+        self.assertGreater(ike["netTotalPln"], reg["netTotalPln"])
+        self.assertEqual(ike["taxUnitPln"], 0.0)
+
+        swap = me.compare_bond_swap(
+            {"bond_type": "EDO", "units": 10, "rate1_pct": 5.0, "margin_pct": 1.25, "cpi_assumption_pct": 3.0, "nbp_ref_pct": 5.0, "hold_months": 24, "account_type": "IKE"},
+            {"bond_type": "EDO", "units": 10, "rate1_pct": 6.6, "margin_pct": 2.0, "cpi_assumption_pct": 3.0, "nbp_ref_pct": 5.0, "hold_months": 120, "account_type": "IKE"},
+        )
+        self.assertIn("verdict", swap)
+
+    def test_xtb_split_fill_and_wealthfolio_export(self):
+        qty, price = me.parse_xtb_trade_comment("OPEN BUY 1/100 @ 14.3130")
+        self.assertEqual(qty, 1.0)
+        self.assertEqual(price, 14.313)
+        self.assertEqual(me.classify_xtb_operation("Stock sell", "CLOSE BUY 2 @ 100.00"), "SELL")
+        self.assertEqual(me.classify_xtb_operation("DIVIDENT", "AAPL"), "DIVIDEND")
+        csv_out = me.export_operations_to_wealthfolio_csv([
+            {"date": "2026-01-10", "type": "Stock purchase", "ticker": "AAPL.US", "comment": "OPEN BUY 1/100 @ 14.3130", "amount": -14.31, "currency": "USD"},
+            {"date": "2026-01-11", "type": "Deposit", "ticker": "", "comment": "", "amount": 1000.0, "currency": "USD"},
+        ], "USD")
+        self.assertIn("AAPL.US,1.0,BUY,14.313", csv_out)
+        self.assertIn("$CASH-USD,1,DEPOSIT,1", csv_out)
+
+    def test_backtester_runs_all_strategies(self):
+        candles = []
+        p = 100.0
+        for i in range(60):
+            change = -1.8 if i % 10 < 5 else 2.1
+            o = p
+            c = max(20.0, p + change)
+            candles.append({"date": f"2026-01-{(i % 28) + 1:02d}", "open": o, "high": max(o, c) + 0.5, "low": min(o, c) - 0.5, "close": c})
+            p = c
+        for strat in ("rsi_bb", "rsi_cross", "contrarian", "sma_cross"):
+            res = me.backtest_strategy(candles, strategy=strat)
+            self.assertIn("totalReturnPct", res)
+            self.assertGreater(len(res["equityCurve"]), 10)
+
+    def test_rate_limiter(self):
+        rl = me.XtbRateLimiter(min_interval_ms=200)
+        ok1, _ = rl.allow_now()
+        ok2, wait_ms = rl.allow_now()
+        self.assertTrue(ok1)
+        self.assertFalse(ok2)
+        self.assertGreater(wait_ms, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

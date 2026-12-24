@@ -41,8 +41,11 @@ jobs:
           echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/gradle-8.11.1/bin/gradle" --version
 
-      - name: Zbuduj plik APK (Debug)
-        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Uruchom testy Python (Mega Suite Engine)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Uruchom testy Android (JVM) i zbuduj plik APK (Debug)
+        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug
 
       - name: Zweryfikuj i skopiuj APK
         run: |
@@ -57,7 +60,7 @@ jobs:
           retention-days: 30
 
       - name: Spakuj wersję PC (Windows)
-        run: zip -r XTB-Analizator-PC.zip pc-app start-pc-app.bat URUCHOM-WSZYSTKO.bat README.md
+        run: zip -r XTB-Analizator-PC.zip pc-app tests start-pc-app.bat URUCHOM-WSZYSTKO.bat build-apk.bat README.md MERGE_REPORT.md
 
       - name: Udostępnij wersję PC jako artefakt
         uses: actions/upload-artifact@v4

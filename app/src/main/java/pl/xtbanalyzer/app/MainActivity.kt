@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
@@ -47,6 +48,7 @@ import pl.xtbanalyzer.app.ui.components.EmailComposerSheet
 import pl.xtbanalyzer.app.ui.components.FullDisclaimerDialog
 import pl.xtbanalyzer.app.ui.screens.AlertsScreen
 import pl.xtbanalyzer.app.ui.screens.MarketScreen
+import pl.xtbanalyzer.app.ui.screens.MegaSuiteScreen
 import pl.xtbanalyzer.app.ui.screens.NewsScreen
 import pl.xtbanalyzer.app.ui.screens.SettingsScreen
 import pl.xtbanalyzer.app.ui.theme.XtbAnalyzerTheme
@@ -55,6 +57,7 @@ import pl.xtbanalyzer.app.ui.theme.XtbColors
 enum class AppTab(val label: String, val icon: ImageVector) {
     MARKET("Rynek", Icons.Rounded.ShowChart),
     NEWS("Media", Icons.Rounded.Newspaper),
+    SUITE("Suite", Icons.Rounded.AutoGraph),
     ALERTS("Alerty", Icons.Rounded.Notifications),
     SETTINGS("Ustawienia", Icons.Rounded.Settings)
 }
@@ -166,6 +169,8 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                             showEmailSheet = true
                         }
                     )
+
+                    AppTab.SUITE -> MegaSuiteScreen()
 
                     AppTab.ALERTS -> AlertsScreen(
                         uiState = uiState,

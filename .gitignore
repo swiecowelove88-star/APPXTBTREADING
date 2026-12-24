@@ -22,3 +22,6 @@ __pycache__/
 *.zip
 git-push-log.txt
 .tools/
+githubproject/
+githubproject-lista.txt
+results/

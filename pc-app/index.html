@@ -275,6 +275,7 @@
     <nav class="nav" role="tablist">
       <button class="active" data-tab="market">Rynek</button>
       <button data-tab="terminal">Wykres & TA</button>
+      <button data-tab="suite">Mega Suite</button>
       <button data-tab="calc">Kalkulator</button>
       <button data-tab="news">Media & Szukaj</button>
       <button data-tab="alerts">Alerty</button>
@@ -347,6 +348,123 @@
 
       <div class="ta-kpis" id="taKpis"></div>
       <div class="signal-list" id="taSignals"></div>
+    </div>
+  </section>
+
+  <!-- MEGA SUITE (14 PROJEKTÓW Z GITHUB) -->
+  <section class="tab-panel" id="tab-suite">
+    <div class="panel-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h2>XTB Mega Suite — Scalone 14 projektów GitHub</h2>
+        <p class="sub" style="margin-bottom:0;">Backtester, K1NGBOT Telegram/Trailing SL, BullsAndBears Makro, Rebalancing 5/25, Obligacje Skarbowe, XTB Margin/Profit i eksport Wealthfolio CSV.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="pill pill-green" id="suiteModeBadge">TRYB DEMO (BEZPIECZNY)</span>
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="suiteRealToggle" /> Przełącz na REAL
+        </label>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="chips" id="suiteSubChips">
+        <button class="chip active" data-st="bt">Backtester & SlowStoch</button>
+        <button class="chip" data-st="sig">K1NGBOT Sygnały & Trailing SL</button>
+        <button class="chip" data-st="macro">Kalendarz Makro (Bulls/Bears)</button>
+        <button class="chip" data-st="reb">Portfel 5/25 & XIRR</button>
+        <button class="chip" data-st="bond">Obligacje Skarbowe & Swap</button>
+        <button class="chip" data-st="xtb">XTB Profit/Margin & Wealthfolio CSV</button>
+      </div>
+    </div>
+
+    <div id="suite-bt" class="panel-card">
+      <h2>Backtester strategii (xtb_trading_bot + part_2)</h2>
+      <p class="sub">Testuj strategie <b>RSI+BB</b>, <b>RSI Cross</b>, <b>Contrarian</b> oraz <b>SMA 10/30</b> na prawdziwych świecach Yahoo Finance / Stooq.</p>
+      <div class="toolbar">
+        <select class="input" id="btSymbol"></select>
+        <select class="input" id="btStrat">
+          <option value="rsi_bb">RSI + Bollinger Bands</option>
+          <option value="rsi_cross">RSI Crossover (30/70)</option>
+          <option value="contrarian">Contrarian (log-returns)</option>
+          <option value="sma_cross">SMA 10/30 Crossover</option>
+        </select>
+        <input class="input" type="number" id="btCap" value="10000" style="width:120px;" />
+        <button class="btn" id="btnRunBt">Uruchom backtest</button>
+      </div>
+      <div class="ta-kpis" id="btOut"></div>
+    </div>
+
+    <div id="suite-sig" class="panel-card" style="display:none;">
+      <h2>K1NGBOT: Parser Telegram + Family Trailing SL (xapi-master)</h2>
+      <p class="sub">Break-Even (+0.03%) po TP1 oraz Trailing SL (połowa drogi +0.03%) po TP2+ dla całej rodziny zleceń.</p>
+      <div class="field"><textarea class="input" id="sigInput" rows="5">XAUUSD BUY
+ENTRADA: 2630
+SL: 2615
+TP1: 2635
+TP2: 2645
+TP3: 2660</textarea></div>
+      <div style="margin-top:10px;"><button class="btn" id="btnParseSig">Parsuj sygnał i oblicz Trailing SL</button></div>
+      <div class="preview-box" id="sigOut" style="margin-top:10px;">Kliknij przycisk powyżej, aby zobaczyć analizę sygnału.</div>
+    </div>
+
+    <div id="suite-macro" class="panel-card" style="display:none;">
+      <h2>BullsAndBears — Analiza Kalendarza Makro (XTB-autoTrader)</h2>
+      <p class="sub">Wyznacza silne (Bull) i słabe (Bear) waluty na podstawie publikacji vs prognoz oraz sugeruje kierunek par.</p>
+      <div class="field"><textarea class="input" id="macroInput" rows="5">[
+  {"title":"NFP USA","currency":"USD","direction":"Better Up","actual":250,"forecast":180},
+  {"title":"CPI Strefy Euro","currency":"EUR","direction":"Better Down","actual":2.9,"forecast":2.2},
+  {"title":"Stopa NBP","currency":"PLN","direction":"Better Up","actual":5.25,"forecast":5.00}
+]</textarea></div>
+      <div style="margin-top:10px;"><button class="btn" id="btnMacroScore">Oceń waluty i pary</button></div>
+      <div class="preview-box" id="macroOut" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="suite-reb" class="panel-card" style="display:none;">
+      <h2>Rebalancing 5/25 (Water-Filling) + XIRR (open-portfel-main)</h2>
+      <p class="sub">Rozdziela gotówkę między najbardziej niedoważone klasy aktywów (reguła 5/25).</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px;">
+        <div class="field"><label>Akcje / ETF (PLN)</label><input class="input" type="number" id="rbAkcje" value="4000" /></div>
+        <div class="field"><label>Obligacje (PLN)</label><input class="input" type="number" id="rbObl" value="6000" /></div>
+        <div class="field"><label>Złoto (PLN)</label><input class="input" type="number" id="rbGold" value="1000" /></div>
+        <div class="field"><label>Nowa gotówka (PLN)</label><input class="input" type="number" id="rbCash" value="3000" /></div>
+      </div>
+      <button class="btn" id="btnRunReb">Oblicz rebalancing (60/30/10)</button>
+      <div class="preview-box" id="rbOut" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="suite-bond" class="panel-card" style="display:none;">
+      <h2>Obligacje Skarbowe (rejestr-obligacji + obligacje-skarbowe + polish-treasuries-api)</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
+        <div class="field"><label>Typ</label><select class="input" id="bdType"><option>EDO</option><option>COI</option><option>TOS</option><option>DOR</option><option>ROR</option><option>OTS</option></select></div>
+        <div class="field"><label>Sztuk (x100 zł)</label><input class="input" type="number" id="bdUnits" value="100" /></div>
+        <div class="field"><label>1. okres %</label><input class="input" type="number" id="bdR1" value="6.6" step="0.05" /></div>
+        <div class="field"><label>Marża %</label><input class="input" type="number" id="bdM" value="2.0" step="0.05" /></div>
+        <div class="field"><label>CPI %</label><input class="input" type="number" id="bdCpi" value="3.5" step="0.1" /></div>
+        <div class="field"><label>Miesiące</label><input class="input" type="number" id="bdMonths" value="36" /></div>
+      </div>
+      <div class="toolbar">
+        <label style="font-size:12px;"><input type="checkbox" id="bdIke" /> Konto IKE / IKZE (bez podatku Belki 19%)</label>
+        <button class="btn" id="btnCalcBond">Wycena obligacji</button>
+        <button class="btn btn-outline" id="btnLoadEmisje">Wczytaj ostatnie emisje CSV</button>
+      </div>
+      <div class="preview-box" id="bdOut"></div>
+    </div>
+
+    <div id="suite-xtb" class="panel-card" style="display:none;">
+      <h2>XTB Profit/Margin (xapi-go) + Eksport Wealthfolio CSV (xtb-investment-tools)</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;">
+        <div class="field"><label>Symbol</label><input class="input" id="xcSym" value="GOLD" /></div>
+        <div class="field"><label>Kierunek</label><select class="input" id="xcSide"><option>BUY</option><option>SELL</option></select></div>
+        <div class="field"><label>Otwarcie</label><input class="input" type="number" id="xcOpen" value="2600" /></div>
+        <div class="field"><label>Zamknięcie</label><input class="input" type="number" id="xcClose" value="2625" /></div>
+        <div class="field"><label>Wolumen (lot)</label><input class="input" type="number" id="xcVol" value="0.1" step="0.01" /></div>
+        <div class="field"><label>Dźwignia 1:X</label><input class="input" type="number" id="xcLev" value="20" /></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="btnXtbCalc">Oblicz Profit & Margin</button>
+        <button class="btn btn-outline" id="btnWfSample">Generuj przykładowy Wealthfolio CSV</button>
+      </div>
+      <div class="preview-box" id="xcOut"></div>
     </div>
   </section>
 
@@ -1178,6 +1296,7 @@ function switchTab(name) {
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
   if (name === "terminal") { renderTaSelect(); loadTaHistory(); }
+  if (name === "suite") { $("btSymbol").innerHTML = state.instruments.map(i => `<option value="${esc(i.symbol)}">${esc(i.xtb)} — ${esc(i.name)}</option>`).join(""); }
   if (name === "calc") { updateCalc(); renderJournal(); }
 }
 
@@ -1342,6 +1461,117 @@ $("btnTestNotif").onclick = async () => {
   toast("Testowe powiadomienie (brak zgody na powiadomienia systemowe).");
 };
 
+// === MEGA SUITE (14 PROJEKTÓW GITHUB) ===
+async function megaPost(route, payload) {
+  const r = await fetch(`/api/mega/${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+$("suiteRealToggle").onchange = e => {
+  const badge = $("suiteModeBadge");
+  if (e.target.checked) {
+    if (!confirm("Czy na pewno przełączyć tryb kalkulacji na REAL? (Uwaga: aplikacja nadal nie składa automatycznych zleceń.)")) {
+      e.target.checked = false; return;
+    }
+    badge.className = "pill pill-red"; badge.textContent = "⚠ TRYB REAL";
+  } else {
+    badge.className = "pill pill-green"; badge.textContent = "TRYB DEMO (BEZPIECZNY)";
+  }
+};
+
+$("suiteSubChips").querySelectorAll("[data-st]").forEach(btn => btn.onclick = () => {
+  $("suiteSubChips").querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  ["bt","sig","macro","reb","bond","xtb"].forEach(id => { $("suite-" + id).style.display = btn.dataset.st === id ? "block" : "none"; });
+});
+
+$("btnRunBt").onclick = async () => {
+  const inst = state.instruments.find(i => i.symbol === $("btSymbol").value) || state.instruments[0];
+  $("btOut").innerHTML = `<div class="kpi"><span>Liczenie...</span><strong>Uruchamiam backtest</strong></div>`;
+  try {
+    const res = await megaPost("backtest", { yahoo: inst.yahoo, stooq: inst.stooq, strategy: $("btStrat").value, capital: Number($("btCap").value) || 10000 });
+    $("btOut").innerHTML = `
+      <div class="kpi"><span>Zwrot strategii</span><strong class="${res.totalReturnPct >= 0 ? "up" : "down"}">${res.totalReturnPct >= 0 ? "+" : ""}${res.totalReturnPct}%</strong></div>
+      <div class="kpi"><span>Buy & Hold</span><strong>${res.buyAndHoldPct >= 0 ? "+" : ""}${res.buyAndHoldPct}%</strong></div>
+      <div class="kpi"><span>Max Drawdown</span><strong class="down">-${res.maxDrawdownPct}%</strong></div>
+      <div class="kpi"><span>Win Rate / Transakcje</span><strong>${res.winRatePct}% (${res.tradesCount})</strong></div>
+      <div class="kpi"><span>SlowStoch %K / %D</span><strong>${res.slowStoch?.k ?? "—"} / ${res.slowStoch?.d ?? "—"}</strong></div>
+      <div class="kpi"><span>Źródło</span><strong>${esc(res.source)}</strong></div>`;
+  } catch (err) { $("btOut").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd</span><strong class="down">${esc(err.message)}</strong></div>`; }
+};
+
+$("btnParseSig").onclick = async () => {
+  try {
+    const p = await megaPost("signal-parse", { text: $("sigInput").value });
+    const tp1 = await megaPost("trailing-sl", { side: p.side, openPrice: p.entry, closePrice: p.tps[0], currentSl: p.sl });
+    const tp2 = await megaPost("trailing-sl", { side: p.side, openPrice: p.entry, closePrice: p.tps[1] || p.tps[0], currentSl: tp1.newStopLoss });
+    $("sigOut").textContent = `Symbol: ${p.symbol} | ${p.side} @ ${p.entry} | SL: ${p.sl}\nPoziomy TP (${p.familyCount}): ${p.tps.join(", ")}\n${tp1.stage} → Nowy SL: ${tp1.newStopLoss}\n${tp2.stage} → Nowy SL: ${tp2.newStopLoss}`;
+  } catch (err) { $("sigOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnMacroScore").onclick = async () => {
+  try {
+    const res = await megaPost("macro-score", { events: JSON.parse($("macroInput").value) });
+    $("macroOut").textContent = `Waluty BULL: ${res.bullCurrencies.join(", ") || "brak"}\nWaluty BEAR: ${res.bearCurrencies.join(", ") || "brak"}\n\nSygnały par:\n` +
+      Object.entries(res.pairSignals).map(([k,v]) => `• ${k}: ${v}`).join("\n");
+  } catch (err) { $("macroOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnRunReb").onclick = async () => {
+  try {
+    const res = await megaPost("rebalance", {
+      values: { Akcje: Number($("rbAkcje").value) || 0, Obligacje: Number($("rbObl").value) || 0, "Złoto": Number($("rbGold").value) || 0 },
+      targets: [{ tag: "Akcje", target: 60 }, { tag: "Obligacje", target: 30 }, { tag: "Złoto", target: 10 }],
+      cash: Number($("rbCash").value) || 0, mode: "buy"
+    });
+    $("rbOut").textContent = res.rows.map(r => `• ${r.tag}: ${r.actualPct}% (cel ${r.targetPct}% ±${r.bandPct}%) → DOKUP: +${r.delta} PLN [${r.status}]`).join("\n");
+  } catch (err) { $("rbOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnCalcBond").onclick = async () => {
+  try {
+    const r = await megaPost("bond-calc", {
+      bond_type: $("bdType").value, units: Number($("bdUnits").value) || 1,
+      rate1_pct: Number($("bdR1").value) || 6, margin_pct: Number($("bdM").value) || 2,
+      cpi_assumption_pct: Number($("bdCpi").value) || 3, nbp_ref_pct: 5.25,
+      hold_months: Number($("bdMonths").value) || 12, account_type: $("bdIke").checked ? "IKE" : "regular"
+    });
+    $("bdOut").textContent = `${r.label} (${r.accountType})\nWartość netto: ${r.netTotalPln} PLN | Zysk netto: +${r.netProfitPln} PLN\nOpłata wykupu/szt.: ${r.feeUnitPln} PLN | Podatek Belki/szt.: ${r.taxUnitPln} PLN\nStopa roczna netto: ${r.annualizedNetPct}% (realna: ${r.realAnnualNetPct}%)\n${r.redeemWindowNote}`;
+  } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnLoadEmisje").onclick = async () => {
+  try {
+    const r = await fetch("/api/mega/bond-issues"); const j = await r.json();
+    $("bdOut").textContent = j.items.length
+      ? j.items.slice(0, 15).map(e => `${e.seria} (${e.rodzina}) | od ${e.sprzedazOd} | 1.okres ${e.okres1Pct}% | marża ${e.marzaPct}% | opłata ${e.oplataZl} zł`).join("\n")
+      : "Brak lokalnego pliku githubproject/obligacje-skarbowe-main/emisje.csv.";
+  } catch (err) { $("bdOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnXtbCalc").onclick = async () => {
+  try {
+    const r = await megaPost("xtb-calc", { symbol: $("xcSym").value, side: $("xcSide").value, openPrice: Number($("xcOpen").value), closePrice: Number($("xcClose").value), volume: Number($("xcVol").value), leverage: Number($("xcLev").value) });
+    $("xcOut").textContent = `Symbol: ${r.symbol} ${r.side} | Wartość nominalna: ${r.notional}\nWymagany depozyt (Margin): ${r.requiredMargin}\nZysk netto: ${r.netProfit} | ROI na depozycie: ${r.returnOnMarginPct}%`;
+  } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
+};
+
+$("btnWfSample").onclick = async () => {
+  try {
+    const r = await megaPost("wealthfolio-csv", {
+      currency: "USD",
+      operations: [
+        { date: "2026-01-10", type: "Stock purchase", ticker: "AAPL.US", comment: "OPEN BUY 1/100 @ 248.15", amount: -248.15, currency: "USD" },
+        { date: "2026-01-11", type: "Stock sell", ticker: "AAPL.US", comment: "CLOSE BUY 1 @ 255.00", amount: 255.00, currency: "USD" },
+        { date: "2026-01-12", type: "DIVIDENT", ticker: "AAPL.US", amount: 1.25, currency: "USD" }
+      ]
+    });
+    $("xcOut").textContent = r.csv;
+  } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
+};
+
 $("btnQrApk").onclick = async () => {
   $("qrModal").classList.add("open");
   let info = { localAvailable: false, githubUrl: "https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk", localUrl: "" };
@@ -1374,7 +1604,7 @@ async function init() {
     const r = await fetch("/api/health", { cache: "no-store" });
     state.hasProxy = r.ok;
     const h = await r.json();
-    if (h.version !== "2.2") {
+    if (h.version !== "3.0") {
       toast("Uwaga: działa stary server.py! Uruchom URUCHOM-WSZYSTKO.bat (Enter).");
     }
   } catch (_) { state.hasProxy = false; }

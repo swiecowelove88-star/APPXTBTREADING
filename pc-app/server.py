@@ -27,6 +27,13 @@ import webbrowser
 import xml.etree.ElementTree as ET
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+try:
+    import mega_engine
+except ImportError:
+    import sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import mega_engine
+
 HOST = "127.0.0.1"
 PORT = 8787
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -547,7 +554,11 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True, "version": "2.2"})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "3.0", "megaSuite": True})
+            return
+
+        if parsed.path == "/api/mega/bond-issues":
+            self._send_json(200, {"items": mega_engine.load_local_bond_issues(50)})
             return
 
         if parsed.path == "/api/apk-info":
@@ -697,8 +708,95 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
-            self._send_json(403, {"error": "Proxy AI/e-mail dostępne wyłącznie lokalnie z tego komputera."})
+            self._send_json(403, {"error": "Proxy i moduły MEGA dostępne wyłącznie lokalnie z tego komputera."})
             return
+
+        if self.path.startswith("/api/mega/"):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                route = self.path.split("/api/mega/", 1)[1]
+
+                if route == "signal-parse":
+                    res = mega_engine.parse_telegram_signal(
+                        payload.get("text", ""), float(payload.get("volume", 0.01))
+                    )
+                    if not res:
+                        self._send_json(400, {"error": "Nie rozpoznano formatu sygnału (np. XAUUSD BUY ENTRADA: 2630 SL: 2615 TP1: 2635)."})
+                        return
+                    self._send_json(200, res)
+                elif route == "trailing-sl":
+                    self._send_json(200, mega_engine.calculate_family_trailing_sl(
+                        side=str(payload.get("side", "BUY")),
+                        open_price=float(payload.get("openPrice", 0)),
+                        close_price=float(payload.get("closePrice", 0)),
+                        current_sl=float(payload.get("currentSl", 0)),
+                        digits=int(payload.get("digits", 2)),
+                    ))
+                elif route == "xtb-calc":
+                    self._send_json(200, mega_engine.xtb_profit_margin_calc(
+                        symbol=str(payload.get("symbol", "GOLD")),
+                        side=str(payload.get("side", "BUY")),
+                        open_price=float(payload.get("openPrice", 0)),
+                        close_price=float(payload.get("closePrice", 0)),
+                        volume=float(payload.get("volume", 0.1)),
+                        contract_size=float(payload.get("contractSize", 100.0)),
+                        leverage=float(payload.get("leverage", 20.0)),
+                        commission_rate_pct=float(payload.get("commissionPct", 0.0)),
+                    ))
+                elif route == "macro-score":
+                    self._send_json(200, mega_engine.bulls_and_bears_score(
+                        events=payload.get("events") or [],
+                        pairs=payload.get("pairs"),
+                    ))
+                elif route == "backtest":
+                    yahoo = str(payload.get("yahoo", "")).strip()
+                    stooq = str(payload.get("stooq", "")).strip().lower()
+                    interval = str(payload.get("interval", "d")).strip().lower()
+                    hist = None
+                    if yahoo:
+                        try:
+                            hist = fetch_yahoo_history(yahoo, interval, 220)
+                        except Exception:
+                            hist = None
+                    if hist is None:
+                        hist = fetch_stooq_history(stooq or "nvda.us", interval, 220)
+                    bt = mega_engine.backtest_strategy(
+                        candles=hist["candles"],
+                        strategy=str(payload.get("strategy", "rsi_bb")),
+                        initial_capital=float(payload.get("capital", 10000.0)),
+                    )
+                    bt["source"] = hist["source"]
+                    bt["slowStoch"] = mega_engine.compute_slow_stoch(hist["candles"])
+                    self._send_json(200, bt)
+                elif route == "rebalance":
+                    self._send_json(200, mega_engine.rebalance_portfolio(
+                        values=payload.get("values") or {},
+                        targets=payload.get("targets") or [],
+                        cash=float(payload.get("cash", 0.0)),
+                        mode=str(payload.get("mode", "buy")),
+                        min_trade=float(payload.get("minTrade", 0.0)),
+                    ))
+                elif route == "xirr":
+                    flows = [(str(x["date"]), float(x["amount"])) for x in (payload.get("flows") or [])]
+                    self._send_json(200, {"xirrPct": mega_engine.calculate_xirr(flows)})
+                elif route == "bond-calc":
+                    if payload.get("swap"):
+                        self._send_json(200, mega_engine.compare_bond_swap(payload["old"], payload["new"]))
+                    else:
+                        self._send_json(200, mega_engine.evaluate_polish_bond(**payload))
+                elif route == "wealthfolio-csv":
+                    csv_text = mega_engine.export_operations_to_wealthfolio_csv(
+                        payload.get("operations") or [],
+                        str(payload.get("currency", "PLN")),
+                    )
+                    self._send_json(200, {"csv": csv_text})
+                else:
+                    self._send_json(404, {"error": f"Nieznany moduł MEGA: {route}"})
+            except Exception as exc:
+                self._send_json(400, {"error": sanitize(str(exc))})
+            return
+
         if self.path != "/api/proxy":
             self._send_json(404, {"error": "Nieznany endpoint."})
             return
@@ -742,7 +840,7 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(("0.0.0.0", PORT), XtbPcHandler)
     lan_ip = get_lan_ip()
     url = f"http://127.0.0.1:{PORT}"
-    print(f"XTB Analizator PC PRO v2.2 dziala pod adresem: {url}")
+    print(f"XTB Analizator MEGA SUITE v3.0 dziala pod adresem: {url}")
     print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
     print("Jesli przegladarka nie otworzyla sie sama, wklej adres lokalny do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
