@@ -422,6 +422,8 @@
   .chibi-tail { transform-origin: 54px 112px; animation: chibiTailWag 1.8s ease-in-out infinite; }
   .chibi-arm-wave { transform-origin: 52px 88px; animation: armWave 3.2s ease-in-out infinite; }
   .chibi-arm-hold { transform-origin: 96px 88px; animation: armHold 3.4s ease-in-out infinite; }
+  .chibi-leg-l { transform-origin: 64px 115px; }
+  .chibi-leg-r { transform-origin: 85px 115px; }
   .chibi-holo { transform-origin: 118px 80px; animation: holoFloat 2.8s ease-in-out infinite; }
   .chibi-mouth { transform-origin: 74px 72px; }
   .chibi-bowtie { transform-origin: 74px 82px; animation: bowBounce 3s ease-in-out infinite; }
@@ -429,9 +431,30 @@
   .chibi-spark-1 { animation: sparkRise 2.7s ease-in-out infinite; }
   .chibi-spark-2 { animation: sparkRise 3.3s ease-in-out 1.1s infinite; }
 
-  /* Reakcje na najechanie i stany AI */
+  /* Reakcje na najechanie, przeciąganie, spacer i stany AI */
+  .mascot-fab { touch-action: none; user-select: none; }
+  .mascot-fab.is-dragged { cursor: grabbing; transition: none !important; }
   .mascot-fab:hover .chibi-arm-wave { animation: armWaveFast .55s ease-in-out infinite; }
   .mascot-fab:hover .chibi-tail { animation-duration: .55s; }
+  .mascot-fab.state-drag .bull-svg { animation: bullLevitate .9s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-shadow { transform: scale(.52) translateY(22px); opacity: .22 !important; animation: none; }
+  .mascot-fab.state-drag .chibi-leg-l { animation: legDangleL .42s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-leg-r { animation: legDangleR .38s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-arm-wave { animation: armWaveFast .3s ease-in-out infinite; }
+  .mascot-fab.state-drag .chibi-tail { animation-duration: .3s; }
+  .mascot-fab.state-drag .mascot-mood { border-color: #38bdf8; color: #7dd3fc; }
+  .mascot-fab.state-walk .bull-svg { animation: walkBob .42s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-leg-l { animation: legWalkL .42s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-leg-r { animation: legWalkR .42s ease-in-out infinite; }
+  .mascot-fab.state-walk .chibi-tail { animation-duration: .65s; }
+  .mascot-fab.state-walk .mascot-mood { border-color: #a78bfa; color: #c4b5fd; }
+  .mascot-fab.state-scan .chibi-head { animation: bullThinkHead 1.1s ease-in-out infinite; }
+  .mascot-fab.state-scan .chibi-holo { animation: holoThink .85s ease-in-out infinite; }
+  .mascot-fab.state-scan .mascot-mood { border-color: #22c55e; color: #4ade80; }
+  .mascot-fab.state-curious .chibi-head { transform: rotate(10deg) translateY(-2px); animation: curiousTilt 1.1s ease-in-out infinite; }
+  .mascot-fab.state-curious .chibi-holo { animation: holoThink .9s ease-in-out infinite; }
+  .mascot-fab.state-curious .chibi-arm-wave { animation: armWaveFast .95s ease-in-out infinite; }
+  .mascot-fab.state-curious .mascot-mood { border-color: #f59e0b; color: #fde68a; }
   .mascot-fab.state-talk .chibi-head { animation: bullTalkHead .36s ease-in-out infinite; }
   .mascot-fab.state-talk .chibi-mouth { animation: mouthTalk .24s ease-in-out infinite; }
   .mascot-fab.state-talk .chibi-arm-wave { animation: armWaveFast .7s ease-in-out infinite; }
@@ -443,6 +466,15 @@
   .mascot-fab.state-happy .chibi-arm-wave { animation: armWaveFast .42s ease-in-out infinite; }
   .mascot-fab.state-happy .chibi-tail { animation-duration: .35s; }
   .mascot-fab.state-happy .mascot-mood { border-color: #22c55e; color: #4ade80; }
+  .mascot-dock.face-left .bull-svg { transform: scaleX(-1); }
+
+  @keyframes bullLevitate { 0%,100% { transform: translateY(-10px) rotate(-3deg); } 50% { transform: translateY(-18px) rotate(3deg); } }
+  @keyframes legDangleL { 0%,100% { transform: rotate(-20deg); } 50% { transform: rotate(24deg); } }
+  @keyframes legDangleR { 0%,100% { transform: rotate(22deg); } 50% { transform: rotate(-18deg); } }
+  @keyframes walkBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes legWalkL { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+  @keyframes legWalkR { 0%,100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
+  @keyframes curiousTilt { 0%,100% { transform: rotate(9deg) translateY(-1px); } 50% { transform: rotate(14deg) translateY(-4px); } }
 
   @keyframes shadowPulse { 0%,100% { transform: scaleX(1); opacity:.58; } 50% { transform: scaleX(.92); opacity:.42; } }
   @keyframes bullBreathe { 0%,100% { transform: scale(1,1) translateY(0); } 50% { transform: scale(1.028,1.032) translateY(-1.5px); } }
@@ -1149,6 +1181,16 @@ TP3: 2660</textarea></div>
         </div>
       </div>
     </div>
+    <div class="panel-card">
+      <h2>Maskotka Byk AI</h2>
+      <div class="switch-row">
+        <div>Swobodny spacer po ekranie<small>Byk sam spaceruje, zatrzymuje się przy spółkach i udaje, że analizuje rynek. Zawsze możesz go złapać myszką i przenieść w dowolne miejsce.</small></div>
+        <input type="checkbox" id="cfgBullRoam" />
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" type="button" id="btnBullResetPos">Wróć Byka do prawego dolnego rogu</button>
+      </div>
+    </div>
   </section>
     </div>
   </div>
@@ -1366,11 +1408,15 @@ XTB wyłączyło publiczne xAPI 14 marca 2025 r., dlatego aplikacja korzysta z l
           <path d="M26 60 Q28 57 30 61 M31 59 Q33 56 35 61" stroke="#e5e3ec" stroke-width="1.2" fill="none" stroke-linecap="round"/>
         </g>
 
-        <!-- Nóżki z uroczymi kopytkami -->
-        <rect x="57" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
-        <path d="M57 126 Q64 123 71 126 L70 132 Q64 134 58 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
-        <rect x="78" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
-        <path d="M78 126 Q85 123 92 126 L91 132 Q85 134 79 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+        <!-- Nóżki z uroczymi kopytkami (dyndają w locie i chodzą przy spacerze!) -->
+        <g class="chibi-leg-l">
+          <rect x="57" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+          <path d="M57 126 Q64 123 71 126 L70 132 Q64 134 58 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+        </g>
+        <g class="chibi-leg-r">
+          <rect x="78" y="114" width="14" height="17" rx="7" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.1"/>
+          <path d="M78 126 Q85 123 92 126 L91 132 Q85 134 79 132 Z" fill="#18121a" stroke="#ef233c" stroke-width="1"/>
+        </g>
 
         <!-- Mięciutki brzuszek -->
         <ellipse cx="74" cy="102" rx="26" ry="23" fill="url(#cbFur)" stroke="#d91c2b" stroke-width="1.6"/>
@@ -3710,10 +3756,10 @@ let lastFocusedTopic = null;
 function setMascotState(mode, statusTxt) {
   const fab = $("mascotFab");
   if (fab) {
-    fab.classList.remove("state-talk", "state-think", "state-happy");
+    fab.classList.remove("state-talk", "state-think", "state-happy", "state-drag", "state-walk", "state-scan", "state-curious");
     if (mode) fab.classList.add("state-" + mode);
   }
-  const moodMap = { talk: "Rozmawia", think: "Analizuje...", happy: "Hossa!" };
+  const moodMap = { talk: "Rozmawia", think: "Analizuje...", happy: "Hossa!", drag: "Ojej, lecę!", walk: "Spaceruje", scan: "Skanuje rynek", curious: "Hmm...?" };
   if ($("mascotMood")) $("mascotMood").textContent = moodMap[mode] || "Czuwa";
   if (statusTxt && $("mascotStatus")) $("mascotStatus").textContent = statusTxt;
 }
@@ -3861,6 +3907,16 @@ function makeHelpBtn(topicKey, targetSelectorOrEl) {
   b.className = "help-q";
   b.textContent = "?";
   b.title = `Co to jest? (${HELP_TOPICS[topicKey]?.title || topicKey})`;
+  b.onmouseenter = () => {
+    if (!isDraggingBull && !$("mascotPanel")?.classList.contains("open")) {
+      setMascotState("curious", `Hmm: ${HELP_TOPICS[topicKey]?.title || topicKey}`);
+    }
+  };
+  b.onmouseleave = () => {
+    if (!isDraggingBull && !$("mascotPanel")?.classList.contains("open")) {
+      setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji");
+    }
+  };
   b.onclick = e => {
     e.preventDefault();
     e.stopPropagation();
@@ -3948,11 +4004,132 @@ function attachKpiHelp() {
   });
 }
 
+// === PRZECIĄGANIE (LEWITACJA + DYNDANIE NÓŻKAMI) & SWOBODNY SPACER BYKA AI ===
+let isDraggingBull = false, dragMoved = false, dragOffX = 0, dragOffY = 0;
+let roamTimer = null, roamAnim = null;
+const bullDock = $("mascotDock");
+
+function applyBullPos(leftPx, topPx) {
+  if (!bullDock) return;
+  const maxL = Math.max(8, window.innerWidth - bullDock.offsetWidth - 8);
+  const maxT = Math.max(8, window.innerHeight - bullDock.offsetHeight - 8);
+  const l = Math.max(8, Math.min(maxL, leftPx));
+  const t = Math.max(8, Math.min(maxT, topPx));
+  bullDock.style.right = "auto";
+  bullDock.style.bottom = "auto";
+  bullDock.style.left = l + "px";
+  bullDock.style.top = t + "px";
+  bullDock.style.alignItems = l < window.innerWidth * 0.4 ? "flex-start" : "flex-end";
+  return { l, t };
+}
+function resetBullPos() {
+  if (!bullDock) return;
+  bullDock.style.left = ""; bullDock.style.top = ""; bullDock.style.right = "18px"; bullDock.style.bottom = "10px";
+  bullDock.style.alignItems = "flex-end";
+  bullDock.classList.remove("face-left");
+  localStorage.removeItem("xtb_bull_pos");
+}
+const savedBullPos = JSON.parse(localStorage.getItem("xtb_bull_pos") || "null");
+if (savedBullPos && Number.isFinite(savedBullPos.l) && Number.isFinite(savedBullPos.t)) {
+  requestAnimationFrame(() => applyBullPos(savedBullPos.l, savedBullPos.t));
+}
+
+$("mascotFab").addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const r = bullDock.getBoundingClientRect();
+  isDraggingBull = true; dragMoved = false;
+  dragOffX = e.clientX - r.left; dragOffY = e.clientY - r.top;
+  if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
+  $("mascotFab").classList.add("is-dragged");
+  try { $("mascotFab").setPointerCapture(e.pointerId); } catch (_) {}
+});
+$("mascotFab").addEventListener("pointermove", e => {
+  if (!isDraggingBull) return;
+  const moved = Math.hypot(e.movementX || 0, e.movementY || 0);
+  if (moved > 1) dragMoved = true;
+  if (dragMoved) {
+    setMascotState("drag", "Lecę!");
+    const pos = applyBullPos(e.clientX - dragOffX, e.clientY - dragOffY);
+    if (pos) bullDock.dataset.lastPos = JSON.stringify(pos);
+  }
+});
+const endBullDrag = () => {
+  if (!isDraggingBull) return;
+  isDraggingBull = false;
+  $("mascotFab").classList.remove("is-dragged");
+  if (dragMoved) {
+    setMascotState("happy", "Wylądowałem!");
+    if (bullDock.dataset.lastPos) localStorage.setItem("xtb_bull_pos", bullDock.dataset.lastPos);
+    setTimeout(() => setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"), 1000);
+  }
+};
+$("mascotFab").addEventListener("pointerup", endBullDrag);
+$("mascotFab").addEventListener("pointercancel", endBullDrag);
+
 $("mascotFab").onclick = () => {
+  if (dragMoved) { dragMoved = false; return; }
   const p = $("mascotPanel");
   if (p.classList.contains("open")) p.classList.remove("open");
   else openMascotPanel();
 };
+
+function stopBullRoam() {
+  if (roamTimer) { clearInterval(roamTimer); roamTimer = null; }
+  if (roamAnim) { cancelAnimationFrame(roamAnim); roamAnim = null; }
+}
+function walkBullTo(targetL, targetT) {
+  if (isDraggingBull || $("mascotPanel")?.classList.contains("open")) return;
+  const r = bullDock.getBoundingClientRect();
+  const startL = r.left, startT = r.top;
+  const dx = targetL - startL, dy = targetT - startT;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 25) return;
+  bullDock.classList.toggle("face-left", dx > 0);
+  const dur = Math.min(5200, Math.max(1800, dist * 7));
+  const t0 = performance.now();
+  setMascotState("walk", "Spaceruję po ekranie...");
+  const step = now => {
+    if (isDraggingBull || $("mascotPanel")?.classList.contains("open")) { roamAnim = null; return; }
+    const p = Math.min(1, (now - t0) / dur);
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    applyBullPos(startL + dx * e, startT + dy * e);
+    if (p < 1) { roamAnim = requestAnimationFrame(step); }
+    else {
+      roamAnim = null;
+      bullDock.classList.remove("face-left");
+      const sym = state.instruments[Math.floor(Math.random() * Math.min(12, state.instruments.length))]?.xtb || "rynek";
+      setMascotState("scan", `Analizuję ${sym}...`);
+      const tip = $("mascotTip"), txt = $("mascotTipText");
+      if (tip && txt && !$("mascotPanel")?.classList.contains("open")) {
+        txt.innerHTML = `Sprawdzam <b>${esc(sym)}</b> — kliknij mnie lub <b>?</b>, żeby zobaczyć szczegóły!`;
+        tip.classList.add("show");
+        setTimeout(() => tip.classList.remove("show"), 3600);
+      }
+      setTimeout(() => { if (!isDraggingBull && !roamAnim) setMascotState("", "Gotowy · kliknij ? przy dowolnej funkcji"); }, 3400);
+    }
+  };
+  roamAnim = requestAnimationFrame(step);
+}
+function startBullRoam() {
+  stopBullRoam();
+  roamTimer = setInterval(() => {
+    if (!$("cfgBullRoam")?.checked || isDraggingBull || $("mascotPanel")?.classList.contains("open") || document.hidden) return;
+    const maxL = Math.max(40, window.innerWidth - bullDock.offsetWidth - 24);
+    const maxT = Math.max(80, window.innerHeight - bullDock.offsetHeight - 24);
+    walkBullTo(40 + Math.random() * (maxL - 40), 90 + Math.random() * (maxT - 90));
+  }, 11000);
+}
+const roamSaved = localStorage.getItem("xtb_bull_roam") === "1";
+if ($("cfgBullRoam")) {
+  $("cfgBullRoam").checked = roamSaved;
+  $("cfgBullRoam").onchange = e => {
+    localStorage.setItem("xtb_bull_roam", e.target.checked ? "1" : "0");
+    if (e.target.checked) { startBullRoam(); toast("Byk AI będzie teraz swobodnie spacerował po ekranie!"); }
+    else { stopBullRoam(); setMascotState("", "Gotowy"); toast("Wyłączono swobodny spacer Byka AI."); }
+  };
+}
+if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => { stopBullRoam(); resetBullPos(); if ($("cfgBullRoam")?.checked) startBullRoam(); toast("Byk wrócił do rogu ekranu."); };
+if (roamSaved) startBullRoam();
 $("mascotClose").onclick = () => $("mascotPanel").classList.remove("open");
 $("mascotClear").onclick = () => { $("mascotMsgs").innerHTML = ""; mascotHistory = []; openMascotPanel(); };
 $("mascotTip").onclick = () => openMascotPanel();

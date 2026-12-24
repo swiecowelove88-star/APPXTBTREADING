@@ -243,6 +243,9 @@ class MegaTradingEngineTest {
         assertNotNull(pa!!.ema9)
         assertNotNull(pa.ema21)
         assertNotNull(pa.fib618)
+        assertNotNull(pa.adx14)
+        assertNotNull(pa.stochK)
+        assertEquals(7, pa.fibLevels.size)
         assertTrue(pa.candlestickPatterns.any { it.name.contains("Młot") })
     }
 }

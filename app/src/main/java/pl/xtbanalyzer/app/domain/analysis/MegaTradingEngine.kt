@@ -1116,18 +1116,54 @@ object MegaTradingEngine {
         )
     }
 
-    // ---- 13. Technical Patterns: Chart Patterns (M/W/RGR/Triangle), Candlestick Patterns, Fib, EMA 9/21 ----
-    data class PatternNote(val name: String, val bias: String, val desc: String)
+    // ---- 13. Technical Patterns: Full PC-Parity Chart Analysis ----
+    data class PatternNote(
+        val name: String,
+        val bias: String,
+        val desc: String,
+        val type: String = "Formacja",
+        val points: List<Pair<Int, Double>> = emptyList()
+    )
     data class ChartPatternAnalysis(
         val ema9Series: List<Double?>,
+        val ema21Series: List<Double?>,
+        val sma20Series: List<Double?>,
+        val sma50Series: List<Double?>,
+        val bbUpperSeries: List<Double?>,
+        val bbLowerSeries: List<Double?>,
+        val rsiSeries: List<Double?>,
+        val macdHistSeries: List<Double?>,
+        val stochKSeries: List<Double?>,
+        val stochDSeries: List<Double?>,
         val ema9: Double?,
         val ema21: Double?,
+        val stochK: Double?,
+        val stochD: Double?,
+        val adx14: Double?,
+        val plusDI: Double?,
+        val minusDI: Double?,
+        val bbWidthPct: Double?,
+        val bbSqueeze: Boolean,
+        val fib236: Double?,
         val fib382: Double?,
         val fib500: Double?,
         val fib618: Double?,
+        val fib786: Double?,
+        val fibLevels: List<Pair<String, Double>>,
+        val srLevels: List<Triple<Double, Int, String>>,
+        val candleMarkers: List<Triple<Int, String, String>>,
         val chartPatterns: List<PatternNote>,
         val candlestickPatterns: List<PatternNote>
     )
+
+    private fun smaSeries(values: List<Double>, period: Int): List<Double?> {
+        val out = MutableList<Double?>(values.size) { null }
+        if (values.size < period) return out
+        for (i in period - 1 until values.size) {
+            out[i] = values.subList(i - period + 1, i + 1).average()
+        }
+        return out
+    }
 
     private fun emaSeries(values: List<Double>, period: Int): List<Double?> {
         val out = MutableList<Double?>(values.size) { null }
@@ -1144,68 +1180,201 @@ object MegaTradingEngine {
 
     fun analyzeChartPatterns(candles: List<Candle>): ChartPatternAnalysis? {
         if (candles.size < 10) return null
+        val n = candles.size
         val closes = candles.map { it.close }
         val highs = candles.map { it.high }
         val lows = candles.map { it.low }
+        val lastC = closes.last()
+
         val e9 = emaSeries(closes, 9)
         val e21 = emaSeries(closes, 21)
+        val s20 = smaSeries(closes, 20)
+        val s50 = smaSeries(closes, 50)
+        val rsi = rsiSeries(closes, 14)
 
-        val winStart = maxOf(0, candles.size - 120)
+        // Bollinger Bands (20, 2)
+        val bbU = MutableList<Double?>(n) { null }
+        val bbL = MutableList<Double?>(n) { null }
+        val bbWidths = mutableListOf<Double>()
+        for (i in 19 until n) {
+            val seg = closes.subList(i - 19, i + 1)
+            val mean = seg.average()
+            val sd = sqrt(seg.sumOf { (it - mean) * (it - mean) } / 20.0)
+            val u = mean + 2.0 * sd
+            val l = mean - 2.0 * sd
+            bbU[i] = u
+            bbL[i] = l
+            if (mean > 0.0) bbWidths.add(((u - l) / mean) * 100.0)
+        }
+        val bbWidthPct = bbWidths.lastOrNull()?.r2()
+        val bbSqueeze = if (bbWidths.size >= 25 && bbWidthPct != null) {
+            val sorted = bbWidths.takeLast(40).sorted()
+            bbWidthPct <= sorted[(sorted.size * 0.2).toInt().coerceAtLeast(0)]
+        } else false
+
+        // MACD Histogram (12, 26, 9)
+        val e12 = emaSeries(closes, 12)
+        val e26 = emaSeries(closes, 26)
+        val macdVals = mutableListOf<Double>()
+        val macdIdxs = mutableListOf<Int>()
+        for (i in 0 until n) {
+            val a = e12[i]; val b = e26[i]
+            if (a != null && b != null) { macdVals.add(a - b); macdIdxs.add(i) }
+        }
+        val macdHist = MutableList<Double?>(n) { null }
+        if (macdVals.size >= 9) {
+            val sigRaw = emaSeries(macdVals, 9)
+            sigRaw.forEachIndexed { k, sv ->
+                if (sv != null) macdHist[macdIdxs[k]] = macdVals[k] - sv
+            }
+        }
+
+        // Slow Stochastic (14, 3, 3)
+        val rawK = MutableList<Double?>(n) { null }
+        for (i in 13 until n) {
+            val lo = lows.subList(i - 13, i + 1).minOrNull() ?: 0.0
+            val hi = highs.subList(i - 13, i + 1).maxOrNull() ?: 0.0
+            rawK[i] = if (hi > lo) ((closes[i] - lo) / (hi - lo)) * 100.0 else 50.0
+        }
+        val stK = MutableList<Double?>(n) { null }
+        for (i in 15 until n) {
+            val w = listOfNotNull(rawK[i - 2], rawK[i - 1], rawK[i])
+            if (w.size == 3) stK[i] = w.average()
+        }
+        val stD = MutableList<Double?>(n) { null }
+        for (i in 17 until n) {
+            val w = listOfNotNull(stK[i - 2], stK[i - 1], stK[i])
+            if (w.size == 3) stD[i] = w.average()
+        }
+
+        // ADX-14 (+DI / -DI)
+        var adx14: Double? = null
+        var plusDI: Double? = null
+        var minusDI: Double? = null
+        if (n >= 29) {
+            val trs = (1 until n).map { i -> maxOf(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1])) }
+            val pdm = (1 until n).map { i -> val u = highs[i] - highs[i - 1]; val d = lows[i - 1] - lows[i]; if (u > d && u > 0) u else 0.0 }
+            val mdm = (1 until n).map { i -> val u = highs[i] - highs[i - 1]; val d = lows[i - 1] - lows[i]; if (d > u && d > 0) d else 0.0 }
+            var atrS = trs.take(14).sum()
+            var pS = pdm.take(14).sum()
+            var mS = mdm.take(14).sum()
+            val dxs = mutableListOf<Triple<Double, Double, Double>>()
+            for (i in 14 until trs.size) {
+                atrS = atrS - atrS / 14.0 + trs[i]
+                pS = pS - pS / 14.0 + pdm[i]
+                mS = mS - mS / 14.0 + mdm[i]
+                val pdi = if (atrS > 0.0) 100.0 * pS / atrS else 0.0
+                val mdi = if (atrS > 0.0) 100.0 * mS / atrS else 0.0
+                val dx = if (pdi + mdi > 0.0) 100.0 * abs(pdi - mdi) / (pdi + mdi) else 0.0
+                dxs.add(Triple(dx, pdi, mdi))
+            }
+            if (dxs.isNotEmpty()) {
+                var a = dxs.take(14).map { it.first }.average()
+                dxs.drop(14).forEach { (dx, _, _) -> a = (a * 13.0 + dx) / 14.0 }
+                adx14 = ((a * 10.0).roundToLong() / 10.0)
+                plusDI = ((dxs.last().second * 10.0).roundToLong() / 10.0)
+                minusDI = ((dxs.last().third * 10.0).roundToLong() / 10.0)
+            }
+        }
+
+        // Fibonacci Retracement
+        val winStart = maxOf(0, n - 120)
         var hiIdx = winStart; var loIdx = winStart
-        for (i in winStart until candles.size) {
+        for (i in winStart until n) {
             if (highs[i] > highs[hiIdx]) hiIdx = i
             if (lows[i] < lows[loIdx]) loIdx = i
         }
         val span = highs[hiIdx] - lows[loIdx]
         val upTrend = loIdx < hiIdx
         fun fibAt(r: Double): Double? = if (span <= 0.0) null else (if (upTrend) highs[hiIdx] - span * r else lows[loIdx] + span * r).r2()
+        val fibLevels = listOf(0.0 to "0%", 0.236 to "23.6%", 0.382 to "38.2%", 0.5 to "50%", 0.618 to "61.8%", 0.786 to "78.6%", 1.0 to "100%")
+            .mapNotNull { (r, lbl) -> fibAt(r)?.let { lbl to it } }
 
         // Swing pivots
-        val rad = if (candles.size >= 25) 3 else 2
+        val rad = if (n >= 25) 3 else 2
         val pivHi = mutableListOf<Pair<Int, Double>>()
         val pivLo = mutableListOf<Pair<Int, Double>>()
-        for (i in rad until candles.size - rad) {
+        for (i in rad until n - rad) {
             if ((i - rad..i + rad).all { highs[i] >= highs[it] }) pivHi.add(i to highs[i])
             if ((i - rad..i + rad).all { lows[i] <= lows[it] }) pivLo.add(i to lows[i])
         }
 
+        // Clustered Support / Resistance
+        val rawSr = (pivHi.map { it.second } + pivLo.map { it.second }).sorted()
+        val clusters = mutableListOf<DoubleArray>() // sum, count, avg
+        rawSr.forEach { px ->
+            val hit = clusters.firstOrNull { abs(px - it[2]) / maxOf(it[2], 1e-9) <= 0.016 }
+            if (hit != null) { hit[0] += px; hit[1] += 1.0; hit[2] = hit[0] / hit[1] }
+            else clusters.add(doubleArrayOf(px, 1.0, px))
+        }
+        val srLevels = clusters.sortedWith(compareByDescending<DoubleArray> { it[1] }.thenBy { abs(it[2] - lastC) })
+            .take(5)
+            .map { Triple(it[2].r2(), it[1].toInt(), if (it[2] >= lastC) "Opór" else "Wsparcie") }
+
         val chPats = mutableListOf<PatternNote>()
         if (pivHi.size >= 2) {
-            val (i1, p1) = pivHi[pivHi.size - 2]
-            val (i2, p2) = pivHi.last()
+            val (i1, p1) = pivHi[pivHi.size - 2]; val (i2, p2) = pivHi.last()
             if (i2 - i1 >= 5 && abs(p1 - p2) / maxOf(p1, p2) <= 0.032) {
-                val midLo = lows.subList(i1, i2 + 1).minOrNull() ?: p1
+                var midIdx = i1
+                for (k in i1..i2) if (lows[k] < lows[midIdx]) midIdx = k
+                val midLo = lows[midIdx]
                 if ((minOf(p1, p2) - midLo) / maxOf(p1, p2) >= 0.03) {
-                    chPats.add(PatternNote("Podwójny szczyt (M)", "Niedźwiedzia", "Szczyty ${p1.r2()} / ${p2.r2()}, szyja ${midLo.r2()}"))
+                    chPats.add(PatternNote("Podwójny szczyt (M)", "Niedźwiedzia", "Szczyty ${p1.r2()} / ${p2.r2()}, szyja ${midLo.r2()}", "Odwrócenie", listOf(i1 to p1, midIdx to midLo, i2 to p2)))
                 }
             }
         }
         if (pivLo.size >= 2) {
-            val (i1, p1) = pivLo[pivLo.size - 2]
-            val (i2, p2) = pivLo.last()
+            val (i1, p1) = pivLo[pivLo.size - 2]; val (i2, p2) = pivLo.last()
             if (i2 - i1 >= 5 && abs(p1 - p2) / maxOf(p1, p2) <= 0.032) {
-                val midHi = highs.subList(i1, i2 + 1).maxOrNull() ?: p1
+                var midIdx = i1
+                for (k in i1..i2) if (highs[k] > highs[midIdx]) midIdx = k
+                val midHi = highs[midIdx]
                 if ((midHi - maxOf(p1, p2)) / maxOf(midHi, 1e-9) >= 0.03) {
-                    chPats.add(PatternNote("Podwójne dno (W)", "Bycza", "Dołki ${p1.r2()} / ${p2.r2()}, szyja ${midHi.r2()}"))
+                    chPats.add(PatternNote("Podwójne dno (W)", "Bycza", "Dołki ${p1.r2()} / ${p2.r2()}, szyja ${midHi.r2()}", "Odwrócenie", listOf(i1 to p1, midIdx to midHi, i2 to p2)))
                 }
             }
         }
         if (pivHi.size >= 3) {
-            val (_, l) = pivHi[pivHi.size - 3]; val (_, h) = pivHi[pivHi.size - 2]; val (_, r) = pivHi.last()
+            val (i1, l) = pivHi[pivHi.size - 3]; val (i2, h) = pivHi[pivHi.size - 2]; val (i3, r) = pivHi.last()
             if (h > l * 1.025 && h > r * 1.025 && abs(l - r) / maxOf(l, r) <= 0.05) {
-                chPats.add(PatternNote("Głowa z ramionami (RGR)", "Niedźwiedzia", "Ramiona ${l.r2()} / ${r.r2()}, głowa ${h.r2()}"))
+                chPats.add(PatternNote("Głowa z ramionami (RGR)", "Niedźwiedzia", "Ramiona ${l.r2()} / ${r.r2()}, głowa ${h.r2()}", "Odwrócenie", listOf(i1 to l, i2 to h, i3 to r)))
             }
         }
         if (pivLo.size >= 3) {
-            val (_, l) = pivLo[pivLo.size - 3]; val (_, h) = pivLo[pivLo.size - 2]; val (_, r) = pivLo.last()
+            val (i1, l) = pivLo[pivLo.size - 3]; val (i2, h) = pivLo[pivLo.size - 2]; val (i3, r) = pivLo.last()
             if (h < l * 0.975 && h < r * 0.975 && abs(l - r) / maxOf(l, r) <= 0.05) {
-                chPats.add(PatternNote("Odwrócona RGR (oRGR)", "Bycza", "Ramiona ${l.r2()} / ${r.r2()}, głowa ${h.r2()}"))
+                chPats.add(PatternNote("Odwrócona RGR (oRGR)", "Bycza", "Ramiona ${l.r2()} / ${r.r2()}, głowa ${h.r2()}", "Odwrócenie", listOf(i1 to l, i2 to h, i3 to r)))
+            }
+        }
+        if (pivHi.size >= 2 && pivLo.size >= 2) {
+            val (hi1I, hi1) = pivHi[pivHi.size - 2]; val (hi2I, hi2) = pivHi.last()
+            val (lo1I, lo1) = pivLo[pivLo.size - 2]; val (lo2I, lo2) = pivLo.last()
+            val dh = (hi2 - hi1) / maxOf(hi1, 1e-9)
+            val dl = (lo2 - lo1) / maxOf(lo1, 1e-9)
+            val pts = listOf(hi1I to hi1, hi2I to hi2, lo2I to lo2, lo1I to lo1)
+            when {
+                abs(dh) < 0.018 && dl > 0.02 -> chPats.add(PatternNote("Trójkąt zwyżkujący", "Bycza", "Płaski opór i rosnące dołki", "Kontynuacja", pts))
+                abs(dl) < 0.018 && dh < -0.02 -> chPats.add(PatternNote("Trójkąt zniżkujący", "Niedźwiedzia", "Płaskie wsparcie i niższe szczyty", "Kontynuacja", pts))
+                dh < -0.015 && dl > 0.015 -> chPats.add(PatternNote("Trójkąt symetryczny", "Neutralna", "Zawężające się wahania przed wybiciem", "Kontynuacja", pts))
+                dh > 0.015 && dl > dh * 1.15 -> chPats.add(PatternNote("Klin zwyżkujący", "Niedźwiedzia", "Słabnące momentum wzrostowe", "Odwrócenie", pts))
+                dh < -0.015 && dl < 0 && abs(dh) > abs(dl) * 1.15 -> chPats.add(PatternNote("Klin zniżkujący", "Bycza", "Często zapowiada odbicie w górę", "Odwrócenie", pts))
+            }
+        }
+        if (n >= 30) {
+            val ps = n - 25; val pe = n - 10
+            val pRet = (closes[pe] - closes[ps]) / maxOf(closes[ps], 1e-9)
+            val fRet = (closes.last() - closes[pe]) / maxOf(closes[pe], 1e-9)
+            if (pRet >= 0.08 && fRet in -0.06..0.01) {
+                chPats.add(PatternNote("Flaga byka", "Bycza", "Impuls +${(pRet * 100).r2()}%, płytka korekta ${(fRet * 100).r2()}%", "Kontynuacja", listOf(ps to closes[ps], pe to closes[pe], n - 1 to lastC)))
+            } else if (pRet <= -0.08 && fRet in -0.01..0.06) {
+                chPats.add(PatternNote("Flaga niedźwiedzia", "Niedźwiedzia", "Spadek ${(pRet * 100).r2()}%, słabe odbicie +${(fRet * 100).r2()}%", "Kontynuacja", listOf(ps to closes[ps], pe to closes[pe], n - 1 to lastC)))
             }
         }
 
-        // Candlestick patterns (recent 20 bars)
+        // Candlestick patterns (last 60 bars) + chart markers
         val cdPats = mutableListOf<PatternNote>()
-        for (i in maxOf(0, candles.size - 20) until candles.size) {
+        val markers = mutableListOf<Triple<Int, String, String>>()
+        for (i in maxOf(0, n - 60) until n) {
             val c = candles[i]
             val rng = c.high - c.low
             if (rng <= 1e-9) continue
@@ -1213,31 +1382,60 @@ object MegaTradingEngine {
             val upW = c.high - maxOf(c.open, c.close)
             val loW = minOf(c.open, c.close) - c.low
             when {
-                body / rng <= 0.11 -> cdPats.add(PatternNote("Doji (${c.date})", "Neutralna", "Równowaga popytu i podaży"))
-                loW >= body * 2.1 && upW <= maxOf(body * 0.45, rng * 0.12) && body > 0.0 ->
-                    cdPats.add(PatternNote("Młot (${c.date})", "Bycza", "Odrzucenie niższych cen"))
-                upW >= body * 2.1 && loW <= maxOf(body * 0.45, rng * 0.12) && body > 0.0 ->
-                    cdPats.add(PatternNote("Spadająca gwiazda (${c.date})", "Niedźwiedzia", "Odrzucenie wyższych cen"))
+                body / rng <= 0.11 -> { cdPats.add(PatternNote("Doji (${c.date})", "Neutralna", "Równowaga popytu i podaży")); markers.add(Triple(i, "DJ", "Neutralna")) }
+                loW >= body * 2.1 && upW <= maxOf(body * 0.45, rng * 0.12) && body > 0.0 -> { cdPats.add(PatternNote("Młot (${c.date})", "Bycza", "Długi dolny cień — odrzucenie spadku")); markers.add(Triple(i, "HM", "Bycza")) }
+                upW >= body * 2.1 && loW <= maxOf(body * 0.45, rng * 0.12) && body > 0.0 -> { cdPats.add(PatternNote("Spadająca gwiazda (${c.date})", "Niedźwiedzia", "Długi górny cień — odrzucenie wzrostu")); markers.add(Triple(i, "SS", "Niedźwiedzia")) }
             }
             if (i >= 1) {
-                val p = candles[i - 1]
-                val pb = abs(p.close - p.open)
+                val p = candles[i - 1]; val pb = abs(p.close - p.open)
                 if (p.close < p.open && c.close > c.open && c.open <= p.close && c.close >= p.open && body > pb * 1.05) {
-                    cdPats.add(PatternNote("Objęcie hossy (${c.date})", "Bycza", "Zielona świeca objęła czerwoną"))
+                    cdPats.add(PatternNote("Objęcie hossy (${c.date})", "Bycza", "Zielona świeca objęła czerwoną")); markers.add(Triple(i, "OB+", "Bycza"))
                 } else if (p.close > p.open && c.close < c.open && c.open >= p.close && c.close <= p.open && body > pb * 1.05) {
-                    cdPats.add(PatternNote("Objęcie bessy (${c.date})", "Niedźwiedzia", "Czerwona świeca objęła zieloną"))
+                    cdPats.add(PatternNote("Objęcie bessy (${c.date})", "Niedźwiedzia", "Czerwona świeca objęła zieloną")); markers.add(Triple(i, "OB-", "Niedźwiedzia"))
+                }
+            }
+            if (i >= 2) {
+                val p2 = candles[i - 2]; val p1 = candles[i - 1]
+                val r1 = p1.high - p1.low
+                if (r1 > 0.0 && abs(p1.close - p1.open) / r1 < 0.35) {
+                    if (p2.close < p2.open && c.close > c.open && c.close > (p2.open + p2.close) / 2.0) {
+                        cdPats.add(PatternNote("Gwiazda poranna (${c.date})", "Bycza", "Trzyświecowa formacja dna")); markers.add(Triple(i, "GP", "Bycza"))
+                    } else if (p2.close > p2.open && c.close < c.open && c.close < (p2.open + p2.close) / 2.0) {
+                        cdPats.add(PatternNote("Gwiazda wieczorna (${c.date})", "Niedźwiedzia", "Trzyświecowa formacja szczytu")); markers.add(Triple(i, "GW", "Niedźwiedzia"))
+                    }
                 }
             }
         }
         return ChartPatternAnalysis(
             ema9Series = e9,
+            ema21Series = e21,
+            sma20Series = s20,
+            sma50Series = s50,
+            bbUpperSeries = bbU,
+            bbLowerSeries = bbL,
+            rsiSeries = rsi,
+            macdHistSeries = macdHist,
+            stochKSeries = stK,
+            stochDSeries = stD,
             ema9 = e9.lastOrNull()?.r2(),
             ema21 = e21.lastOrNull()?.r2(),
+            stochK = stK.lastOrNull()?.r2(),
+            stochD = stD.lastOrNull()?.r2(),
+            adx14 = adx14,
+            plusDI = plusDI,
+            minusDI = minusDI,
+            bbWidthPct = bbWidthPct,
+            bbSqueeze = bbSqueeze,
+            fib236 = fibAt(0.236),
             fib382 = fibAt(0.382),
             fib500 = fibAt(0.5),
             fib618 = fibAt(0.618),
+            fib786 = fibAt(0.786),
+            fibLevels = fibLevels,
+            srLevels = srLevels,
+            candleMarkers = markers.takeLast(14),
             chartPatterns = chPats,
-            candlestickPatterns = cdPats.takeLast(6)
+            candlestickPatterns = cdPats.takeLast(8)
         )
     }
 
