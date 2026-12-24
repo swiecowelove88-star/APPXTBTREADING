@@ -140,33 +140,97 @@ object MegaTradingEngine {
         values: Map<String, Double>,
         targets: List<RebalanceTarget>,
         cash: Double
+    ): List<RebalanceRow> = rebalancePortfolio(values, targets, cash, mode = "buy", minTrade = 0.0)
+
+    fun rebalancePortfolio(
+        values: Map<String, Double>,
+        targets: List<RebalanceTarget>,
+        cash: Double,
+        mode: String = "buy",
+        minTrade: Double = 0.0
     ): List<RebalanceRow> {
         if (targets.isEmpty()) return emptyList()
         val sumT = targets.sumOf { it.targetPct }.takeIf { it > 0.0 } ?: 1.0
         val weights = targets.map { it.targetPct / sumT }
         val actuals = targets.map { values[it.tag] ?: 0.0 }
         val totalA = actuals.sum()
+        val skip = mutableSetOf<Int>()
 
-        var lo = 0.0
-        var hi = (totalA + cash) * 1000.0 + 1.0
-        repeat(100) {
-            val mid = (lo + hi) / 2.0
-            val need = actuals.indices.sumOf { i -> maxOf(0.0, weights[i] * mid - actuals[i]) }
-            if (need > cash) hi = mid else lo = mid
+        fun solve(): List<Double> = when (mode.lowercase()) {
+            "full" -> {
+                val targetTotal = totalA + cash
+                targets.indices.map { i -> if (i in skip) 0.0 else weights[i] * targetTotal - actuals[i] }
+            }
+            "sell" -> {
+                var lo = 0.0
+                var hi = totalA * 1000.0 + 1.0
+                repeat(100) {
+                    val mid = (lo + hi) / 2.0
+                    val excess = actuals.indices.sumOf { i -> if (i in skip) 0.0 else maxOf(0.0, actuals[i] - weights[i] * mid) }
+                    if (excess > cash) lo = mid else hi = mid
+                }
+                targets.indices.map { i -> if (i in skip) 0.0 else -maxOf(0.0, actuals[i] - weights[i] * hi) }
+            }
+            else -> {
+                var lo = 0.0
+                var hi = (totalA + cash) * 1000.0 + 1.0
+                repeat(100) {
+                    val mid = (lo + hi) / 2.0
+                    val need = actuals.indices.sumOf { i -> if (i in skip) 0.0 else maxOf(0.0, weights[i] * mid - actuals[i]) }
+                    if (need > cash) hi = mid else lo = mid
+                }
+                targets.indices.map { i -> if (i in skip) 0.0 else maxOf(0.0, weights[i] * lo - actuals[i]) }
+            }
         }
-        val pool = (totalA + cash).takeIf { it > 0.0 } ?: 1.0
+
+        var deltas = solve()
+        while (true) {
+            var worstIdx = -1
+            for (i in deltas.indices) {
+                val d = abs(deltas[i])
+                if (d >= 0.5 && d < minTrade && (worstIdx < 0 || d < abs(deltas[worstIdx]))) {
+                    worstIdx = i
+                }
+            }
+            if (worstIdx < 0) break
+            skip.add(worstIdx)
+            deltas = solve()
+        }
+
+        val pool = (if (mode.lowercase() == "sell") totalA else totalA + cash).takeIf { it > 0.0 } ?: 1.0
         return targets.mapIndexed { i, t ->
             val tgt = weights[i] * 100.0
             val band = autoBand525(tgt)
             val actPct = (actuals[i] / pool) * 100.0
-            val delta = maxOf(0.0, weights[i] * lo - actuals[i])
             val status = when {
                 actPct < tgt - band -> "Poniżej pasma"
                 actPct > tgt + band -> "Powyżej pasma"
                 else -> "W paśmie"
             }
-            RebalanceRow(t.tag, tgt.r2(), band, actuals[i].r2(), actPct.r2(), delta.r2(), status)
+            RebalanceRow(t.tag, tgt.r2(), band, actuals[i].r2(), actPct.r2(), deltas[i].r2(), status)
         }
+    }
+
+    data class TwrSnapshot(val date: LocalDate, val value: Double, val cashFlow: Double = 0.0)
+    data class TwrResult(val totalTwrPct: Double, val annualizedTwrPct: Double)
+
+    fun calculateTwr(snapshots: List<TwrSnapshot>): TwrResult? {
+        val sorted = snapshots.sortedBy { it.date }
+        if (sorted.size < 2) return null
+        var growth = 1.0
+        var used = 0
+        for (i in 1 until sorted.size) {
+            val prev = sorted[i - 1].value
+            if (prev <= 0.0) continue
+            val r = (sorted[i].value - sorted[i].cashFlow) / prev - 1.0
+            growth *= (1.0 + r)
+            used++
+        }
+        if (used == 0) return null
+        val days = maxOf(1L, sorted.last().date.toEpochDay() - sorted.first().date.toEpochDay())
+        val total = (growth - 1.0) * 100.0
+        val ann = (growth.pow(365.0 / days.toDouble()) - 1.0) * 100.0
+        return TwrResult(total.r2(), ann.r2())
     }
 
     fun calculateXirr(flows: List<Pair<LocalDate, Double>>): Double? {
@@ -286,12 +350,30 @@ object MegaTradingEngine {
         val buyAndHoldPct: Double,
         val maxDrawdownPct: Double,
         val tradesCount: Int,
-        val winRatePct: Double
+        val winRatePct: Double,
+        val equityCurve: List<Double> = emptyList()
     )
+
+    private fun rsiSeries(closes: List<Double>, period: Int = 14): List<Double?> {
+        val out = MutableList<Double?>(closes.size) { null }
+        if (closes.size <= period) return out
+        val gains = (1 until closes.size).map { maxOf(0.0, closes[it] - closes[it - 1]) }
+        val losses = (1 until closes.size).map { maxOf(0.0, closes[it - 1] - closes[it]) }
+        var ag = gains.take(period).average()
+        var al = losses.take(period).average()
+        out[period] = if (al == 0.0) 100.0 else 100.0 - 100.0 / (1.0 + ag / al)
+        for (i in period until gains.size) {
+            ag = (ag * (period - 1) + gains[i]) / period
+            al = (al * (period - 1) + losses[i]) / period
+            out[i + 1] = if (al == 0.0) 100.0 else 100.0 - 100.0 / (1.0 + ag / al)
+        }
+        return out
+    }
 
     fun backtestStrategy(candles: List<Candle>, strategy: String = "rsi_bb", feePct: Double = 0.05): BacktestResult? {
         if (candles.size < 35) return null
         val closes = candles.map { it.close }
+        val rsi = rsiSeries(closes, 14)
         var equity = 10000.0
         var inPos = false
         var entry = 0.0
@@ -299,12 +381,20 @@ object MegaTradingEngine {
         var maxDd = 0.0
         var trades = 0
         var wins = 0
+        val curve = mutableListOf<Double>()
 
         for (i in 20 until closes.size) {
             val price = closes[i]
             val sub = closes.subList(0, i + 1)
             val prevSub = closes.subList(0, i)
             val sig = when (strategy) {
+                "rsi_cross" -> {
+                    val curR = rsi[i]
+                    val prevR = rsi[i - 1]
+                    if (curR != null && prevR != null) {
+                        if (curR < 30.0 && prevR >= 30.0) 1 else if (curR > 70.0 && prevR <= 70.0) -1 else 0
+                    } else 0
+                }
                 "contrarian" -> {
                     val ret = ln(price / closes[i - 1])
                     if (ret < -0.015) 1 else if (ret > 0.015) -1 else 0
@@ -335,6 +425,7 @@ object MegaTradingEngine {
                 inPos = false
             }
             val mtm = if (inPos) equity * (price / entry) else equity
+            curve.add(mtm.r2())
             if (mtm > peak) peak = mtm
             val dd = if (peak > 0.0) ((peak - mtm) / peak) * 100.0 else 0.0
             if (dd > maxDd) maxDd = dd
@@ -342,7 +433,7 @@ object MegaTradingEngine {
         val retPct = ((if (inPos) equity * (closes.last() / entry) else equity) - 10000.0) / 100.0
         val bh = ((closes.last() - closes[20]) / closes[20]) * 100.0
         val wr = if (trades > 0) (wins.toDouble() / trades * 1000.0).roundToInt() / 10.0 else 0.0
-        return BacktestResult(strategy, retPct.r2(), bh.r2(), maxDd.r2(), trades, wr)
+        return BacktestResult(strategy, retPct.r2(), bh.r2(), maxDd.r2(), trades, wr, curve)
     }
 
     // ---- 6. xtb-investment-tools-main Split-Fill parser ----
@@ -420,6 +511,275 @@ object MegaTradingEngine {
             "Stopa NBP" to cum(nbpPct).r2(),
             "Inflacja CPI" to cum(cpiPct).r2()
         )
+    }
+
+    // ---- 10. Holidays, SlowStoch, Weekly S/R, Bond Swap, ICS, FIFO & CSV Exporters ----
+    private val usHolidays = setOf(
+        "2025-01-01", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26",
+        "2025-06-19", "2025-07-04", "2025-09-01", "2025-11-27", "2025-12-25",
+        "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25",
+        "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"
+    )
+
+    fun isMarketHoliday(date: LocalDate = LocalDate.now()): Pair<Boolean, String> {
+        val wknd = date.dayOfWeek.value >= 6
+        val hol = date.toString() in usHolidays
+        return when {
+            wknd -> false to "Weekend"
+            hol -> false to "Święto giełdowe USA"
+            else -> true to "Dzień sesyjny"
+        }
+    }
+
+    fun computeSlowStoch(candles: List<Candle>, kPeriod: Int = 14, dPeriod: Int = 3): Pair<Double?, Double?> {
+        if (candles.size < kPeriod + dPeriod) return null to null
+        val rawK = (kPeriod - 1 until candles.size).map { i ->
+            val win = candles.subList(i - kPeriod + 1, i + 1)
+            val lo = win.minOf { it.low }
+            val hi = win.maxOf { it.high }
+            if (hi > lo) ((candles[i].close - lo) / (hi - lo)) * 100.0 else 50.0
+        }
+        val slowK = (dPeriod - 1 until rawK.size).map { i -> rawK.subList(i - dPeriod + 1, i + 1).average() }
+        val slowD = if (slowK.size >= dPeriod) {
+            (dPeriod - 1 until slowK.size).map { i -> slowK.subList(i - dPeriod + 1, i + 1).average() }
+        } else slowK
+        return slowK.last().r2() to slowD.last().r2()
+    }
+
+    fun weeklySupportResistance(candles: List<Candle>): Pair<Double?, Double?> {
+        if (candles.isEmpty()) return null to null
+        val tail = candles.takeLast(minOf(10, candles.size))
+        return tail.minOf { it.low }.r2() to tail.maxOf { it.high }.r2()
+    }
+
+    data class BondSwapResult(
+        val oldNetPln: Double,
+        val newNetPln: Double,
+        val newUnits: Int,
+        val remainderPln: Double,
+        val differencePln: Double,
+        val verdict: String
+    )
+
+    fun compareBondSwap(
+        oldType: String, units: Int, oldRate1: Double, oldMargin: Double, oldMonths: Int,
+        newType: String, newRate1: Double, newMargin: Double, newMonths: Int,
+        cpiPct: Double, nbpRefPct: Double, isTaxFree: Boolean
+    ): BondSwapResult {
+        val oldRes = evaluatePolishBond(oldType, units, oldRate1, oldMargin, cpiPct, nbpRefPct, oldMonths, isTaxFree)
+        val newUnits = maxOf(1, (oldRes.netTotalPln / 100.0).toInt())
+        val rem = (oldRes.netTotalPln - newUnits * 100.0).r2()
+        val newRes = evaluatePolishBond(newType, newUnits, newRate1, newMargin, cpiPct, nbpRefPct, newMonths, isTaxFree)
+        val diff = ((newRes.netTotalPln + rem) - oldRes.netTotalPln).r2()
+        val verdict = if (diff > 0.0) "WARTO ROZWAŻYĆ ZAMIANĘ" else "LEPIEJ TRZYMAĆ OBECNĄ SERIĘ"
+        return BondSwapResult(oldRes.netTotalPln, newRes.netTotalPln, newUnits, rem, diff, verdict)
+    }
+
+    fun generateBondIcs(bonds: List<Triple<String, Int, String>>): String = buildString {
+        appendLine("BEGIN:VCALENDAR")
+        appendLine("VERSION:2.0")
+        appendLine("PRODID:-//XTB Terminal//Obligacje//PL")
+        bonds.forEachIndexed { idx, (code, units, maturity) ->
+            val dt = maturity.replace("-", "").take(8).padEnd(8, '0')
+            appendLine("BEGIN:VEVENT")
+            appendLine("UID:xtb-bond-${code.uppercase()}-$idx@local")
+            appendLine("DTSTART;VALUE=DATE:$dt")
+            appendLine("SUMMARY:Wykup obligacji ${code.uppercase()} ($units szt.)")
+            appendLine("DESCRIPTION:Szacowana wartość nominalna: ${units * 100} PLN")
+            appendLine("END:VEVENT")
+        }
+        appendLine("END:VCALENDAR")
+    }
+
+    data class XtbOperation(
+        val date: String,
+        val type: String,
+        val ticker: String,
+        val comment: String,
+        val amount: Double,
+        val currency: String = "PLN",
+        val price: Double = 0.0,
+        val fee: Double = 0.0
+    )
+
+    fun classifyXtbOperation(type: String, comment: String = ""): String {
+        val text = "$type $comment".lowercase()
+        return when {
+            "tax" in text || "podatek" in text -> "TAX"
+            "dividend" in text || "divident" in text || "dywidend" in text -> "DIVIDEND"
+            "interest" in text || "odsetk" in text -> "INTEREST"
+            "conversion" in text || "fee" in text || "commission" in text || "prowizj" in text -> "FEE"
+            "withdrawal" in text || "wypłata" in text -> "WITHDRAWAL"
+            "deposit" in text || "wpłata" in text || "transfer" in text -> "DEPOSIT"
+            "open sell" in text || "close sell" in text || "sale" in text || ("sell" in text && "close buy" in text) -> "SELL"
+            "purchase" in text || "open buy" in text -> "BUY"
+            else -> "OTHER"
+        }
+    }
+
+    fun parseXtbCsv(csvText: String, defaultCurrency: String = "PLN"): List<XtbOperation> {
+        val lines = csvText.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
+        if (lines.size < 2) return emptyList()
+        val delim = if (lines.first().count { it == ';' } >= lines.first().count { it == ',' }) ';' else ','
+        val headers = lines.first().split(delim).map { it.trim().lowercase().trim('"') }
+        fun col(row: List<String>, vararg names: String): String {
+            for (n in names) {
+                val idx = headers.indexOf(n)
+                if (idx in row.indices) return row[idx].trim().trim('"')
+            }
+            return ""
+        }
+        fun num(raw: String): Double {
+            val s = raw.replace("\u00A0", "").replace(" ", "")
+            if (s.isBlank()) return 0.0
+            val norm = if (',' in s && '.' in s) {
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) s.replace(".", "").replace(',', '.') else s.replace(",", "")
+            } else s.replace(',', '.')
+            return norm.toDoubleOrNull() ?: 0.0
+        }
+        return lines.drop(1).mapNotNull { ln ->
+            val r = ln.split(delim)
+            val d = col(r, "date", "time", "date/time", "data", "czas").take(10)
+            val t = col(r, "type", "typ")
+            if (d.isBlank() && t.isBlank()) return@mapNotNull null
+            XtbOperation(
+                date = d,
+                type = t,
+                ticker = col(r, "ticker", "symbol", "instrument"),
+                comment = col(r, "comment", "komentarz", "opis"),
+                amount = num(col(r, "amount", "kwota", "value", "wartość")),
+                currency = col(r, "currency", "waluta").ifBlank { defaultCurrency }.uppercase(),
+                price = num(col(r, "price", "cena")),
+                fee = abs(num(col(r, "fee", "prowizja")))
+            )
+        }
+    }
+
+    private fun parseTradeQtyPrice(comment: String, fallbackVal: Double, fallbackPrice: Double): Pair<Double, Double> {
+        val m = Regex("""(?:OPEN|CLOSE)\s+(?:BUY|SELL)\s+([\d./]+)(?:\s*@\s*([\d.,]+))?""", RegexOption.IGNORE_CASE).find(comment)
+        if (m != null) {
+            val rawQ = m.groupValues[1]
+            val q = if ('/' in rawQ) rawQ.substringBefore('/').toDoubleOrNull() ?: 0.0 else rawQ.replace(',', '.').toDoubleOrNull() ?: 0.0
+            val p = m.groupValues[2].replace(',', '.').toDoubleOrNull() ?: fallbackPrice
+            if (q > 0.0) return q to p
+        }
+        val q = if (fallbackPrice > 0.0) abs(fallbackVal) / fallbackPrice else 0.0
+        return q to fallbackPrice
+    }
+
+    data class FifoReviewResult(
+        val totalRealizedPl: Double?,
+        val endingCash: Double?,
+        val reconciliationOk: Boolean?,
+        val taxDragPct: Double,
+        val holdingsSummary: List<String>
+    )
+
+    fun fifoPortfolioReview(
+        operations: List<XtbOperation>,
+        brokerTotalCash: Double? = null,
+        anonymize: String = "none"
+    ): FifoReviewResult {
+        val lots = mutableMapOf<String, MutableList<Pair<Double, Double>>>()
+        var realizedTotal = 0.0
+        var endingCash = 0.0
+        var dividends = 0.0
+        var interest = 0.0
+        var tax = 0.0
+
+        operations.sortedBy { it.date }.forEach { op ->
+            endingCash += op.amount
+            val act = classifyXtbOperation(op.type, op.comment)
+            val sym = op.ticker.ifBlank { "UNKNOWN" }
+            when (act) {
+                "DIVIDEND" -> dividends += op.amount
+                "INTEREST" -> interest += op.amount
+                "TAX" -> tax += abs(op.amount)
+                "BUY" -> {
+                    val (q, p) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                    if (q > 0.0) lots.getOrPut(sym) { mutableListOf() }.add(q to p)
+                }
+                "SELL" -> {
+                    val (q, p) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                    var rem = q
+                    val qLots = lots.getOrPut(sym) { mutableListOf() }
+                    while (rem > 1e-9 && qLots.isNotEmpty()) {
+                        val (lotQ, lotP) = qLots.first()
+                        val take = minOf(rem, lotQ)
+                        realizedTotal += take * (p - lotP)
+                        rem -= take
+                        if (lotQ - take <= 1e-9) qLots.removeAt(0) else qLots[0] = (lotQ - take) to lotP
+                    }
+                }
+            }
+        }
+        val grossInc = dividends + interest
+        val taxDrag = if (grossInc > 0.0) ((tax / grossInc) * 100.0).r2() else 0.0
+        val hideMoney = anonymize in setOf("money-only", "relative", "private-holdings")
+        val holdings = lots.entries.mapNotNull { (sym, ql) ->
+            val sh = ql.sumOf { it.first }
+            val cb = ql.sumOf { it.first * it.second }
+            if (sh > 1e-9) Triple(sym, sh, cb) else null
+        }.sortedByDescending { it.third }.mapIndexed { idx, (sym, sh, cb) ->
+            val label = if (anonymize == "private-holdings") "POZYCJA #${idx + 1}" else sym
+            when (anonymize) {
+                "private-holdings", "relative" -> "$label (szczegóły ukryte)"
+                "money-only" -> "$label: ${sh.r2()} szt."
+                else -> "$label: ${sh.r2()} szt. | koszt ${cb.r2()}"
+            }
+        }
+        val reconOk = brokerTotalCash?.let { abs(endingCash - it) <= 0.01 }
+        return FifoReviewResult(
+            totalRealizedPl = if (hideMoney) null else realizedTotal.r2(),
+            endingCash = if (hideMoney) null else endingCash.r2(),
+            reconciliationOk = reconOk,
+            taxDragPct = taxDrag,
+            holdingsSummary = holdings
+        )
+    }
+
+    fun exportWealthfolioCsv(operations: List<XtbOperation>, currency: String = "PLN"): String = buildString {
+        appendLine("date,symbol,quantity,activityType,unitPrice,currency,fee,amount")
+        operations.forEach { op ->
+            val act = classifyXtbOperation(op.type, op.comment)
+            if (act == "OTHER") return@forEach
+            if (act == "BUY" || act == "SELL") {
+                val (q, p) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                appendLine("${op.date},${op.ticker},$q,$act,$p,${op.currency.ifBlank { currency }},${op.fee},")
+            } else {
+                val sym = if (act == "DIVIDEND" && op.ticker.isNotBlank()) op.ticker else "\$CASH-${op.currency.ifBlank { currency }}"
+                appendLine("${op.date},$sym,1,$act,1,${op.currency.ifBlank { currency }},0,${abs(op.amount).r2()}")
+            }
+        }
+    }
+
+    fun exportPortfolioPerformanceCsvs(operations: List<XtbOperation>, currency: String = "PLN"): Pair<String, String> {
+        val pBuf = StringBuilder("Date;Type;Shares;Ticker Symbol;Security Name;Value;Fees;Taxes;Securities Account;Cash Account\n")
+        val aBuf = StringBuilder("Date;Type;Value;Ticker Symbol;Security Name;Shares;Gross Amount;Currency Gross Amount;Cash Account;Offset Account\n")
+        operations.forEach { op ->
+            val act = classifyXtbOperation(op.type, op.comment)
+            val amt = java.lang.String.format(java.util.Locale.US, "%.2f", abs(op.amount))
+            if (act == "BUY" || act == "SELL") {
+                val (q, _) = parseTradeQtyPrice(op.comment, op.amount, op.price)
+                val typ = if (act == "BUY") "Buy" else "Sell"
+                val feeStr = java.lang.String.format(java.util.Locale.US, "%.2f", op.fee)
+                pBuf.append("${op.date};$typ;$q;${op.ticker};${op.ticker};$amt;$feeStr;0.00;XTB;XTB ($currency)\n")
+            } else {
+                val ppType = when (act) {
+                    "DEPOSIT" -> "Deposit"
+                    "WITHDRAWAL" -> "Removal"
+                    "DIVIDEND" -> "Dividend"
+                    "INTEREST" -> "Interest"
+                    "TAX" -> "Taxes"
+                    "FEE" -> "Fees"
+                    else -> null
+                }
+                if (ppType != null) {
+                    aBuf.append("${op.date};$ppType;$amt;${op.ticker};${op.ticker};;$amt;${op.currency.ifBlank { currency }};XTB ($currency);\n")
+                }
+            }
+        }
+        return pBuf.toString() to aBuf.toString()
     }
 
     private fun Double.r2(): Double = (this * 100.0).roundToLong() / 100.0

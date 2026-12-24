@@ -91,4 +91,62 @@ class MegaTradingEngineTest {
         val bms = MegaTradingEngine.compareBenchmarks(12.0)
         assertTrue(bms.any { it.first.contains("S&P 500") })
     }
+
+    @Test
+    fun parityTwrSwapIcsFifoAndCsvExports() {
+        val twr = MegaTradingEngine.calculateTwr(
+            listOf(
+                MegaTradingEngine.TwrSnapshot(LocalDate.of(2025, 1, 1), 10000.0, 0.0),
+                MegaTradingEngine.TwrSnapshot(LocalDate.of(2025, 6, 1), 13000.0, 2000.0),
+                MegaTradingEngine.TwrSnapshot(LocalDate.of(2026, 1, 1), 14300.0, 0.0)
+            )
+        )
+        assertNotNull(twr)
+        assertEquals(21.0, twr!!.totalTwrPct, 0.2)
+
+        val fullReb = MegaTradingEngine.rebalancePortfolio(
+            values = mapOf("Akcje" to 4000.0, "Obligacje" to 6000.0),
+            targets = listOf(
+                MegaTradingEngine.RebalanceTarget("Akcje", 60.0),
+                MegaTradingEngine.RebalanceTarget("Obligacje", 40.0)
+            ),
+            cash = 0.0,
+            mode = "full",
+            minTrade = 100.0
+        )
+        assertEquals(2000.0, fullReb.first { it.tag == "Akcje" }.delta, 0.5)
+        assertEquals(-2000.0, fullReb.first { it.tag == "Obligacje" }.delta, 0.5)
+
+        val swap = MegaTradingEngine.compareBondSwap(
+            "EDO", 10, 5.0, 1.25, 24,
+            "EDO", 6.6, 2.0, 36,
+            3.5, 5.25, true
+        )
+        assertTrue(swap.newUnits >= 1)
+
+        val ics = MegaTradingEngine.generateBondIcs(listOf(Triple("EDO0436", 10, "2036-04-01")))
+        assertTrue(ics.contains("BEGIN:VCALENDAR"))
+        assertTrue(ics.contains("EDO0436"))
+
+        val ops = MegaTradingEngine.parseXtbCsv(
+            "Data;Typ;Symbol;Komentarz;Kwota;Waluta\n" +
+                "2026-01-05;Deposit;;;5000,00;PLN\n" +
+                "2026-01-10;Stock purchase;AAPL.US;OPEN BUY 10/100 @ 240.00;-2400,00;PLN\n" +
+                "2026-01-18;Stock sell;AAPL.US;CLOSE BUY 4 @ 255.00;1020,00;PLN\n" +
+                "2026-01-25;DIVIDENT;AAPL.US;;20,00;PLN\n" +
+                "2026-01-25;Withholding tax;AAPL.US;;-3,00;PLN\n"
+        )
+        val fifo = MegaTradingEngine.fifoPortfolioReview(ops, brokerTotalCash = 3637.0, anonymize = "none")
+        assertEquals(60.0, fifo.totalRealizedPl!!, 0.1)
+        assertEquals(true, fifo.reconciliationOk)
+        assertEquals(15.0, fifo.taxDragPct, 0.1)
+
+        val wf = MegaTradingEngine.exportWealthfolioCsv(ops, "PLN")
+        assertTrue(wf.contains("AAPL.US,10.0,BUY,240.0"))
+        val (ppPort, ppAcc) = MegaTradingEngine.exportPortfolioPerformanceCsvs(ops, "PLN")
+        assertTrue(ppPort.contains("Buy;10.0;AAPL.US"))
+        assertTrue(ppAcc.contains("Dividend;20.00;AAPL.US"))
+
+        assertTrue(!MegaTradingEngine.isMarketHoliday(LocalDate.of(2026, 12, 25)).first)
+    }
 }

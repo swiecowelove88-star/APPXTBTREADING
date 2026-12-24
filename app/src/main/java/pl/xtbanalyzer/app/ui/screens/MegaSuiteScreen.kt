@@ -1,6 +1,9 @@
 package pl.xtbanalyzer.app.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,48 +12,109 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import pl.xtbanalyzer.app.data.remote.MarketDataRepository
+import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
+import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
 import pl.xtbanalyzer.app.ui.components.StatusPill
 import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
 import pl.xtbanalyzer.app.ui.theme.XtbColors
+import java.time.LocalDate
 
 private enum class MegaTab(val label: String) {
+    CHART("Wykres"),
+    SCANNER("Skaner"),
     SIGNALS("Sygnały"),
     MACRO("Makro"),
     BACKTEST("Backtest"),
     REBALANCE("Portfel 5/25"),
     BONDS("Obligacje"),
+    CALC("Kalkulator"),
     XTB_CALC("XTB Konto")
 }
 
+private val SUITE_TICKERS = listOf(
+    Triple("NVDA", "NVDA", "nvda.us"),
+    Triple("AAPL", "AAPL", "aapl.us"),
+    Triple("MSFT", "MSFT", "msft.us"),
+    Triple("TSLA", "TSLA", "tsla.us"),
+    Triple("XTB.PL", "XTB.WA", "xtb"),
+    Triple("CDR.PL", "CDR.WA", "cdr"),
+    Triple("PKO.PL", "PKO.WA", "pko"),
+    Triple("GOLD", "GC=F", "xauusd"),
+    Triple("CSPX.UK", "CSPX.L", "cspx.uk"),
+    Triple("EURUSD", "EURUSD=X", "eurusd"),
+    Triple("BTC", "BTC-USD", "btc.v")
+)
+
 @Composable
 fun MegaSuiteScreen() {
-    var activeTab by remember { mutableStateOf(MegaTab.SIGNALS) }
+    var activeTab by remember { mutableStateOf(MegaTab.CHART) }
     var isRealMode by remember { mutableStateOf(false) }
+    var showRealConfirm by remember { mutableStateOf(false) }
+    val repo = remember { MarketDataRepository() }
+
+    if (showRealConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRealConfirm = false },
+            containerColor = XtbColors.Surface,
+            title = { Text("Przełączenie na tryb REAL", color = XtbColors.TextPrimary) },
+            text = {
+                Text(
+                    "Tryb REAL oznacza wyłącznie etykiety kalkulacji i symulacji. Aplikacja nie składa automatycznych zleceń ani nie łączy się z kontem transakcyjnym XTB. Czy potwierdzasz świadomość ryzyka utraty kapitału?",
+                    color = XtbColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { isRealMode = true; showRealConfirm = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red)
+                ) { Text("Potwierdzam") }
+            },
+            dismissButton = {
+                TextButton(onClick = { isRealMode = false; showRealConfirm = false }) {
+                    Text("Zostań w DEMO", color = XtbColors.TextSecondary)
+                }
+            }
+        )
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
@@ -67,7 +131,7 @@ fun MegaSuiteScreen() {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Narzędzia XTB", style = MaterialTheme.typography.headlineSmall)
-                    Text("Scalone moduły z 14 repozytoriów", style = MaterialTheme.typography.bodySmall)
+                    Text("Pełny pakiet analityczny v3.1", style = MaterialTheme.typography.bodySmall)
                 }
                 StatusPill(
                     text = if (isRealMode) "TRYB REAL" else "TRYB DEMO",
@@ -79,7 +143,7 @@ fun MegaSuiteScreen() {
 
         item {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = if (isRealMode) XtbColors.RedDarkContainer else XtbColors.Surface,
                 border = BorderStroke(1.dp, if (isRealMode) XtbColors.Red else XtbColors.Border),
                 modifier = Modifier.fillMaxWidth()
@@ -91,17 +155,19 @@ fun MegaSuiteScreen() {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            if (isRealMode) "Aktywny tryb kalkulacji REAL" else "Domyślny tryb DEMO",
+                            if (isRealMode) "Aktywny tryb oznaczeń REAL" else "Domyślny tryb DEMO",
                             style = MaterialTheme.typography.labelMedium
                         )
                         Text(
-                            "Aplikacja działa analitycznie (nie składa zleceń bez potwierdzenia).",
+                            "Aplikacja działa analitycznie i nie składa zleceń.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     Switch(
                         checked = isRealMode,
-                        onCheckedChange = { isRealMode = it },
+                        onCheckedChange = { checked ->
+                            if (checked) showRealConfirm = true else isRealMode = false
+                        },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = XtbColors.Red,
@@ -136,66 +202,260 @@ fun MegaSuiteScreen() {
 
         item {
             when (activeTab) {
+                MegaTab.CHART -> ChartModuleCard(repo)
+                MegaTab.SCANNER -> ScannerModuleCard(repo)
                 MegaTab.SIGNALS -> SignalsModuleCard()
                 MegaTab.MACRO -> MacroModuleCard()
-                MegaTab.BACKTEST -> BacktestModuleCard()
+                MegaTab.BACKTEST -> BacktestModuleCard(repo)
                 MegaTab.REBALANCE -> RebalanceModuleCard()
                 MegaTab.BONDS -> BondsModuleCard()
-                MegaTab.XTB_CALC -> XtbCalcModuleCard()
+                MegaTab.CALC -> CalcAndJournalCard()
+                MegaTab.XTB_CALC -> XtbCalcModuleCard(isRealMode)
             }
         }
     }
 }
 
 @Composable
-private fun MacroModuleCard() {
-    var out by remember { mutableStateOf<String?>(null) }
-    ModuleCard("BullsAndBears: Kalendarz Makro", "Moduł z XTB-autoTrader-master (z filtrem unikalnych par walutowych).") {
+private fun ChartModuleCard(repo: MarketDataRepository) {
+    val scope = rememberCoroutineScope()
+    var selectedIdx by remember { mutableStateOf(0) }
+    var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
+    var status by remember { mutableStateOf("Wybierz instrument i pobierz świece.") }
+    var loading by remember { mutableStateOf(false) }
+
+    ModuleCard("Wykres świecowy i wskaźniki", "Dane z Yahoo Finance (fallback: Stooq CSV).") {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            SUITE_TICKERS.forEachIndexed { idx, (label, _, _) ->
+                FilterChip(
+                    selected = selectedIdx == idx,
+                    onClick = { selectedIdx = idx },
+                    label = { Text(label) }
+                )
+            }
+        }
         Button(
             onClick = {
-                val res = MegaTradingEngine.scoreMacroEvents(
-                    listOf(
-                        MegaTradingEngine.MacroEventInput("NFP USA", "USD", true, 250.0, 180.0),
-                        MegaTradingEngine.MacroEventInput("CPI EUR", "EUR", false, 2.9, 2.2),
-                        MegaTradingEngine.MacroEventInput("Stopa NBP", "PLN", true, 5.25, 5.00)
-                    )
-                )
-                out = "BULL: ${res.bullCurrencies.joinToString(", ")}\n" +
-                    "BEAR: ${res.bearCurrencies.joinToString(", ")}\n" +
-                    "Unikalne pary:\n" + res.uniquePairs.entries.joinToString("\n") { "• ${it.key}: ${it.value}" }
+                val (label, ySym, sSym) = SUITE_TICKERS[selectedIdx]
+                loading = true
+                status = "Pobieram świece $label..."
+                scope.launch {
+                    val (list, src) = repo.fetchCandleHistory(ySym, sSym, "d", 80)
+                    candles = list
+                    loading = false
+                    status = if (list.isEmpty()) {
+                        "Nie udało się pobrać świec dla $label."
+                    } else {
+                        val snap = TechnicalIndicators.calculate(list)
+                        if (snap != null) {
+                            "Źródło: $src (${list.size}) | Cena: ${snap.lastClose} | RSI14: ${snap.rsi14 ?: "-"} | MACD: ${snap.macd ?: "-"} | S/R: ${snap.support20}/${snap.resistance20} | Trend: ${snap.trendLabel}"
+                        } else "Źródło: $src (${list.size} świec)"
+                    }
+                }
             },
+            enabled = !loading,
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Przelicz siłę walut (przykładowy odczyt)", fontWeight = FontWeight.Bold) }
-        if (out != null) Text(out!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+        ) { Text(if (loading) "Ładowanie..." else "Pobierz wykres", fontWeight = FontWeight.SemiBold) }
+
+        if (candles.size >= 5) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp)
+                    .background(XtbColors.Background, RoundedCornerShape(8.dp))
+                    .padding(6.dp)
+            ) {
+                val minP = candles.minOf { it.low }
+                val maxP = candles.maxOf { it.high }
+                val span = (maxP - minP).takeIf { it > 0.0 } ?: 1.0
+                val step = size.width / candles.size.toFloat()
+                candles.forEachIndexed { i, c ->
+                    val cx = i * step + step / 2f
+                    val yHi = size.height * (1f - ((c.high - minP) / span).toFloat())
+                    val yLo = size.height * (1f - ((c.low - minP) / span).toFloat())
+                    val yO = size.height * (1f - ((c.open - minP) / span).toFloat())
+                    val yC = size.height * (1f - ((c.close - minP) / span).toFloat())
+                    val col = if (c.close >= c.open) Color(0xFF16A34A) else Color(0xFFEF233C)
+                    drawLine(col, Offset(cx, yHi), Offset(cx, yLo), strokeWidth = 1.6f)
+                    val top = minOf(yO, yC)
+                    val h = maxOf(2f, kotlin.math.abs(yC - yO))
+                    drawRect(col, Offset(cx - step * 0.3f, top), Size(maxOf(2f, step * 0.6f), h))
+                }
+            }
+        }
+        Text(status, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
     }
 }
 
 @Composable
-private fun BacktestModuleCard() {
-    var out by remember { mutableStateOf<String?>(null) }
-    ModuleCard("Backtester & Benchmarki", "Strategie z xtb_trading_bot + part_2 oraz benchmarki z open-portfel-main.") {
+private fun ScannerModuleCard(repo: MarketDataRepository) {
+    val scope = rememberCoroutineScope()
+    val holiday = remember { MegaTradingEngine.isMarketHoliday() }
+    var out by remember { mutableStateOf("Kliknij Skanuj, aby sprawdzić RSI, SlowStoch i poziomy tygodniowe S/R.") }
+    var running by remember { mutableStateOf(false) }
+
+    ModuleCard("Skaner Multi-Ticker", "Kalendarz USA: ${holiday.second} (dziś: ${LocalDate.now()}).") {
         Button(
             onClick = {
-                var p = 100.0
-                val sample = (1..60).map { i ->
-                    val d = if (i % 10 < 5) -1.6 else 2.1
-                    val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
-                    pl.xtbanalyzer.app.domain.analysis.Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
+                running = true
+                out = "Skanowanie 6 instrumentów..."
+                scope.launch {
+                    val lines = mutableListOf<String>()
+                    SUITE_TICKERS.take(6).forEach { (label, ySym, sSym) ->
+                        val (candles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 70)
+                        if (candles.size < 20) {
+                            lines.add("[BRAK] $label ($src)")
+                        } else {
+                            val snap = TechnicalIndicators.calculate(candles)
+                            val (sk, _) = MegaTradingEngine.computeSlowStoch(candles)
+                            val (ws, wr) = MegaTradingEngine.weeklySupportResistance(candles)
+                            val sig = when {
+                                (snap?.rsi14 ?: 50.0) <= 36.0 -> "BUY"
+                                (snap?.rsi14 ?: 50.0) >= 66.0 -> "SELL"
+                                else -> "NEUTRAL"
+                            }
+                            lines.add("[$sig] $label | ${snap?.lastClose ?: "-"} | RSI ${snap?.rsi14 ?: "-"} | StochK ${sk ?: "-"} | S/R ${ws ?: "-"}/${wr ?: "-"}")
+                        }
+                    }
+                    out = lines.joinToString("\n")
+                    running = false
                 }
-                val r1 = MegaTradingEngine.backtestStrategy(sample, "rsi_bb")
-                val r2 = MegaTradingEngine.backtestStrategy(sample, "contrarian")
-                val bms = MegaTradingEngine.compareBenchmarks(r1?.totalReturnPct ?: 0.0)
-                out = "RSI+BB: ${r1?.totalReturnPct}% (DD -${r1?.maxDrawdownPct}%, WR ${r1?.winRatePct}%)\n" +
-                    "Contrarian: ${r2?.totalReturnPct}% (DD -${r2?.maxDrawdownPct}%)\n\n" +
-                    "Benchmarki (1 rok):\n" + bms.joinToString("\n") { "• ${it.first}: ${it.second}%" }
+            },
+            enabled = !running,
+            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (running) "Skanuję..." else "Skanuj rynek teraz", fontWeight = FontWeight.SemiBold) }
+        Text(out, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun MacroModuleCard() {
+    var jsonInput by remember {
+        mutableStateOf(
+            "[\n" +
+                "  {\"title\":\"NFP USA\",\"currency\":\"USD\",\"betterUp\":true,\"actual\":250,\"forecast\":180},\n" +
+                "  {\"title\":\"CPI EUR\",\"currency\":\"EUR\",\"betterUp\":false,\"actual\":2.9,\"forecast\":2.2},\n" +
+                "  {\"title\":\"Stopa NBP\",\"currency\":\"PLN\",\"betterUp\":true,\"actual\":5.25,\"forecast\":5.00}\n" +
+                "]"
+        )
+    }
+    var out by remember { mutableStateOf<String?>(null) }
+
+    ModuleCard("BullsAndBears: Kalendarz Makro", "Edytowalne publikacje (z filtrem unikalnych par walutowych).") {
+        OutlinedTextField(
+            value = jsonInput,
+            onValueChange = { jsonInput = it },
+            label = { Text("Wydarzenia (JSON)") },
+            minLines = 4,
+            colors = redBlackTextFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = {
+                out = runCatching {
+                    val arr = JSONArray(jsonInput)
+                    val events = (0 until arr.length()).map { i ->
+                        val o = arr.getJSONObject(i)
+                        MegaTradingEngine.MacroEventInput(
+                            title = o.optString("title", "Wydarzenie"),
+                            currency = o.optString("currency", "USD"),
+                            betterUp = o.optBoolean("betterUp", true),
+                            actual = o.optDouble("actual", 0.0),
+                            forecast = o.optDouble("forecast", 0.0)
+                        )
+                    }
+                    val res = MegaTradingEngine.scoreMacroEvents(events)
+                    "BULL: ${res.bullCurrencies.joinToString(", ").ifBlank { "brak" }}\n" +
+                        "BEAR: ${res.bearCurrencies.joinToString(", ").ifBlank { "brak" }}\n" +
+                        "Unikalne pary:\n" + res.uniquePairs.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }.ifBlank { "brak" }
+                }.getOrElse { "Błąd formatu JSON: ${it.message}" }
             },
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Uruchom test strategii i benchmarków", fontWeight = FontWeight.Bold) }
-        if (out != null) Text(out!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+        ) { Text("Przelicz siłę walut", fontWeight = FontWeight.SemiBold) }
+        if (out != null) Text(out!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun BacktestModuleCard(repo: MarketDataRepository) {
+    val scope = rememberCoroutineScope()
+    var selectedTickerIdx by remember { mutableStateOf(0) }
+    var strategy by remember { mutableStateOf("rsi_bb") }
+    var curve by remember { mutableStateOf<List<Double>>(emptyList()) }
+    var out by remember { mutableStateOf<String?>(null) }
+    var running by remember { mutableStateOf(false) }
+
+    val strategies = listOf("rsi_bb" to "RSI+BB", "rsi_cross" to "RSI Cross", "contrarian" to "Contrarian", "sma_cross" to "SMA 10/30")
+
+    ModuleCard("Backtester i krzywa kapitału", "Używa świec Yahoo Finance / Stooq (fallback lokalny).") {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            SUITE_TICKERS.take(8).forEachIndexed { idx, (label, _, _) ->
+                FilterChip(selected = selectedTickerIdx == idx, onClick = { selectedTickerIdx = idx }, label = { Text(label) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            strategies.forEach { (id, lbl) ->
+                FilterChip(selected = strategy == id, onClick = { strategy = id }, label = { Text(lbl) })
+            }
+        }
+        Button(
+            onClick = {
+                running = true
+                val (label, ySym, sSym) = SUITE_TICKERS[selectedTickerIdx]
+                scope.launch {
+                    val (liveCandles, src) = repo.fetchCandleHistory(ySym, sSym, "d", 180)
+                    val candles = if (liveCandles.size >= 35) liveCandles else {
+                        var p = 100.0
+                        (1..60).map { i ->
+                            val d = if (i % 10 < 5) -1.6 else 2.1
+                            val o = p; val c = (p + d).coerceAtLeast(20.0); p = c
+                            Candle("2026-01-${((i - 1) % 28) + 1}", o, maxOf(o, c) + 0.5, minOf(o, c) - 0.5, c)
+                        }
+                    }
+                    val usedSrc = if (liveCandles.size >= 35) "$label ($src, ${candles.size} św.)" else "syntetyczne 60 św. (brak sieci)"
+                    val r = MegaTradingEngine.backtestStrategy(candles, strategy)
+                    val bms = MegaTradingEngine.compareBenchmarks(r?.totalReturnPct ?: 0.0)
+                    curve = r?.equityCurve.orEmpty()
+                    out = if (r == null) "Za mało danych." else {
+                        "Źródło: $usedSrc\nStrategia $strategy: ${r.totalReturnPct}% | B&H: ${r.buyAndHoldPct}%\nMax DD: -${r.maxDrawdownPct}% | Win Rate: ${r.winRatePct}% (${r.tradesCount})\n\n" +
+                            "Benchmarki (1 rok, ref.):\n" + bms.joinToString("\n") { "- ${it.first}: ${it.second}%" }
+                    }
+                    running = false
+                }
+            },
+            enabled = !running,
+            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (running) "Liczenie..." else "Uruchom backtest", fontWeight = FontWeight.SemiBold) }
+
+        if (curve.size >= 3) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .background(XtbColors.Background, RoundedCornerShape(8.dp))
+                    .padding(8.dp)
+            ) {
+                val mn = curve.minOrNull() ?: 0.0
+                val mx = curve.maxOrNull() ?: 1.0
+                val sp = (mx - mn).takeIf { it > 0.0 } ?: 1.0
+                val path = Path()
+                curve.forEachIndexed { idx, v ->
+                    val x = size.width * idx / (curve.size - 1).toFloat()
+                    val y = size.height * (1f - ((v - mn) / sp).toFloat())
+                    if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(path, color = XtbColors.RedBright, style = Stroke(width = 3f))
+            }
+        }
+        if (out != null) Text(out!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
 
@@ -206,7 +466,7 @@ private fun SignalsModuleCard() {
     }
     var parsedInfo by remember { mutableStateOf<String?>(null) }
 
-    ModuleCard("K1NGBOT: Parser Telegram + Trailing SL", "Moduł z xapi-master (Break-Even +0.03% na TP1, Trailing na TP2+).") {
+    ModuleCard("K1NGBOT: Parser Telegram + Trailing SL", "Break-Even +0.03% na TP1, Trailing na TP2+.") {
         OutlinedTextField(
             value = signalText,
             onValueChange = { signalText = it },
@@ -225,65 +485,141 @@ private fun SignalsModuleCard() {
                     val tp2 = MegaTradingEngine.calculateFamilyTrailingStop(p.side, p.entry, p.takeProfits.getOrElse(1) { p.takeProfits.first() }, tp1.newStopLoss)
                     "Symbol: ${p.symbol} | ${p.side} @ ${p.entry} | SL: ${p.stopLoss}\n" +
                         "Poziomy TP (${p.takeProfits.size}): ${p.takeProfits.joinToString(", ")}\n" +
-                        "Po ${tp1.stage} → Nowy SL: ${tp1.newStopLoss}\n" +
-                        "Po ${tp2.stage} → Nowy SL: ${tp2.newStopLoss}"
+                        "Po ${tp1.stage} -> Nowy SL: ${tp1.newStopLoss}\n" +
+                        "Po ${tp2.stage} -> Nowy SL: ${tp2.newStopLoss}"
                 }
             },
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Parsuj i oblicz Trailing SL", fontWeight = FontWeight.Bold) }
-
-        if (parsedInfo != null) {
-            Text(parsedInfo!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
-        }
+        ) { Text("Parsuj i oblicz Trailing SL", fontWeight = FontWeight.SemiBold) }
+        if (parsedInfo != null) Text(parsedInfo!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
 
 @Composable
 private fun RebalanceModuleCard() {
     var akcje by remember { mutableStateOf("4000") }
+    var wAkcje by remember { mutableStateOf("60") }
     var obligacje by remember { mutableStateOf("6000") }
+    var wObl by remember { mutableStateOf("30") }
+    var zloto by remember { mutableStateOf("1000") }
+    var wZloto by remember { mutableStateOf("10") }
     var cash by remember { mutableStateOf("2000") }
+    var minTrade by remember { mutableStateOf("250") }
+    var mode by remember { mutableStateOf("buy") }
+    var xirrIn by remember { mutableStateOf("2025-01-01,-10000\n2026-01-01,11200") }
+    var twrIn by remember { mutableStateOf("2025-01-01,10000,0\n2025-06-01,12800,2000\n2026-01-01,13900,0") }
     var out by remember { mutableStateOf<String?>(null) }
 
-    ModuleCard("Rebalancing 5/25 (Water-Filling)", "Moduł z open-portfel-main (wagi docelowe: 60% Akcje / 40% Obligacje).") {
-        OutlinedTextField(akcje, { akcje = it }, label = { Text("Wartość: Akcje / ETF (PLN)") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(obligacje, { obligacje = it }, label = { Text("Wartość: Obligacje (PLN)") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(cash, { cash = it }, label = { Text("Nowa dopłata do zainwestowania (PLN)") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
+    ModuleCard("Rebalancing 5/25, XIRR i TWR", "Edytowalne wagi, tryby buy / sell / full oraz minTrade.") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(akcje, { akcje = it }, label = { Text("Akcje PLN") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1.4f))
+            OutlinedTextField(wAkcje, { wAkcje = it }, label = { Text("Waga %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(obligacje, { obligacje = it }, label = { Text("Obligacje PLN") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1.4f))
+            OutlinedTextField(wObl, { wObl = it }, label = { Text("Waga %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(zloto, { zloto = it }, label = { Text("Złoto PLN") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1.4f))
+            OutlinedTextField(wZloto, { wZloto = it }, label = { Text("Waga %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(cash, { cash = it }, label = { Text("Gotówka PLN") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(minTrade, { minTrade = it }, label = { Text("Min. zlec. PLN") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("buy", "sell", "full").forEach { m ->
+                FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.uppercase()) })
+            }
+        }
         Button(
             onClick = {
-                val rows = MegaTradingEngine.rebalanceBuyOnly(
-                    values = mapOf("Akcje" to (akcje.toDoubleOrNull() ?: 0.0), "Obligacje" to (obligacje.toDoubleOrNull() ?: 0.0)),
-                    targets = listOf(
-                        MegaTradingEngine.RebalanceTarget("Akcje", 60.0),
-                        MegaTradingEngine.RebalanceTarget("Obligacje", 40.0)
+                val rows = MegaTradingEngine.rebalancePortfolio(
+                    values = mapOf(
+                        "Akcje" to (akcje.toDoubleOrNull() ?: 0.0),
+                        "Obligacje" to (obligacje.toDoubleOrNull() ?: 0.0),
+                        "Złoto" to (zloto.toDoubleOrNull() ?: 0.0)
                     ),
-                    cash = cash.toDoubleOrNull() ?: 0.0
+                    targets = listOf(
+                        MegaTradingEngine.RebalanceTarget("Akcje", wAkcje.toDoubleOrNull() ?: 60.0),
+                        MegaTradingEngine.RebalanceTarget("Obligacje", wObl.toDoubleOrNull() ?: 30.0),
+                        MegaTradingEngine.RebalanceTarget("Złoto", wZloto.toDoubleOrNull() ?: 10.0)
+                    ),
+                    cash = cash.toDoubleOrNull() ?: 0.0,
+                    mode = mode,
+                    minTrade = minTrade.toDoubleOrNull() ?: 0.0
                 )
                 out = rows.joinToString("\n") {
-                    "• ${it.tag}: obecnie ${it.actualPct}% (cel ${it.targetPct}% ±${it.bandPct}%) → dokup: +${it.delta} PLN [${it.status}]"
+                    "- ${it.tag}: ${it.actualPct}% (cel ${it.targetPct}% ±${it.bandPct}%) -> ${if (it.delta >= 0) "+" else ""}${it.delta} PLN [${it.status}]"
                 }
             },
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Oblicz rebalancing", fontWeight = FontWeight.Bold) }
-        if (out != null) Text(out!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+        ) { Text("Oblicz rebalancing", fontWeight = FontWeight.SemiBold) }
+
+        OutlinedTextField(xirrIn, { xirrIn = it }, label = { Text("XIRR (YYYY-MM-DD,kwota)") }, minLines = 2, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(twrIn, { twrIn = it }, label = { Text("TWR (YYYY-MM-DD,wartość,przepływ)") }, minLines = 2, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val flows = xirrIn.lines().mapNotNull { ln ->
+                        val p = ln.split(",", ";").map { it.trim() }
+                        if (p.size >= 2) runCatching { LocalDate.parse(p[0]) to p[1].toDouble() }.getOrNull() else null
+                    }
+                    val res = MegaTradingEngine.calculateXirr(flows)
+                    out = if (res != null) "XIRR (MWR rocznie): $res%" else "Brak zbieżnego wyniku XIRR."
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Licz XIRR") }
+            OutlinedButton(
+                onClick = {
+                    val snaps = twrIn.lines().mapNotNull { ln ->
+                        val p = ln.split(",", ";").map { it.trim() }
+                        if (p.size >= 2) runCatching {
+                            MegaTradingEngine.TwrSnapshot(LocalDate.parse(p[0]), p[1].toDouble(), p.getOrNull(2)?.toDoubleOrNull() ?: 0.0)
+                        }.getOrNull() else null
+                    }
+                    val res = MegaTradingEngine.calculateTwr(snaps)
+                    out = if (res != null) "TWR łączny: ${res.totalTwrPct}% | Rocznie: ${res.annualizedTwrPct}%" else "Za mało punktów TWR."
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Licz TWR") }
+        }
+        if (out != null) Text(out!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
 
 @Composable
 private fun BondsModuleCard() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("xtb_bond_registry", Context.MODE_PRIVATE) }
+    val saved = remember {
+        mutableStateListOf<String>().apply {
+            addAll(prefs.getStringSet("items", emptySet()) ?: emptySet())
+        }
+    }
+    var bondType by remember { mutableStateOf("EDO") }
     var units by remember { mutableStateOf("100") }
     var rate1 by remember { mutableStateOf("6.6") }
     var margin by remember { mutableStateOf("2.0") }
     var cpi by remember { mutableStateOf("3.5") }
     var months by remember { mutableStateOf("36") }
+    var oldType by remember { mutableStateOf("EDO") }
+    var oldR1 by remember { mutableStateOf("5.0") }
+    var oldM by remember { mutableStateOf("1.25") }
+    var oldMonths by remember { mutableStateOf("24") }
     var ike by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
 
-    ModuleCard("Obligacje Skarbowe (EDO / COI / ROR)", "Moduł z rejestr-obligacji-main + obligacje-skarbowe-main.") {
+    val types = listOf("EDO", "COI", "TOS", "DOR", "ROR", "OTS")
+
+    ModuleCard("Obligacje Skarbowe", "Wycena, ranking, zamiana (Swap), rejestr i eksport .ics.") {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            types.forEach { t -> FilterChip(selected = bondType == t, onClick = { bondType = t }, label = { Text(t) }) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(units, { units = it }, label = { Text("Szt.") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
             OutlinedTextField(months, { months = it }, label = { Text("Miesiące") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
@@ -294,14 +630,14 @@ private fun BondsModuleCard() {
             OutlinedTextField(cpi, { cpi = it }, label = { Text("CPI %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("Konto IKE / IKZE (bez podatku Belki 19%)", style = MaterialTheme.typography.bodySmall)
+            Text("Konto IKE / IKZE (bez Belki 19%)", style = MaterialTheme.typography.bodySmall)
             Switch(checked = ike, onCheckedChange = { ike = it }, colors = SwitchDefaults.colors(checkedTrackColor = XtbColors.Red))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
                     val r = MegaTradingEngine.evaluatePolishBond(
-                        type = "EDO",
+                        type = bondType,
                         units = units.toIntOrNull() ?: 1,
                         rate1Pct = rate1.toDoubleOrNull() ?: 6.0,
                         marginPct = margin.toDoubleOrNull() ?: 2.0,
@@ -310,47 +646,166 @@ private fun BondsModuleCard() {
                         holdMonths = months.toIntOrNull() ?: 12,
                         isTaxFreeAccount = ike
                     )
-                    result = "EDO netto: ${r.netTotalPln} PLN | Zysk netto: +${r.netProfitPln} PLN\n" +
+                    result = "$bondType netto: ${r.netTotalPln} PLN | Zysk: +${r.netProfitPln} PLN\n" +
                         "Opłata/szt.: ${r.feeUnitPln} PLN | Belka/szt.: ${r.taxUnitPln} PLN\n" +
                         "Stopa roczna netto: ${r.annualizedNetPct}% (realna: ${r.realAnnualPct}%)"
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.weight(1f)
-            ) { Text("Wycena EDO", fontWeight = FontWeight.Bold) }
-
-            Button(
+            ) { Text("Wycena $bondType") }
+            OutlinedButton(
                 onClick = {
                     val amt = (units.toDoubleOrNull() ?: 100.0) * 100.0
                     val ranked = MegaTradingEngine.rankPolishBonds(amt, months.toIntOrNull() ?: 36, cpi.toDoubleOrNull() ?: 3.5, 5.25, ike)
-                    result = "Ranking „Co kupić?”:\n" + ranked.mapIndexed { idx, x ->
+                    result = "Ranking:\n" + ranked.mapIndexed { idx, x ->
                         "${idx + 1}. ${x.type}: ${x.netTotalPln} PLN (+${x.netProfitPln} | ${x.annualizedNetPct}% p.a.)"
                     }.joinToString("\n")
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = XtbColors.SurfaceElevated),
-                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.weight(1f)
-            ) { Text("Co kupić?", fontWeight = FontWeight.Bold, color = XtbColors.RedBright) }
+            ) { Text("Co kupić?") }
         }
-        if (result != null) Text(result!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(oldType, { oldType = it.uppercase() }, label = { Text("Stara") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(oldR1, { oldR1 = it }, label = { Text("1.okr %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(oldM, { oldM = it }, label = { Text("Marża %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(oldMonths, { oldMonths = it }, label = { Text("Mies.") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val s = MegaTradingEngine.compareBondSwap(
+                        oldType, units.toIntOrNull() ?: 100, oldR1.toDoubleOrNull() ?: 5.0, oldM.toDoubleOrNull() ?: 1.25, oldMonths.toIntOrNull() ?: 24,
+                        bondType, rate1.toDoubleOrNull() ?: 6.6, margin.toDoubleOrNull() ?: 2.0, months.toIntOrNull() ?: 36,
+                        cpi.toDoubleOrNull() ?: 3.5, 5.25, ike
+                    )
+                    result = "${s.verdict}\nRóżnica: ${if (s.differencePln >= 0) "+" else ""}${s.differencePln} PLN | Nowe sztuki: ${s.newUnits} (reszta ${s.remainderPln} PLN)"
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Swap") }
+            OutlinedButton(
+                onClick = {
+                    val mat = LocalDate.now().plusMonths((months.toLongOrNull() ?: 36L)).toString()
+                    saved.add("$bondType|$units|$mat")
+                    prefs.edit().putStringSet("items", saved.toSet()).apply()
+                    result = "Zapisano $bondType ($units szt., wykup $mat)."
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Zapisz") }
+            OutlinedButton(
+                onClick = {
+                    val list = if (saved.isNotEmpty()) {
+                        saved.mapNotNull { row ->
+                            val p = row.split("|")
+                            if (p.size == 3) Triple(p[0], p[1].toIntOrNull() ?: 1, p[2]) else null
+                        }
+                    } else listOf(Triple(bondType, units.toIntOrNull() ?: 100, LocalDate.now().plusMonths(months.toLongOrNull() ?: 36L).toString()))
+                    val ics = MegaTradingEngine.generateBondIcs(list)
+                    shareText(ctx, "Kalendarz obligacji .ics", ics)
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("ICS") }
+        }
+        if (saved.isNotEmpty()) {
+            Text("Zapisane serie (${saved.size}): " + saved.joinToString(", ") { it.replace("|", " ") }, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+        }
+        if (result != null) Text(result!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }
 
 @Composable
-private fun XtbCalcModuleCard() {
+private fun CalcAndJournalCard() {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("xtb_journal_prefs", Context.MODE_PRIVATE) }
+    val entries = remember {
+        mutableStateListOf<String>().apply {
+            addAll((prefs.getString("entries", "") ?: "").lines().filter { it.isNotBlank() })
+        }
+    }
+    var cap by remember { mutableStateOf("10000") }
+    var riskPct by remember { mutableStateOf("1.5") }
+    var entry by remember { mutableStateOf("138.4") }
+    var sl by remember { mutableStateOf("130.0") }
+    var tp by remember { mutableStateOf("156.0") }
+    var calcOut by remember { mutableStateOf<String?>(null) }
+    var jSym by remember { mutableStateOf("") }
+    var jNote by remember { mutableStateOf("") }
+
+    ModuleCard("Kalkulator ryzyka i dziennik", "Wielkość pozycji, R:R, próg Break-Even i lokalne notatki.") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(cap, { cap = it }, label = { Text("Kapitał") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(riskPct, { riskPct = it }, label = { Text("Ryzyko %") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(entry, { entry = it }, label = { Text("Wejście") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(sl, { sl = it }, label = { Text("SL") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(tp, { tp = it }, label = { Text("TP") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+        }
+        Button(
+            onClick = {
+                val res = TechnicalIndicators.calculatePositionSize(
+                    capital = cap.toDoubleOrNull() ?: 0.0,
+                    riskPercent = riskPct.toDoubleOrNull() ?: 0.0,
+                    entryPrice = entry.toDoubleOrNull() ?: 0.0,
+                    stopLossPrice = sl.toDoubleOrNull() ?: 0.0,
+                    takeProfitPrice = tp.toDoubleOrNull() ?: 0.0,
+                    isLong = (tp.toDoubleOrNull() ?: 0.0) >= (entry.toDoubleOrNull() ?: 0.0)
+                )
+                calcOut = if (res == null) "Sprawdź poprawność cen Wejścia, SL i TP." else {
+                    "Jednostki: ${res.suggestedUnits} | Wartość: ${res.positionValue}\nMax strata: ${res.maxLossAmount} | Zysk pot.: ${res.potentialProfitAmount}\nR:R = 1:${res.riskRewardRatio} | Break-Even WR: ${res.breakEvenWinRatePercent}%"
+                }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Oblicz pozycję", fontWeight = FontWeight.SemiBold) }
+        if (calcOut != null) Text(calcOut!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
+
+        OutlinedTextField(jSym, { jSym = it }, label = { Text("Symbol do dziennika") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(jNote, { jNote = it }, label = { Text("Notatka / teza") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.fillMaxWidth())
+        OutlinedButton(
+            onClick = {
+                if (jNote.isNotBlank()) {
+                    val line = "${LocalDate.now()} [${jSym.ifBlank { "RYNEK" }.uppercase()}] ${jNote.trim()}"
+                    entries.add(0, line)
+                    prefs.edit().putString("entries", entries.take(50).joinToString("\n")).apply()
+                    jNote = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Zapisz wpis w dzienniku") }
+        entries.take(6).forEach { e ->
+            Text("- $e", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun XtbCalcModuleCard(isRealMode: Boolean) {
+    val ctx = LocalContext.current
     var openP by remember { mutableStateOf("2600") }
     var closeP by remember { mutableStateOf("2620") }
     var vol by remember { mutableStateOf("0.1") }
     var lev by remember { mutableStateOf("20") }
+    var anonMode by remember { mutableStateOf("none") }
+    var csvInput by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
 
-    ModuleCard("Kalkulator XTB: Zysk / Depozyt / Prowizja", "Moduł z xapi-go-main (getProfitCalculation + getMarginTrade).") {
+    val sampleOps = remember {
+        listOf(
+            MegaTradingEngine.XtbOperation("2026-01-05", "Deposit", "", "", 5000.0, "PLN"),
+            MegaTradingEngine.XtbOperation("2026-01-10", "Stock purchase", "AAPL.US", "OPEN BUY 10/100 @ 240.00", -2400.0, "PLN"),
+            MegaTradingEngine.XtbOperation("2026-01-18", "Stock sell", "AAPL.US", "CLOSE BUY 4 @ 255.00", 1020.0, "PLN"),
+            MegaTradingEngine.XtbOperation("2026-01-25", "DIVIDENT", "AAPL.US", "", 24.0, "PLN"),
+            MegaTradingEngine.XtbOperation("2026-01-25", "Withholding tax", "AAPL.US", "", -3.6, "PLN")
+        )
+    }
+
+    ModuleCard("XTB Konto, FIFO i Eksporty CSV", "Zysk/margin, symulator xAPI, FIFO + Wealthfolio/PP CSV.") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(openP, { openP = it }, label = { Text("Otwarcie") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
             OutlinedTextField(closeP, { closeP = it }, label = { Text("Zamknięcie") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(vol, { vol = it }, label = { Text("Wolumen (lot)") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
+            OutlinedTextField(vol, { vol = it }, label = { Text("Lot") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
             OutlinedTextField(lev, { lev = it }, label = { Text("Dźwignia 1:X") }, singleLine = true, colors = redBlackTextFieldColors(), modifier = Modifier.weight(1f))
         }
         Button(
@@ -363,22 +818,77 @@ private fun XtbCalcModuleCard() {
                     contractSize = 100.0,
                     leverage = lev.toDoubleOrNull() ?: 20.0
                 )
-                result = "Depozyt (Margin): ${r.requiredMargin}\n" +
-                    "Zysk netto: ${r.netProfit} (ROI na marginie: ${r.returnOnMarginPct}%)\n" +
-                    "Uwaga: XTB zamknęło publiczne xAPI 14.03.2025 — wynik jest szacunkiem lokalnym."
+                result = "[${if (isRealMode) "REAL" else "DEMO"}] Depozyt: ${r.requiredMargin} | Zysk netto: ${r.netProfit} | ROI: ${r.returnOnMarginPct}%\n(xAPI publiczne wyłączone 14.03.2025)"
             },
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
-            shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Oblicz pozycję", fontWeight = FontWeight.Bold) }
-        if (result != null) Text(result!!, style = MaterialTheme.typography.bodyMedium, color = XtbColors.TextPrimary)
+        ) { Text("Oblicz pozycję", fontWeight = FontWeight.SemiBold) }
+
+        OutlinedTextField(
+            value = csvInput,
+            onValueChange = { csvInput = it },
+            label = { Text("Wklej CSV operacji XTB (opcjonalnie)") },
+            minLines = 2,
+            colors = redBlackTextFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            listOf("none", "money-only", "relative", "private-holdings").forEach { m ->
+                FilterChip(selected = anonMode == m, onClick = { anonMode = m }, label = { Text(m) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
+                    val rev = MegaTradingEngine.fifoPortfolioReview(ops, brokerTotalCash = if (csvInput.isBlank()) 3640.4 else null, anonymize = anonMode)
+                    result = "FIFO ($anonMode, ${ops.size} op.):\nP/L zrealizowany: ${rev.totalRealizedPl ?: "ukryty"}\nGotówka: ${rev.endingCash ?: "ukryta"} | Rekoncyliacja: ${rev.reconciliationOk ?: "-"}\nTax drag: ${rev.taxDragPct}%\n" +
+                        rev.holdingsSummary.joinToString("\n")
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Raport FIFO") }
+            OutlinedButton(
+                onClick = {
+                    val mode = if (isRealMode) "REAL" else "DEMO"
+                    result = "xAPI symulator [$mode] getMarginLevel:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\n(odpowiedź lokalna — retailowe xAPI zamknięte)"
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("xAPI Sim") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
+                    shareText(ctx, "Wealthfolio CSV", MegaTradingEngine.exportWealthfolioCsv(ops, "PLN"))
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Wealthfolio CSV") }
+            OutlinedButton(
+                onClick = {
+                    val ops = if (csvInput.isNotBlank()) MegaTradingEngine.parseXtbCsv(csvInput) else sampleOps
+                    val (p, a) = MegaTradingEngine.exportPortfolioPerformanceCsvs(ops, "PLN")
+                    shareText(ctx, "Portfolio Performance CSV", "=== PORTFOLIO ===\n$p\n=== ACCOUNT ===\n$a")
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("PP CSV (2)") }
+        }
+        if (result != null) Text(result!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
+}
+
+private fun shareText(ctx: Context, title: String, content: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, title)
+        putExtra(Intent.EXTRA_TEXT, content)
+    }
+    ctx.startActivity(Intent.createChooser(intent, title))
 }
 
 @Composable
 private fun ModuleCard(title: String, subtitle: String, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         color = XtbColors.Surface,
         border = BorderStroke(1.dp, XtbColors.Border),
         modifier = Modifier.fillMaxWidth()

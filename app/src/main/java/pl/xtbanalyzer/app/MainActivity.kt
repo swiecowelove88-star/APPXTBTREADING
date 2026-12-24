@@ -5,14 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -104,25 +106,28 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
             }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = XtbColors.Surface,
-                tonalElevation = 0.dp
-            ) {
-                AppTab.entries.forEach { tab ->
-                    val selected = tab == currentTab
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { currentTab = tab },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color.White,
-                            selectedTextColor = XtbColors.RedBright,
-                            indicatorColor = XtbColors.Red,
-                            unselectedIconColor = XtbColors.TextMuted,
-                            unselectedTextColor = XtbColors.TextMuted
+            Column {
+                HorizontalDivider(thickness = 1.dp, color = XtbColors.Border)
+                NavigationBar(
+                    containerColor = XtbColors.Surface,
+                    tonalElevation = 0.dp
+                ) {
+                    AppTab.entries.forEach { tab ->
+                        val selected = tab == currentTab
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { currentTab = tab },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = XtbColors.RedBright,
+                                selectedTextColor = XtbColors.TextPrimary,
+                                indicatorColor = XtbColors.RedDarkContainer,
+                                unselectedIconColor = XtbColors.TextMuted,
+                                unselectedTextColor = XtbColors.TextMuted
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -136,11 +141,9 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
             AnimatedContent(
                 targetState = currentTab,
                 transitionSpec = {
-                    val forward = targetState.ordinal >= initialState.ordinal
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { if (forward) it / 8 else -it / 8 })
-                        .togetherWith(
-                            fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { if (forward) -it / 10 else it / 10 }
-                        )
+                    (fadeIn(tween(190, easing = FastOutSlowInEasing)) +
+                        slideInVertically(tween(190, easing = FastOutSlowInEasing)) { it / 28 })
+                        .togetherWith(fadeOut(tween(130, easing = FastOutSlowInEasing)))
                 },
                 label = "tabTransition"
             ) { tab ->

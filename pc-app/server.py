@@ -502,6 +502,47 @@ def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:
     }
 
 
+def fetch_yahoo_search(query: str, limit: int = 10) -> list[dict]:
+    if not query or len(query.strip()) < 2:
+        return []
+    url = f"https://query1.finance.yahoo.com/v1/finance/search?q={urllib.parse.quote(query.strip())}&quotesCount={max(1, min(15, limit))}&newsCount=0"
+    raw = fetch_url_bytes(url, timeout=8).decode("utf-8", "ignore")
+    data = json.loads(raw)
+    out = []
+    for q in (data.get("quotes") or []):
+        sym = str(q.get("symbol") or "").strip()
+        if not sym or q.get("quoteType") not in ("EQUITY", "ETF", "CURRENCY", "CRYPTOCURRENCY", "FUTURE", "INDEX"):
+            continue
+        name = str(q.get("shortname") or q.get("longname") or sym)
+        exch = str(q.get("exchDisp") or q.get("exchange") or "")
+        cat = "GPW" if sym.endswith(".WA") else ("Forex / Krypto" if q.get("quoteType") in ("CURRENCY", "CRYPTOCURRENCY") else ("ETF / Surowce" if q.get("quoteType") in ("ETF", "FUTURE") else "USA"))
+        cur = "PLN" if sym.endswith(".WA") else ("EUR" if sym.endswith((".DE", ".PA", ".AS")) else "USD")
+        stooq = sym.replace(".WA", "").lower() if sym.endswith(".WA") else (f"{sym.lower()}.us" if "." not in sym and q.get("quoteType") == "EQUITY" else sym.lower())
+        out.append({
+            "symbol": sym,
+            "xtb": sym,
+            "name": name,
+            "exchange": exch,
+            "cat": cat,
+            "cur": cur,
+            "yahoo": sym,
+            "stooq": stooq,
+            "remote": True,
+        })
+    return out
+
+
+def fetch_yahoo_period_return(yahoo_sym: str, interval: str = "w", limit: int = 53) -> float | None:
+    try:
+        h = fetch_yahoo_history(yahoo_sym, interval=interval, limit=limit)
+        candles = h.get("candles") or []
+        if len(candles) >= 2 and candles[0]["close"] > 0:
+            return round((candles[-1]["close"] / candles[0]["close"] - 1.0) * 100.0, 2)
+    except Exception:
+        return None
+    return None
+
+
 def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dict:
     if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
         raise ValueError("Nieprawidłowy kod Stooq.")
@@ -622,13 +663,42 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             self._send_json(200, {"items": CATALOG})
             return
 
+        if parsed.path == "/api/mega/bond-rates":
+            rows = mega_engine.load_local_bond_rates(120)
+            self._send_json(200, {"items": rows, "total": len(rows)})
+            return
+
+        if parsed.path == "/api/mega/macro-feed":
+            try:
+                mq = "NFP OR CPI OR Fed OR RPP OR ECB OR inflacja OR stopy procentowe"
+                url = f"https://news.google.com/rss/search?q={urllib.parse.quote(mq)}&hl=pl&gl=PL&ceid=PL:pl"
+                items = parse_rss_feed(fetch_url_bytes(url, timeout=10), "Google News Makro", 12)
+                self._send_json(200, {"items": items, "note": "Nagłówki makro z RSS (rzeczywiste odczyty actual/forecast wpisz ręcznie poniżej)."})
+            except Exception as exc:
+                self._send_json(502, {"items": [], "error": sanitize(str(exc))})
+            return
+
         if parsed.path == "/api/search":
-            q = params.get("q", [""])[0].strip().lower()
+            q = params.get("q", [""])[0].strip()
+            ql = q.lower()
+            online = params.get("online", ["0"])[0] == "1"
             matches = [
                 it for it in CATALOG
-                if not q or q in it["symbol"].lower() or q in it["name"].lower() or q in it["xtb"].lower() or q in it["cat"].lower()
+                if not ql or ql in it["symbol"].lower() or ql in it["name"].lower() or ql in it["xtb"].lower() or ql in it["cat"].lower()
             ]
-            self._send_json(200, {"items": matches[:15]})
+            remote_items = []
+            remote_error = None
+            if q and (online or not matches):
+                try:
+                    remote_items = fetch_yahoo_search(q, 10)
+                    seen_sym = {m["symbol"].upper() for m in matches}
+                    for r_it in remote_items:
+                        if r_it["symbol"].upper() not in seen_sym:
+                            matches.append(r_it)
+                            seen_sym.add(r_it["symbol"].upper())
+                except Exception as exc:
+                    remote_error = sanitize(str(exc))
+            self._send_json(200, {"items": matches[:20], "remoteCount": len(remote_items), "remoteError": remote_error})
             return
 
         if parsed.path == "/api/stooq":
@@ -833,12 +903,43 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         currency=str(payload.get("currency", "PLN")),
                     ))
                 elif route == "benchmarks":
-                    self._send_json(200, {"items": mega_engine.compare_benchmarks(
-                        portfolio_return_pct=float(payload.get("portfolioReturnPct", 0.0)),
-                        years=float(payload.get("years", 1.0)),
-                        cpi_pct=float(payload.get("cpi", 3.5)),
-                        nbp_pct=float(payload.get("nbp", 5.25)),
-                    )})
+                    years = float(payload.get("years", 1.0))
+                    live_returns = payload.get("liveReturns")
+                    if payload.get("fetchLive"):
+                        interval = "w" if years <= 2.0 else "m"
+                        limit = max(2, int(round(52 * years)) + 1) if interval == "w" else max(2, int(round(12 * years)) + 1)
+                        live_returns = {}
+                        sp_r = fetch_yahoo_period_return("^GSPC", interval=interval, limit=limit)
+                        if sp_r is not None:
+                            live_returns["sp500"] = sp_r
+                        msci_r = fetch_yahoo_period_return("URTH", interval=interval, limit=limit)
+                        if msci_r is not None:
+                            live_returns["msciWorld"] = msci_r
+                    self._send_json(200, {
+                        "items": mega_engine.compare_benchmarks(
+                            portfolio_return_pct=float(payload.get("portfolioReturnPct", 0.0)),
+                            years=years,
+                            cpi_pct=float(payload.get("cpi", 3.5)),
+                            nbp_pct=float(payload.get("nbp", 5.25)),
+                            live_returns=live_returns,
+                        ),
+                        "usedLive": bool(live_returns),
+                    })
+                elif route == "parse-xtb-csv":
+                    ops = mega_engine.parse_xtb_csv_text(
+                        str(payload.get("csv", "")),
+                        str(payload.get("currency", "PLN")),
+                    )
+                    self._send_json(200, {"operations": ops, "count": len(ops)})
+                elif route == "bond-issues-upload":
+                    rows = mega_engine.bond_issues_from_csv_text(str(payload.get("csv", "")), limit=500)
+                    q = str(payload.get("q", "")).strip().upper()
+                    if q:
+                        rows = [r for r in rows if q in r["seria"].upper() or q in r["rodzina"].upper() or q in r["isin"].upper()]
+                    self._send_json(200, {"items": rows[:80], "total": len(rows)})
+                elif route == "twr":
+                    res = mega_engine.calculate_twr(payload.get("snapshots") or [])
+                    self._send_json(200, res or {"error": "Potrzebne są co najmniej 2 punkty wyceny (value > 0)."})
                 elif route == "xapi-sim":
                     cmd = str(payload.get("command", "getMarginLevel"))
                     trace_id = f"tr-{int(time.time() * 1000) % 1000000}"
@@ -949,7 +1050,7 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(("0.0.0.0", PORT), XtbPcHandler)
     lan_ip = get_lan_ip()
     url = f"http://127.0.0.1:{PORT}"
-    print(f"XTB Analizator MEGA SUITE v3.0 dziala pod adresem: {url}")
+    print(f"XTB Terminal v3.1 dziala pod adresem: {url}")
     print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
     print("Jesli przegladarka nie otworzyla sie sama, wklej adres lokalny do Chrome/Edge.")
     print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")

@@ -147,6 +147,28 @@ class TestMegaEngine(unittest.TestCase):
         bms = me.compare_benchmarks(12.0, years=1.0)
         self.assertTrue(any(b["name"] == "S&P 500 (referencja)" for b in bms))
 
+    def test_twr_xtb_csv_parser_bond_upload_and_live_benchmarks(self):
+        twr = me.calculate_twr([
+            {"date": "2025-01-01", "value": 10000, "cashFlow": 0},
+            {"date": "2025-06-01", "value": 13000, "cashFlow": 2000},
+            {"date": "2026-01-01", "value": 14300, "cashFlow": 0},
+        ])
+        self.assertIsNotNone(twr)
+        self.assertAlmostEqual(twr["twrPct"], 21.0, delta=0.2)
+
+        raw_csv = "Data;Typ;Symbol;Komentarz;Kwota;Waluta\n2026-01-05;Deposit;;;-;PLN\n2026-01-10;Stock purchase;AAPL.US;OPEN BUY 2/10 @ 200,00;-400,00;USD\n"
+        ops = me.parse_xtb_csv_text(raw_csv, "PLN")
+        self.assertEqual(len(ops), 2)
+        self.assertEqual(ops[1]["ticker"], "AAPL.US")
+        self.assertAlmostEqual(ops[1]["amount"], -400.0, places=2)
+
+        bond_csv = "seria,rodzina,isin,sprzedaz_od,oprocentowanie_1_okres_pct,marza_pct,oplata_wykup_zl\nEDO0436,EDO,PL0000000001,2026-04-01,6.6,2.0,2.0\n"
+        parsed_bonds = me.bond_issues_from_csv_text(bond_csv)
+        self.assertEqual(parsed_bonds[0]["seria"], "EDO0436")
+
+        live_bms = me.compare_benchmarks(15.0, years=1.0, live_returns={"sp500": 18.5, "msciWorld": 14.0})
+        self.assertTrue(any(b["name"] == "S&P 500 (rynek)" and b["returnPct"] == 18.5 for b in live_bms))
+
 
 if __name__ == "__main__":
     unittest.main()

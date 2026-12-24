@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.model.DataSourceBadge
 import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
@@ -211,6 +212,85 @@ class MarketDataRepository(
                 updatedAtEpochMs = System.currentTimeMillis()
             )
         }
+    }
+
+    suspend fun fetchCandleHistory(
+        yahooSymbol: String,
+        stooqCode: String? = null,
+        interval: String = "d",
+        limit: Int = 110
+    ): Pair<List<Candle>, String> = withContext(Dispatchers.IO) {
+        val rng = when (interval) {
+            "w" -> "2y"
+            "m" -> "5y"
+            else -> "6mo"
+        }
+        val yInt = when (interval) {
+            "w" -> "1wk"
+            "m" -> "1mo"
+            else -> "1d"
+        }
+        val yahooCandles = runCatching {
+            val enc = URLEncoder.encode(yahooSymbol, "UTF-8")
+            val req = Request.Builder()
+                .url("https://query1.finance.yahoo.com/v8/finance/chart/$enc?range=$rng&interval=$yInt")
+                .header("User-Agent", "Mozilla/5.0 XTBAnalizatorAndroid/3.1")
+                .get()
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching emptyList<Candle>()
+                val root = json.parseToJsonElement(resp.body?.string().orEmpty())
+                val obj = (root as? kotlinx.serialization.json.JsonObject)
+                    ?.get("chart") as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val resArr = obj["result"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val r0 = resArr.firstOrNull() as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val tsArr = r0["timestamp"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val ind = r0["indicators"] as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val qArr = ind["quote"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val q0 = qArr.firstOrNull() as? kotlinx.serialization.json.JsonObject ?: return@runCatching emptyList()
+                val oArr = q0["open"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val hArr = q0["high"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val lArr = q0["low"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val cArr = q0["close"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
+                val out = mutableListOf<Candle>()
+                for (i in tsArr.indices) {
+                    val o = (oArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
+                    val h = (hArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
+                    val l = (lArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
+                    val c = (cArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
+                    val ts = (tsArr[i] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L
+                    val dStr = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+                    out.add(Candle(dStr, o, h, l, c))
+                }
+                out.takeLast(limit.coerceIn(30, 260))
+            }
+        }.getOrDefault(emptyList())
+        if (yahooCandles.size >= 15) return@withContext yahooCandles to "Yahoo Finance"
+
+        if (!stooqCode.isNullOrBlank()) {
+            val stooqCandles = runCatching {
+                val req = Request.Builder()
+                    .url("https://stooq.pl/q/d/l/?s=${URLEncoder.encode(stooqCode, "UTF-8")}&i=$interval")
+                    .header("User-Agent", "XTBAnalizatorAndroid/3.1")
+                    .get()
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@runCatching emptyList<Candle>()
+                    val lines = resp.body?.string().orEmpty().lines().filter { it.isNotBlank() }
+                    lines.drop(1).mapNotNull { ln ->
+                        val cols = ln.split(",")
+                        if (cols.size < 5) return@mapNotNull null
+                        val o = cols[1].toDoubleOrNull() ?: return@mapNotNull null
+                        val h = cols[2].toDoubleOrNull() ?: return@mapNotNull null
+                        val l = cols[3].toDoubleOrNull() ?: return@mapNotNull null
+                        val c = cols[4].toDoubleOrNull() ?: return@mapNotNull null
+                        Candle(cols[0], o, h, l, c)
+                    }.takeLast(limit.coerceIn(30, 260))
+                }
+            }.getOrDefault(emptyList())
+            if (stooqCandles.size >= 15) return@withContext stooqCandles to "Stooq"
+        }
+        emptyList<Candle>() to "Brak danych"
     }
 
     private fun Double.round2(): Double = (this * 100.0).roundToLong() / 100.0

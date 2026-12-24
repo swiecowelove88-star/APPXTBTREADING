@@ -598,29 +598,57 @@ def compare_bond_swap(old_bond: dict, new_bond: dict) -> dict:
     }
 
 
-def load_local_bond_issues(limit: int = 40) -> list[dict]:
-    """Wczytuje najnowsze emisje z obligacje-skarbowe-main/emisje.csv, jeśli folder githubproject istnieje."""
-    csv_path = os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "githubproject",
-        "obligacje-skarbowe-main",
-        "emisje.csv",
-    )
-    if not os.path.isfile(csv_path):
+def bond_issues_from_csv_text(csv_text: str, limit: int = 250) -> list[dict]:
+    """Parsuje zawartość pliku emisje.csv (separator ',' lub ';')."""
+    text = (csv_text or "").lstrip("\ufeff").strip()
+    if not text:
         return []
+    first_line = text.splitlines()[0]
+    delim = ";" if first_line.count(";") > first_line.count(",") else ","
+    reader = csv.DictReader(io.StringIO(text), delimiter=delim)
     rows = []
+    for r in reader:
+        rows.append({
+            "seria": (r.get("seria") or "").strip(),
+            "rodzina": (r.get("rodzina") or "").strip(),
+            "sprzedazOd": (r.get("sprzedaz_od") or "").strip(),
+            "okres1Pct": (r.get("oprocentowanie_1_okres_pct") or "").strip(),
+            "marzaPct": (r.get("marza_pct") or "").strip(),
+            "oplataZl": (r.get("oplata_wykup_zl") or "").strip(),
+            "isin": (r.get("isin") or "").strip(),
+        })
+    return rows[-limit:][::-1]
+
+
+def load_local_bond_issues(limit: int = 40) -> list[dict]:
+    """Wczytuje emisje z pc-app/data/emisje.csv lub z githubproject/obligacje-skarbowe-main/emisje.csv."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.dirname(here)
+    candidates = [
+        os.path.join(here, "data", "emisje.csv"),
+        os.path.join(root, "githubproject", "obligacje-skarbowe-main", "emisje.csv"),
+    ]
+    csv_path = next((p for p in candidates if os.path.isfile(p)), None)
+    if not csv_path:
+        return []
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
+        return bond_issues_from_csv_text(f.read(), limit=limit)
+
+
+def load_local_bond_rates(limit: int = 60) -> list[dict]:
+    """Wczytuje oprocentowanie z pc-app/data/oprocentowanie.csv lub githubproject/obligacje-skarbowe-main/oprocentowanie.csv."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.dirname(here)
+    candidates = [
+        os.path.join(here, "data", "oprocentowanie.csv"),
+        os.path.join(root, "githubproject", "obligacje-skarbowe-main", "oprocentowanie.csv"),
+    ]
+    csv_path = next((p for p in candidates if os.path.isfile(p)), None)
+    if not csv_path:
+        return []
     with open(csv_path, "r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        for r in reader:
-            rows.append({
-                "seria": r.get("seria", ""),
-                "rodzina": r.get("rodzina", ""),
-                "sprzedazOd": r.get("sprzedaz_od", ""),
-                "okres1Pct": r.get("oprocentowanie_1_okres_pct", ""),
-                "marzaPct": r.get("marza_pct", ""),
-                "oplataZl": r.get("oplata_wykup_zl", ""),
-                "isin": r.get("isin", ""),
-            })
+        rows = [dict(r) for r in reader]
     return rows[-limit:][::-1]
 
 
@@ -959,15 +987,131 @@ def export_portfolio_performance_csvs(operations: list[dict], securities_acc: st
     return {"portfolioTransactionsCsv": p_buf.getvalue(), "accountTransactionsCsv": a_buf.getvalue()}
 
 
-def compare_benchmarks(portfolio_return_pct: float, years: float = 1.0, cpi_pct: float = 3.5, nbp_pct: float = 5.25, sp500_pct: float = 10.2, msci_world_pct: float = 8.9) -> list[dict]:
-    """Porównuje wynik portfela z benchmarkami (z open-portfel-main/src/engine/benchmarks.ts)."""
+def calculate_twr(snapshots: list[dict]) -> dict | None:
+    """
+    Time-Weighted Return (TWR) z kolejnych wycen portfela:
+    [{"date": "2026-01-01", "value": 10000, "cashFlow": 0}, ...]
+    Każdy cashFlow oznacza dopłatę (+) lub wypłatę (-) tuż przed wyceną w danym punkcie.
+    """
+    clean = []
+    for s in snapshots or []:
+        try:
+            d = str(s.get("date", "")).strip()
+            v = float(s.get("value", 0.0))
+            cf = float(s.get("cashFlow", 0.0))
+            clean.append({"date": d, "value": v, "cashFlow": cf})
+        except (TypeError, ValueError):
+            continue
+    clean.sort(key=lambda x: x["date"])
+    if len(clean) < 2:
+        return None
+    growth = 1.0
+    sub_returns = []
+    for i in range(1, len(clean)):
+        start_v = clean[i - 1]["value"]
+        end_v = clean[i]["value"]
+        cf = clean[i]["cashFlow"]
+        if start_v <= 0:
+            continue
+        r = ((end_v - cf) / start_v) - 1.0
+        growth *= (1.0 + r)
+        sub_returns.append({"from": clean[i - 1]["date"], "to": clean[i]["date"], "returnPct": round(r * 100.0, 2)})
+    if not sub_returns:
+        return None
+    total_pct = round((growth - 1.0) * 100.0, 2)
+    try:
+        days = max(1, (date.fromisoformat(clean[-1]["date"][:10]) - date.fromisoformat(clean[0]["date"][:10])).days)
+        ann_pct = round(((growth ** (365.0 / days)) - 1.0) * 100.0, 2)
+    except Exception:
+        ann_pct = total_pct
+    return {"twrPct": total_pct, "annualizedTwrPct": ann_pct, "periods": sub_returns}
+
+
+def _to_float_pl(raw) -> float:
+    s = str(raw or "").strip().replace("\xa0", "").replace(" ", "")
+    if not s:
+        return 0.0
+    if "," in s and "." in s:
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "," in s:
+        s = s.replace(",", ".")
+    return float(s)
+
+
+def parse_xtb_csv_text(csv_text: str, default_currency: str = "PLN") -> list[dict]:
+    """
+    Parsuje wyeksportowany plik CSV z historii operacji XTB (PL lub EN, ',' lub ';').
+    Obsługuje kolumny: Date/Time/Data/Czas, Type/Typ, Ticker/Symbol, Comment/Komentarz, Amount/Kwota, Currency/Waluta.
+    """
+    text = (csv_text or "").lstrip("\ufeff").strip()
+    if not text:
+        return []
+    first_line = text.splitlines()[0]
+    delim = ";" if first_line.count(";") >= first_line.count(",") else ","
+    reader = csv.DictReader(io.StringIO(text), delimiter=delim)
+    ops = []
+    for row in reader:
+        norm = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+        d_raw = norm.get("date") or norm.get("time") or norm.get("date/time") or norm.get("data") or norm.get("czas") or ""
+        t_raw = norm.get("type") or norm.get("typ") or ""
+        if not t_raw and not d_raw:
+            continue
+        amt_raw = norm.get("amount") or norm.get("kwota") or norm.get("value") or norm.get("wartość") or "0"
+        try:
+            amt = _to_float_pl(amt_raw)
+        except ValueError:
+            amt = 0.0
+        ticker = norm.get("ticker") or norm.get("symbol") or norm.get("instrument") or ""
+        comment = norm.get("comment") or norm.get("komentarz") or norm.get("opis") or ""
+        cur = (norm.get("currency") or norm.get("waluta") or default_currency).upper()
+        fee_raw = norm.get("fee") or norm.get("prowizja") or "0"
+        try:
+            fee = abs(_to_float_pl(fee_raw))
+        except ValueError:
+            fee = 0.0
+        price_raw = norm.get("price") or norm.get("cena") or "0"
+        try:
+            price = _to_float_pl(price_raw)
+        except ValueError:
+            price = 0.0
+        ops.append({
+            "date": d_raw[:10],
+            "type": t_raw,
+            "ticker": ticker,
+            "comment": comment,
+            "amount": amt,
+            "currency": cur,
+            "fee": fee,
+            "price": price,
+        })
+    return ops
+
+
+def compare_benchmarks(
+    portfolio_return_pct: float,
+    years: float = 1.0,
+    cpi_pct: float = 3.5,
+    nbp_pct: float = 5.25,
+    sp500_pct: float = 10.2,
+    msci_world_pct: float = 8.9,
+    live_returns: dict[str, float] | None = None,
+) -> list[dict]:
+    """Porównuje wynik portfela z benchmarkami (referencyjnymi lub pobranymi na żywo z Yahoo/Stooq)."""
     y = max(0.25, float(years))
     def cum(pa: float) -> float:
         return round(((1.0 + pa / 100.0) ** y - 1.0) * 100.0, 2)
+    live = live_returns or {}
+    sp_val = round(float(live["sp500"]), 2) if "sp500" in live and live["sp500"] is not None else cum(sp500_pct)
+    sp_lbl = "S&P 500 (rynek)" if "sp500" in live and live["sp500"] is not None else "S&P 500 (referencja)"
+    msci_val = round(float(live["msciWorld"]), 2) if "msciWorld" in live and live["msciWorld"] is not None else cum(msci_world_pct)
+    msci_lbl = "MSCI World (rynek)" if "msciWorld" in live and live["msciWorld"] is not None else "MSCI World (referencja)"
     bms = [
         ("Twój portfel", round(portfolio_return_pct, 2)),
-        ("S&P 500 (referencja)", cum(sp500_pct)),
-        ("MSCI World (referencja)", cum(msci_world_pct)),
+        (sp_lbl, sp_val),
+        (msci_lbl, msci_val),
         ("Portfel 60/40", cum(0.6 * msci_world_pct + 0.4 * (nbp_pct + 0.5))),
         ("Obligacje EDO (szac.)", cum(cpi_pct + 2.0)),
         ("Lokata / NBP ref.", cum(nbp_pct)),
