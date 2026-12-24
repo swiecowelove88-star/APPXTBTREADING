@@ -406,6 +406,69 @@ def fetch_stooq_quote(code: str) -> dict | None:
     }
 
 
+def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 120) -> dict:
+    if not yahoo_sym or not re.match(r"^[A-Za-z0-9._=^-]{1,20}$", yahoo_sym):
+        raise ValueError("Brak poprawnego symbolu Yahoo.")
+    rng, y_int = ("6mo", "1d") if interval == "d" else ("2y", "1wk") if interval == "w" else ("5y", "1mo")
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(yahoo_sym)}?range={rng}&interval={y_int}"
+    raw = fetch_url_bytes(url, timeout=14).decode("utf-8", "ignore")
+    data = json.loads(raw)
+    result = (data.get("chart") or {}).get("result")
+    if not result:
+        raise ValueError("Yahoo Finance nie zwróciło danych dla tego symbolu.")
+    r0 = result[0]
+    timestamps = r0.get("timestamp") or []
+    quote = ((r0.get("indicators") or {}).get("quote") or [{}])[0]
+    opens = quote.get("open") or []
+    highs = quote.get("high") or []
+    lows = quote.get("low") or []
+    closes = quote.get("close") or []
+    vols = quote.get("volume") or []
+
+    candles = []
+    for i, ts in enumerate(timestamps):
+        if i >= len(closes) or closes[i] is None or opens[i] is None or highs[i] is None or lows[i] is None:
+            continue
+        dt_str = time.strftime("%Y-%m-%d", time.gmtime(ts))
+        candles.append({
+            "date": dt_str,
+            "open": round(float(opens[i]), 4),
+            "high": round(float(highs[i]), 4),
+            "low": round(float(lows[i]), 4),
+            "close": round(float(closes[i]), 4),
+            "volume": int(vols[i] or 0) if i < len(vols) else 0,
+        })
+    if len(candles) < 10:
+        raise ValueError("Za mało świec z Yahoo Finance.")
+    candles = candles[-max(30, min(260, limit)):]
+    indicators = compute_indicators(candles)
+    return {"code": yahoo_sym, "interval": interval, "candles": candles, "indicators": indicators, "source": "Yahoo Finance"}
+
+
+def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:
+    if not yahoo_sym or not re.match(r"^[A-Za-z0-9._=^-]{1,20}$", yahoo_sym):
+        return None
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(yahoo_sym)}?range=5d&interval=1d"
+    raw = fetch_url_bytes(url, timeout=10).decode("utf-8", "ignore")
+    data = json.loads(raw)
+    result = (data.get("chart") or {}).get("result")
+    if not result:
+        return None
+    meta = result[0].get("meta") or {}
+    price = meta.get("regularMarketPrice")
+    prev = meta.get("chartPreviousClose") or meta.get("previousClose") or price
+    if not price:
+        return None
+    pct = ((float(price) - float(prev)) / float(prev) * 100.0) if prev else 0.0
+    return {
+        "symbol": yahoo_sym,
+        "price": round(float(price), 4),
+        "open": round(float(prev), 4),
+        "changePercent": round(pct, 2),
+        "source": "Yahoo Finance",
+    }
+
+
 def fetch_stooq_history(code: str, interval: str = "d", limit: int = 120) -> dict:
     if not re.match(r"^[a-z0-9._^-]{1,24}$", code):
         raise ValueError("Nieprawidłowy kod Stooq.")
@@ -458,7 +521,7 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if parsed.path == "/api/health":
-            self._send_json(200, {"ok": True, "proxy": True, "version": "2.0"})
+            self._send_json(200, {"ok": True, "proxy": True, "version": "2.1"})
             return
 
         if parsed.path == "/api/catalog":
@@ -476,28 +539,48 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/stooq":
             code = params.get("s", [""])[0].strip().lower()
+            yahoo = params.get("y", [""])[0].strip()
+            errs = []
+            if yahoo:
+                try:
+                    yq = fetch_yahoo_quote(yahoo)
+                    if yq:
+                        self._send_json(200, yq)
+                        return
+                except Exception as exc:
+                    errs.append(f"Yahoo: {sanitize(str(exc))}")
             try:
                 quote = fetch_stooq_quote(code)
-                if not quote:
-                    self._send_json(404, {"error": f"Brak notowania dla kodu: {code}"})
+                if quote:
+                    self._send_json(200, quote)
                     return
-                self._send_json(200, quote)
+                errs.append(f"Brak notowania Stooq: {code}")
             except Exception as exc:
-                self._send_json(502, {"error": sanitize(str(exc))})
+                errs.append(f"Stooq: {sanitize(str(exc))}")
+            self._send_json(404, {"error": " | ".join(errs)})
             return
 
         if parsed.path == "/api/stooq/history":
             code = params.get("s", [""])[0].strip().lower()
+            yahoo = params.get("y", [""])[0].strip()
             interval = params.get("i", ["d"])[0].strip().lower()
             try:
                 limit = int(params.get("limit", ["120"])[0])
             except Exception:
                 limit = 120
+            errs = []
+            if yahoo:
+                try:
+                    self._send_json(200, fetch_yahoo_history(yahoo, interval, limit))
+                    return
+                except Exception as exc:
+                    errs.append(f"Yahoo: {sanitize(str(exc))}")
             try:
-                data = fetch_stooq_history(code, interval, limit)
-                self._send_json(200, data)
+                self._send_json(200, fetch_stooq_history(code, interval, limit))
+                return
             except Exception as exc:
-                self._send_json(502, {"error": sanitize(str(exc))})
+                errs.append(f"Stooq: {sanitize(str(exc))}")
+            self._send_json(502, {"error": " | ".join(errs)})
             return
 
         if parsed.path == "/api/rss":

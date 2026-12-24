@@ -331,6 +331,7 @@
       </div>
 
       <div class="chart-wrap">
+        <div id="chartStatus" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(6,6,8,.88);border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--text-sec);z-index:5;"></div>
         <canvas class="ta-canvas" id="candleCanvas" height="300"></canvas>
         <div class="chart-tooltip" id="chartTooltip"></div>
       </div>
@@ -783,22 +784,37 @@ function renderTaSelect() {
 }
 
 // === WYKRES ŚWIECOWY + RSI + MACD ===
+function setChartStatus(html) {
+  const el = $("chartStatus");
+  if (!html) { el.style.display = "none"; el.innerHTML = ""; return; }
+  el.style.display = "flex";
+  el.innerHTML = html;
+}
+
 async function loadTaHistory() {
   const inst = state.instruments.find(i => i.symbol === state.taSymbol) || state.instruments[0];
   if (!inst) return;
   if (!state.hasProxy) {
-    $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Wymagane lokalne proxy</span><strong>Uruchom przez start-pc-app.bat (z Pythonem 3), aby pobrać świece OHLCV i obliczyć RSI/MACD/Bollinger.</strong></div>`;
+    setChartStatus(`<b>Wymagane uruchomienie lokalnego serwera</b><span>Zamknij okno i uruchom <code>start-pc-app.bat</code>, aby pobierać świece OHLCV (Yahoo Finance / Stooq).</span>`);
+    $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Tryb offline</span><strong>Uruchom przez start-pc-app.bat z Pythonem 3.</strong></div>`;
     return;
   }
+  setChartStatus(`<span>⏳ Pobieram świece <b>${esc(inst.xtb)}</b> (Yahoo Finance / Stooq)...</span>`);
   $("taKpis").innerHTML = `<div class="kpi"><span>Ładowanie...</span><strong>Pobieram świece ${esc(inst.xtb)}</strong></div>`;
   try {
-    const r = await fetch(`/api/stooq/history?s=${encodeURIComponent(inst.stooq)}&i=${state.taInterval}&limit=110`);
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "Brak danych historycznych.");
+    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${state.taInterval}&limit=110`;
+    const r = await fetch(url, { cache: "no-store" });
+    const rawText = await r.text();
+    let d;
+    try { d = JSON.parse(rawText); } catch (_) {
+      throw new Error(`Serwer zwrócił HTTP ${r.status} zamiast JSON. Zamknij stare czarne okno Pythona i uruchom ponownie start-pc-app.bat!`);
+    }
+    if (!r.ok) throw new Error(d.error || `HTTP ${r.status} — brak danych historycznych.`);
     state.taData = { ...d, inst };
-    drawTaCharts();
-    renderTaPanel();
+    setChartStatus("");
+    requestAnimationFrame(() => { drawTaCharts(); renderTaPanel(); });
   } catch (err) {
+    setChartStatus(`<b style="color:var(--red-bright);">⚠ Nie udało się pobrać wykresu</b><span>${esc(err.message)}</span><button class="btn btn-sm" onclick="loadTaHistory()">Spróbuj ponownie</button>`);
     $("taKpis").innerHTML = `<div class="kpi" style="grid-column:1/-1;"><span>Błąd danych</span><strong class="down">${esc(err.message)}</strong></div>`;
   }
 }
@@ -809,6 +825,7 @@ function renderTaPanel() {
   const cur = d.inst.cur;
   const scoreColor = ind.confluenceScore >= 60 ? "var(--green)" : ind.confluenceScore <= 40 ? "var(--red-bright)" : "var(--amber)";
   $("taKpis").innerHTML = `
+    <div class="kpi"><span>Źródło świec</span><strong>${esc(d.source || "Online")} (${d.candles.length})</strong></div>
     <div class="kpi"><span>Confluence Score (szac.)</span><strong style="color:${scoreColor}">${ind.confluenceScore}/100 · ${esc(ind.trend)}</strong></div>
     <div class="kpi"><span>RSI (14)</span><strong style="color:${ind.rsi14 > 70 ? "var(--red-bright)" : ind.rsi14 < 30 ? "var(--green)" : "var(--text)"}">${ind.rsi14 ?? "—"}</strong></div>
     <div class="kpi"><span>MACD / Sygnał</span><strong>${ind.macd ?? "—"} / ${ind.macdSignal ?? "—"}</strong></div>
@@ -820,10 +837,11 @@ function renderTaPanel() {
 
 function prepCanvas(canvas, cssHeight) {
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.parentElement.clientWidth - 20;
+  const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 20 : 900;
+  const w = Math.max(320, parentW || 900);
   canvas.style.width = w + "px";
   canvas.style.height = cssHeight + "px";
-  canvas.width = Math.max(300, Math.floor(w * dpr));
+  canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(cssHeight * dpr);
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1093,9 +1111,9 @@ async function runAiAnalysis(symbol, btnEl) {
 async function refreshMarket() {
   for (const inst of state.instruments) {
     try {
-      if (state.hasProxy && inst.stooq) {
-        const r = await fetch(`/api/stooq?s=${encodeURIComponent(inst.stooq)}`);
-        if (r.ok) { const d = await r.json(); inst.price = d.price; inst.chg = d.changePercent; inst.src = "Stooq"; continue; }
+      if (state.hasProxy && (inst.yahoo || inst.stooq)) {
+        const r = await fetch(`/api/stooq?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}`);
+        if (r.ok) { const d = await r.json(); inst.price = d.price; inst.chg = d.changePercent; inst.src = d.source || "Online"; continue; }
       }
       if (state.finnhubKey && inst.cat === "USA") {
         const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(inst.symbol)}&token=${encodeURIComponent(state.finnhubKey)}`);
@@ -1317,7 +1335,14 @@ async function init() {
   $("webhookFields").style.display = state.email.mode === "webhook" ? "grid" : "none";
   $("cfgWebhookUrl").value = state.email.url || "https://api.resend.com/emails";
   $("cfgEmailFrom").value = state.email.from || "XTB Analizator <onboarding@resend.dev>";
-  try { const r = await fetch("/api/health", { cache: "no-store" }); state.hasProxy = r.ok; } catch (_) { state.hasProxy = false; }
+  try {
+    const r = await fetch("/api/health", { cache: "no-store" });
+    state.hasProxy = r.ok;
+    const h = await r.json();
+    if (h.version !== "2.1") {
+      toast("Uwaga: działa stary server.py! Zamknij czarne okno i uruchom ponownie start-pc-app.bat.");
+    }
+  } catch (_) { state.hasProxy = false; }
   renderSessions(); renderChips(); renderTaSelect(); renderInstruments(); renderProviders(); updateCalc(); renderJournal();
   setInterval(renderSessions, 30000);
   if (state.hasProxy || state.finnhubKey) { await refreshMarket(); await searchNews(); } else { renderNews(); }
