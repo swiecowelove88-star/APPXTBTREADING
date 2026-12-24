@@ -425,13 +425,14 @@ fun BorysekMascot(
                     })
                 }
         ) {
-            // Dymek nad maskotka
+            // Dymek nad maskotka; przy gornej krawedzi ekranu ląduje pod nia, zeby sie nie ucial
             bubble?.let { txt ->
                 val accent = moodColor(mood)
+                val nearTop = pos.y < with(density) { 26.dp.toPx() }
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = (-22).dp)
+                        .align(if (nearTop) Alignment.BottomCenter else Alignment.TopCenter)
+                        .offset(y = if (nearTop) 18.dp else (-22).dp)
                         .background(Color(0xFF0F0F13), RoundedCornerShape(99.dp))
                         .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(99.dp))
                         .padding(horizontal = 9.dp, vertical = 3.dp)
