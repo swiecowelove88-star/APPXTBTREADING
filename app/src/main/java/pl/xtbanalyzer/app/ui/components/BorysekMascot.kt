@@ -41,8 +41,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.awaitPointerEvent
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -1229,9 +1227,9 @@ private fun DrawScope.drawBull(
             }
             BorysekMood.EXCITED -> {
                 val sp = listOf(Triple(40f, 18f, 0f), Triple(112f, 9f, 0.35f), Triple(132f, 30f, 0.7f))
-                sp.forEach { (d, ph) ->
+                sp.forEach { (sx, sy, ph) ->
                     val a = abs(sin(twoPi * (t * 0.9f + ph)))
-                    sparkle(d.first, d.second, 5.5f + 2f * a, Color(0xFFFDE047), 0.35f + 0.65f * a)
+                    sparkle(sx, sy, 5.5f + 2f * a, Color(0xFFFDE047), 0.35f + 0.65f * a)
                 }
                 for (i in 0..1) {
                     val p = ((t / 0.9f) + i * 0.5f).mod(1f)
@@ -1260,11 +1258,11 @@ private fun DrawScope.drawBull(
             }
             BorysekMood.SLEEPY -> {
                 val zs = listOf(Triple(104f, 26f, 0f), Triple(114f, 16f, 0.33f), Triple(126f, 5f, 0.66f))
-                zs.forEach { (d, ph) ->
+                zs.forEach { (zx, zy, ph) ->
                     val p = ((t / 2.6f) + ph).mod(1f)
                     val sz = 2.4f + 2.6f * p
-                    val cx = d.first + 3f * sin(twoPi * p)
-                    val cy = d.second - 5f * p
+                    val cx = zx + 3f * sin(twoPi * p)
+                    val cy = zy - 5f * p
                     val col = Color(0xFFA5B4FC).copy(alpha = (1f - p) * 0.95f)
                     drawLine(col, Offset(cx - sz, cy - sz), Offset(cx + sz, cy - sz), strokeWidth = 2.1f, cap = StrokeCap.Round)
                     drawLine(col, Offset(cx + sz, cy - sz), Offset(cx - sz, cy + sz), strokeWidth = 2.1f, cap = StrokeCap.Round)
@@ -1273,9 +1271,9 @@ private fun DrawScope.drawBull(
             }
             BorysekMood.HAPPY -> {
                 val sp = listOf(Triple(42f, 16f, 0f), Triple(110f, 10f, 0.5f))
-                sp.forEach { (d, ph) ->
+                sp.forEach { (sx, sy, ph) ->
                     val a = abs(sin(twoPi * (t * 1.1f + ph)))
-                    sparkle(d.first, d.second, 5f + 2f * a, Color(0xFF4ADE80), 0.3f + 0.7f * a)
+                    sparkle(sx, sy, 5f + 2f * a, Color(0xFF4ADE80), 0.3f + 0.7f * a)
                 }
             }
             else -> Unit

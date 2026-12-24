@@ -375,7 +375,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val system = "Jesteś Boryskiem, pomocnikiem w aplikacji mobilnej XTB Analizator. Odpowiadaj po polsku prostym językiem dla początkującej osoby. Najpierw odpowiedz wprost, objaśnij skróty i podaj krótki przykład, jeśli pomaga. Używaj bieżącego kontekstu ekranu. Pozwól dopytywać i uwzględnij historię rozmowy. Nie obiecuj zysków. Zaznacz, że analiza i backtest nie gwarantują przyszłego wyniku ani nie są poradą inwestycyjną. Odpowiedź zwykle 2–5 krótkich zdań."
             val prompt = "Kontekst ekranu: $screenContext\n\nPoprzednia rozmowa:\n$history\n\nPytanie: $q"
-            val answer = aiClient.answerQuestion(config, apiKey, system, prompt).getOrElse { err ->
+            val answer = runCatching { aiClient.answerQuestion(config, apiKey, system, prompt) }.getOrElse { err ->
                 "Nie udało mi się uzyskać odpowiedzi od ${config.type.displayName}: ${err.message ?: "sprawdź ustawienia AI"}"
             }
             _uiState.update { it.copy(borysekMessages = it.borysekMessages + BorysekChatMessage(false, answer), isBorysekThinking = false) }
