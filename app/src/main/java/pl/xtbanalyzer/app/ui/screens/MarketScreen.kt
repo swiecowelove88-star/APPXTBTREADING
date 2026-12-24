@@ -275,6 +275,7 @@ fun MarketScreen(
                     candles = uiState.chartCandles[instrument.symbol].orEmpty(),
                     chartInterval = uiState.chartIntervals[instrument.symbol] ?: "6mo",
                     chartSource = uiState.chartSources[instrument.symbol],
+                    isRefreshingMarket = uiState.isRefreshingMarket,
                     onSendEmail = { onOpenEmailReport(listOf(instrument.symbol)) }
                 )
             }
@@ -334,6 +335,7 @@ private fun InstrumentCard(
     candles: List<Candle>,
     chartInterval: String,
     chartSource: String?,
+    isRefreshingMarket: Boolean,
     onSendEmail: () -> Unit
 ) {
     val isUp = instrument.changePercent >= 0.0
@@ -404,7 +406,7 @@ private fun InstrumentCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) "${"%.2f".format(instrument.lastPrice)} ${instrument.currency}" else if (uiState.isRefreshingMarket) "Pobieranie kursu…" else "Brak kursu",
+                        text = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) "${"%.2f".format(instrument.lastPrice)} ${instrument.currency}" else if (isRefreshingMarket) "Pobieranie kursu…" else "Brak kursu",
                         style = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall,
                         color = if (instrument.lastPrice > 0 && instrument.sourceBadge != DataSourceBadge.DEMO) XtbColors.TextPrimary else XtbColors.TextMuted,
                         maxLines = 1,

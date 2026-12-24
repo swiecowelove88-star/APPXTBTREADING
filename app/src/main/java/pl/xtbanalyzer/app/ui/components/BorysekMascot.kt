@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +47,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import pl.xtbanalyzer.app.ui.theme.XtbColors
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -339,9 +337,7 @@ fun BorysekMascot(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .size(MASCOT_W, 108.dp)
+                    modifier = Modifier.size(MASCOT_W, 108.dp)
                 ) {
                     drawBull(clockMs, mood, faceLeft)
                 }
