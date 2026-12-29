@@ -105,6 +105,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: windows-app/package-lock.json
 
       - name: Zainstaluj zależności instalatora Python
         shell: pwsh
@@ -112,7 +114,7 @@ jobs:
 
       - name: Zainstaluj Tauri CLI
         shell: pwsh
-        run: npm install --prefix windows-app --no-audit --no-fund --fetch-retries=5 --fetch-timeout=120000
+        run: npm ci --prefix windows-app --no-audit --no-fund --fetch-retries=5 --fetch-timeout=120000
 
       - name: Skonfiguruj Rust
         uses: dtolnay/rust-toolchain@stable
