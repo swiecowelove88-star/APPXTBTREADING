@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-Setup-x64.exe"><img src="https://img.shields.io/badge/Pobierz-Setup%20Windows%2010%2F11-e11d36?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz instalator Windows 10/11"></a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-Windows-Setup.exe"><img src="https://img.shields.io/badge/Pobierz-Setup%20Windows%2010%2F11-e11d36?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz instalator Windows 10/11"></a>
   <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk"><img src="https://img.shields.io/badge/Pobierz-Android%20APK-19c37d?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK dla Androida"></a>
   <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases"><img src="https://img.shields.io/badge/Wydania-PC%20%2B%20Android-e11d36?style=for-the-badge&logo=github&logoColor=white" alt="Wydania aplikacji"></a>
   <img src="https://img.shields.io/badge/platforma-Windows%20%7C%20Android-15151b?style=for-the-badge" alt="Windows i Android">
@@ -112,9 +112,9 @@ Jeżeli widzisz `Brak danych`, sprawdź ticker, zakres czasu, połączenie, limi
 
 ### Windows / PC
 
-**Instalator dla Windows 10/11 x64:** pobierz `XTB-Analizator-Setup-x64.exe` z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). Instalator działa dla bieżącego konta, oferuje skrót na pulpicie i w Menu Start, a aplikację można później usunąć w Ustawieniach → Aplikacje. Nie wymaga osobnej instalacji Pythona.
+**Instalator dla Windows 10/11 x64:** pobierz `XTB-Analizator-Windows-Setup.exe` z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). To własny instalator z animowanym ekranem. Umieszcza aplikację dla bieżącego konta, dodaje skróty na pulpicie i w Menu Start, a odinstalowanie jest dostępne w Ustawieniach → Aplikacje. Nie wymaga osobnej instalacji Pythona.
 
-Po uruchomieniu aplikacja startuje lokalny serwer dostępny tylko na tym komputerze, otwiera domyślną przeglądarkę i działa w obszarze powiadomień Windows. Kliknij ikonę XTB Analizator PRO, aby ponownie otworzyć widok, lub wybierz **Zamknij aplikację**, żeby zakończyć serwer. Przy pierwszym pobraniu Windows może pokazać ostrzeżenie SmartScreen, bo instalator nie ma podpisu komercyjnym certyfikatem. Pobieraj go wyłącznie z wydania tego repozytorium.
+Po instalacji aplikacja otwiera się w osobnym oknie Windows. Wbudowany lokalny serwer jest dostępny wyłącznie na tym komputerze i zamyka się wraz z aplikacją. Przy pierwszym pobraniu Windows może pokazać ostrzeżenie SmartScreen, bo instalator nie ma podpisu komercyjnym certyfikatem. Pobieraj go wyłącznie z wydania tego repozytorium.
 
 **Uruchomienie bez instalatora:** pobierz ZIP PC z [GitHub Releases](https://github.com/swiecowelove88-star/APPXTBTREADING/releases), rozpakuj i uruchom `URUCHOM-WSZYSTKO.bat`. W tym wariancie potrzebny jest Python 3, aby działały funkcje lokalnego serwera.
 
@@ -134,14 +134,15 @@ Możliwe pozycje dostawców obejmują OpenAI, DeepSeek, Groq, Google Gemini, Oll
 
 Repozytorium zawiera wersję PC oraz projekt Android. Workflow GitHub Actions buduje APK i paczkę PC oraz uruchamia dostępne kontrole projektu. Aby zbudować Androida lokalnie, potrzebujesz JDK i Android SDK; zadania Gradle znajdziesz w katalogu `app`.
 
-Instalator Windows buduje workflow na Windowsie: PyInstaller pakuje lokalny serwer Pythona, ikonę i pliki interfejsu do aplikacji, a Inno Setup tworzy pojedynczy instalator. Do lokalnego budowania potrzebne są Python 3.12, Inno Setup 6 oraz pakiety z `installer/windows/requirements.txt`. Uruchom w PowerShell:
+`windows-app` buduje natywne okno Tauri z istniejącym interfejsem PC i wbudowanym serwerem danych. Potem kompiluje własny animowany instalator WinForms, który umieszcza aplikację i tworzy skróty. Do lokalnego budowania potrzebujesz Node.js, Rust, narzędzi MSVC z Windows Build Tools, kompilatora .NET Framework 4 oraz Python 3.12. Uruchom w PowerShell:
 
 ```powershell
-python -m pip install -r installer\windows\requirements.txt
-.\installer\windows\build-windows-setup.ps1 -Version 3.2.0
+python -m pip install -r windows-app\requirements.txt
+npm install --prefix windows-app
+.\windows-app\build-animated-installer.ps1
 ```
 
-Gotowy plik znajdziesz w `dist\windows\XTB-Analizator-Setup-x64.exe`. Ustawienia i zapisane operacje instalowanej aplikacji są przechowywane w profilu użytkownika Windows, więc aktualizacja programu nie powinna ich kasować.
+Gotowy plik znajdziesz w `windows-app\dist\XTB-Analizator-Windows-Setup.exe`. Dane użytkownika i zapisane operacje nie są usuwane podczas odinstalowania.
 
 W przypadku problemu z kompilacją w GitHub Actions otwórz szczegóły konkretnego zadania i sprawdź pierwszy właściwy komunikat błędu. Status `cancelled` sam w sobie nie wskazuje błędu kodu — może oznaczać ręczne anulowanie lub przerwanie workflow.
 

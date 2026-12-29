@@ -21,8 +21,14 @@ __pycache__/
 *.pyc
 *.zip
 dist/
-installer/windows/icon.ico
-build/windows-installer/
+installer/windows/
+windows-app/node_modules/
+windows-app/dist/
+windows-app/build/
+windows-app/src-tauri/target/
+windows-app/src-tauri/resources/XTBServer.exe
+windows-app/src-tauri/icons/
+windows-app/installer/xtb-mark.png
 git-push-log.txt
 .tools/
 githubproject/

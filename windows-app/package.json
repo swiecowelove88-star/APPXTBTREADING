@@ -1,0 +1,12 @@
+{
+  "name": "xtb-analizator-desktop",
+  "private": true,
+  "version": "3.2.0",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

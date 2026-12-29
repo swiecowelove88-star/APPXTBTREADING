@@ -9,12 +9,18 @@ android {
     namespace = "pl.xtbanalyzer.app"
     compileSdk = 35
 
+    val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+    val releaseSigningReady = !releaseKeystorePath.isNullOrBlank() && file(releaseKeystorePath).isFile
+    val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+    val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+    val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+
     defaultConfig {
         applicationId = "pl.xtbanalyzer.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -22,18 +28,32 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("distribution") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // Prefer a supplied private upload key. Without one, create a signed
+            // installable APK with the standard debug key instead of publishing
+            // an unsigned release build.
+            signingConfig = if (releaseSigningReady) {
+                signingConfigs.getByName("distribution")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
         debug {
             isMinifyEnabled = false
-            applicationIdSuffix = ".debug"
         }
     }
 

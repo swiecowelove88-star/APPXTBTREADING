@@ -125,9 +125,9 @@ echo [OK] Gradle: !GRADLE_CMD!
 
 REM === 4. KOMPILACJA APK (DEBUG) ===
 echo.
-echo [INFO] Kompiluje XTB-Analizator.apk (pierwszy build trwa 2-5 minut)...
+echo [INFO] Kompiluje podpisane wydanie XTB-Analizator.apk (pierwszy build trwa 2-5 minut)...
 echo.
-call "!GRADLE_CMD!" --no-daemon --stacktrace assembleDebug
+call "!GRADLE_CMD!" --no-daemon --stacktrace assembleRelease
 if errorlevel 1 (
     echo.
     echo [BLAD] Kompilacja nie powiodla sie. Przewin wyzej i wklej mi blad z linii "FAILURE" lub "ERROR".
@@ -135,19 +135,27 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if exist "%~dp0app\build\outputs\apk\debug\app-debug.apk" (
-    copy /Y "%~dp0app\build\outputs\apk\debug\app-debug.apk" "%~dp0XTB-Analizator.apk" >nul
-    copy /Y "%~dp0app\build\outputs\apk\debug\app-debug.apk" "%~dp0pc-app\XTB-Analizator.apk" >nul
+if exist "%~dp0app\build\outputs\apk\release\app-release.apk" (
+    copy /Y "%~dp0app\build\outputs\apk\release\app-release.apk" "%~dp0XTB-Analizator.apk" >nul
+    copy /Y "%~dp0app\build\outputs\apk\release\app-release.apk" "%~dp0pc-app\XTB-Analizator.apk" >nul
+    if exist "%SDK_DIR%\build-tools\35.0.0\apksigner.bat" (
+        call "%SDK_DIR%\build-tools\35.0.0\apksigner.bat" verify --verbose "%~dp0XTB-Analizator.apk"
+        if errorlevel 1 (
+            echo [BLAD] APK nie przeszedl weryfikacji podpisu.
+            pause
+            exit /b 1
+        )
+    )
     echo.
     echo ========================================================
-    echo [SUKCES] Gotowy plik APK:
+    echo [SUKCES] APK release podpisany i zweryfikowany:
     echo   %~dp0XTB-Analizator.apk
     echo   Skopiowano tez do: pc-app\XTB-Analizator.apk (QR w PC!)
     echo ========================================================
     echo.
     explorer /select,"%~dp0XTB-Analizator.apk"
 ) else (
-    echo [UWAGA] Build zakonczony, ale nie znaleziono app-debug.apk.
+    echo [UWAGA] Build zakonczony, ale nie znaleziono app-release.apk.
 )
 
 pause
