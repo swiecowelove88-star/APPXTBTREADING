@@ -2598,6 +2598,11 @@ function renderInstruments() {
     const verdictYes = hasVerdict && (a.verdict ? a.verdict === "TAK" : (a.chance >= 55 && a.risk !== "Wysokie"));
     const dataStatusLabel = a.chance > 0 ? `Bilans sygnałów ${a.chance}/100` : a.provider === "Historia niepobrana" ? "Wczytaj wykres tej spółki" : "Sprawdź dane historii";
     const riskPctTxt = a.riskPct != null && a.riskPct > 0 ? `${a.riskPct}%` : null;
+    const riskStatusText = riskPctTxt ? `Zmienność: ${a.risk} · ATR(14) ${riskPctTxt}` : "Zmienność: wczytaj świece, aby policzyć ATR(14)";
+    const rawScore = a.chance > 0 ? 50 + (a.factors || []).reduce((sum, factor) => sum + (Number(factor.weight) || 0), 0) : null;
+    const scoreMath = a.chance > 0 && a.factors?.length
+      ? `50 ${a.factors.map(f => `${f.weight > 0 ? "+" : "−"}${Math.abs(f.weight)}`).join(" ")} = ${rawScore}/100${rawScore !== a.chance ? ` (wynik ograniczono do ${a.chance}/100)` : ""}`
+      : "Bilans nie został policzony — brakuje historii świec";
     const threatsList = (Array.isArray(a.threats) && a.threats.length ? a.threats : a.risks) || [];
     return `<div class="inst-card ${exp ? "expanded" : ""}">
       <div class="inst-head" data-exp="${esc(i.symbol)}">
@@ -2610,7 +2615,7 @@ function renderInstruments() {
       </div>
       <div class="inst-summary">
         <span class="pill ${stanceCls}">${esc(a.stance)}</span>
-        <span class="pill ${riskCls(a.risk)}">Ryzyko zmienności: ${esc(a.risk)}</span>
+        <span class="pill ${riskCls(a.risk)}" title="ATR(14) liczy średni rzeczywisty zakres ostatnich świec. Poziom ryzyka jest historyczną klasyfikacją zmienności.">${esc(riskStatusText)}</span>
         <span class="pill ${sentCls(a.sent)}">${esc(a.sent)}</span>
         ${riskPctTxt ? `<span class="pill" title="ATR(14) podzielony przez ostatnią cenę; historyczny zakres wahań, nie prognoza straty">ATR(14): ${riskPctTxt}</span>` : ""}
         <span style="margin-left:auto;font-size:12px;font-weight:700;color:${a.chance > 0 ? "var(--red-bright)" : "var(--text-sec)"};">${dataStatusLabel}</span>
@@ -2619,7 +2624,7 @@ function renderInstruments() {
         ${miniInstrumentChart(i.symbol)}
         <div class="just-box" style="margin-bottom:10px;border-color:${!hasVerdict ? 'var(--border-strong)' : verdictYes ? 'rgba(34,197,94,.45)' : 'rgba(239,35,60,.45)'};"><h4>Werdykt reguł TA + Borysek${a.isAi ? ` · objaśnienie ${esc(a.provider.split(" · ")[0])}` : ""}: ${!hasVerdict ? "BRAK DANYCH" : verdictYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
           ${hasVerdict && a.confidenceLabel ? `<p style="margin-top:-2px;"><span class="pill ${verdictYes ? "pill-green" : "pill-neg"}">${esc(a.confidenceLabel)}</span><span class="pill pill-muted">Bilans sygnałów ${a.chance}/100 · próg TAK 58/100</span>${riskPctTxt ? ` <span class="pill" title="ATR(14) podzielony przez ostatnią cenę">ATR(14): ${riskPctTxt}</span>` : ""} <span class="pill pill-muted">${esc(a.provider)}</span></p>` : ""}
-          <p>Wynik /100 to bilans punktów z reguł technicznych i nagłówków, nie prawdopodobieństwo zysku. Punktacja startuje od 50; reguły dodają lub odejmują wagi pokazane poniżej. Próg TAK wynosi 58/100.</p><p style="white-space:pre-line;line-height:1.55;">${a.isAi ? "Wyjaśnienie AI:\n" : "Dlaczego: "}${esc(a.justification)}</p>${a.factors?.length ? `<div style="display:grid;gap:4px;margin-top:8px;">${a.factors.map(f => `<div class="signal-item"><b>${f.weight > 0 ? "+" : ""}${f.weight} pkt · ${esc(f.title)}</b><div style="font-size:11px;color:var(--text-sec);">${esc(f.detail)}</div></div>`).join("")}</div>` : ""}</div>
+          <p>Wynik /100 to bilans punktów z reguł technicznych i nagłówków, nie prawdopodobieństwo zysku. Próg TAK wynosi 58/100. Tak powstaje bieżący wynik: <b>${esc(scoreMath)}</b>.</p><p style="white-space:pre-line;line-height:1.55;">${a.isAi ? "Wyjaśnienie AI:\n" : "Dlaczego: "}${esc(a.justification)}</p>${a.factors?.length ? `<div style="display:grid;gap:4px;margin-top:8px;">${a.factors.map(f => `<div class="signal-item"><b>${f.weight > 0 ? "+" : ""}${f.weight} pkt · ${esc(f.title)}</b><div style="font-size:11px;color:var(--text-sec);">${esc(f.detail)}</div></div>`).join("")}</div>` : ""}</div>
         <div class="metrics-row">
           <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance > 0 ? `${a.chance}/100` : "—"}</strong><span>${a.chance > 0 ? "bilans" : "brak danych"}</span></div></div>
           <div style="flex:1;min-width:200px;">

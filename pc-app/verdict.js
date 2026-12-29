@@ -89,8 +89,19 @@
     const n = closes.length;
     const lastClose = closes[n - 1];
 
+    const sma20 = smaAt(closes, 20, n - 1);
     const sma50 = smaAt(closes, 50, n - 1);
     const sma200 = smaAt(closes, 200, n - 1);
+
+    if (sma20 != null) {
+      if (lastClose >= sma20) {
+        score += 4;
+        pros.push({ title: "Kurs nad SMA 20", detail: `Ostatnie zamknięcie (${lastClose.toFixed(2)}) jest nad średnią z 20 świec (${sma20.toFixed(2)}).`, weight: 4 });
+      } else {
+        score -= 4;
+        cons.push({ title: "Kurs pod SMA 20", detail: `Ostatnie zamknięcie (${lastClose.toFixed(2)}) jest pod średnią z 20 świec (${sma20.toFixed(2)}).`, weight: -4 });
+      }
+    }
 
     // 1. Trend długoterminowy
     if (sma200 != null) {
@@ -126,6 +137,18 @@
           detail: `Cena pozostaje poniżej średniej z 50 sesji (${sma50.toFixed(2)}).`,
           weight: -7
         });
+      }
+    }
+
+    const ema9 = ind.ema9 != null ? Number(ind.ema9) : null;
+    const ema21 = ind.ema21 != null ? Number(ind.ema21) : null;
+    if (ema9 != null && ema21 != null && Number.isFinite(ema9) && Number.isFinite(ema21)) {
+      if (ema9 >= ema21) {
+        score += 4;
+        pros.push({ title: "EMA 9 nad EMA 21", detail: `Szybsza średnia EMA 9 (${ema9.toFixed(2)}) jest nad EMA 21 (${ema21.toFixed(2)}).`, weight: 4 });
+      } else {
+        score -= 4;
+        cons.push({ title: "EMA 9 pod EMA 21", detail: `Szybsza średnia EMA 9 (${ema9.toFixed(2)}) jest pod EMA 21 (${ema21.toFixed(2)}).`, weight: -4 });
       }
     }
 
@@ -184,6 +207,18 @@
       }
     }
 
+    const stochK = ind.stochK != null ? Number(ind.stochK) : null;
+    const stochD = ind.stochD != null ? Number(ind.stochD) : null;
+    if (stochK != null && stochD != null && Number.isFinite(stochK) && Number.isFinite(stochD)) {
+      if (stochK > stochD) {
+        score += 2;
+        pros.push({ title: "Stochastic %K nad %D", detail: `Ostatni odczyt %K (${stochK.toFixed(1)}) jest nad %D (${stochD.toFixed(1)}); to krótkoterminowy sygnał momentum, nie prognoza.`, weight: 2 });
+      } else if (stochK < stochD) {
+        score -= 2;
+        cons.push({ title: "Stochastic %K pod %D", detail: `Ostatni odczyt %K (${stochK.toFixed(1)}) jest pod %D (${stochD.toFixed(1)}); to krótkoterminowy sygnał momentum, nie prognoza.`, weight: -2 });
+      }
+    }
+
     const histArr = Array.isArray(ind.macdHist) ? ind.macdHist.filter(v => v != null) : [];
     if (histArr.length >= 2) {
       const hLast = Number(histArr[histArr.length - 1]);
@@ -228,61 +263,69 @@
     }
 
     // 4. Stopa zwrotu 1Y/2Y, drawdown i zmienność ATR
-    const lookback1y = Math.min(252, n - 1);
-    const ret1yPct = lookback1y >= 20 && closes[n - 1 - lookback1y] > 0
-      ? ((lastClose / closes[n - 1 - lookback1y]) - 1) * 100
+    const returnBars = Math.min(252, n - 1);
+    const returnPct = returnBars >= 20 && closes[n - 1 - returnBars] > 0
+      ? ((lastClose / closes[n - 1 - returnBars]) - 1) * 100
       : null;
-    if (ret1yPct != null) {
-      if (ret1yPct >= 10) {
+    if (returnPct != null) {
+      const returnStart = candles[n - 1 - returnBars]?.date || "data początkowa niepodana";
+      const returnEnd = candles[n - 1]?.date || "data końcowa niepodana";
+      if (returnPct >= 10) {
         score += 5;
         pros.push({
-          title: `Dodatnia stopa zwrotu (${ret1yPct.toFixed(1)}%)`,
-          detail: `W horyzoncie ok. ${lookback1y} sesji instrument zyskał +${ret1yPct.toFixed(1)}%.`,
+          title: `Dodatnia stopa zwrotu w badanym okresie (+${returnPct.toFixed(1)}%)`,
+          detail: `Zmiana zamknięcia od ${returnStart} do ${returnEnd} wyniosła +${returnPct.toFixed(1)}% (${returnBars} odstępów między świecami).`,
           weight: 5
         });
-      } else if (ret1yPct <= -12) {
+      } else if (returnPct <= -12) {
         score -= 5;
         cons.push({
-          title: `Ujemna stopa zwrotu (${ret1yPct.toFixed(1)}%)`,
-          detail: `W ostatnich ${lookback1y} sesjach kurs stracił ${ret1yPct.toFixed(1)}%.`,
+          title: `Ujemna stopa zwrotu w badanym okresie (${returnPct.toFixed(1)}%)`,
+          detail: `Zmiana zamknięcia od ${returnStart} do ${returnEnd} wyniosła ${returnPct.toFixed(1)}% (${returnBars} odstępów między świecami).`,
           weight: -5
         });
       }
     }
 
-    const peak = Math.max.apply(null, highs.slice(-Math.min(252, n)));
+    const peakWindow = highs.slice(-Math.min(252, n));
+    const peak = Math.max.apply(null, peakWindow);
+    const peakLocalIdx = peakWindow.indexOf(peak);
+    const peakIdx = n - peakWindow.length + peakLocalIdx;
+    const peakDate = candles[peakIdx]?.date || "data maksimum niepodana";
+    const windowStart = candles[n - peakWindow.length]?.date || "data początkowa niepodana";
+    const windowEnd = candles[n - 1]?.date || "data końcowa niepodana";
     const drawdownPct = peak > 0 ? ((peak - lastClose) / peak) * 100 : 0;
     if (drawdownPct > 28) {
       score -= 6;
       cons.push({
-        title: `Głębokie obsunięcie od szczytu (-${drawdownPct.toFixed(1)}%)`,
-        detail: `Cena jest ponad ${drawdownPct.toFixed(0)}% poniżej maksimum z ostatnich 12 miesięcy.`,
+        title: `Obsunięcie od maksimum badanego okresu (-${drawdownPct.toFixed(1)}%)`,
+        detail: `Ostatnie zamknięcie jest ${drawdownPct.toFixed(1)}% poniżej najwyższego maksimum świecy ${peakDate}; badane okno: ${windowStart}–${windowEnd} (${peakWindow.length} świec).`,
         weight: -6
       });
     } else if (drawdownPct <= 8) {
       score += 4;
       pros.push({
-        title: `Blisko maksimów (-${drawdownPct.toFixed(1)}% od szczytu)`,
-        detail: "Kurs porusza się blisko rocznych szczytów, co świadczy o stabilnym popycie.",
+        title: `Blisko maksimum badanego okresu (-${drawdownPct.toFixed(1)}%)`,
+        detail: `Ostatnie zamknięcie jest ${drawdownPct.toFixed(1)}% poniżej najwyższego maksimum świecy ${peakDate} w oknie ${windowStart}–${windowEnd} (${peakWindow.length} świec).`,
         weight: 4
       });
     }
 
     const atrPct = calcAtrPct(candles);
     if (atrPct != null) {
-      if (atrPct > 4.2) {
-        score -= 5;
+      if (atrPct >= 3.2) {
+        score -= 4;
         cons.push({
-          title: `Podwyższona zmienność (ATR ${atrPct.toFixed(2)}%)`,
-          detail: "Dzienne wahania przekraczają 4% wartości kursu, co podnosi ryzyko poślizgu i szumu.",
-          weight: -5
+          title: `Wysoka zmienność historyczna (ATR ${atrPct.toFixed(2)}%)`,
+          detail: `Średni rzeczywisty zakres ostatnich 14 świec wynosi ${atrPct.toFixed(2)}% ostatniego zamknięcia. To miara historyczna, nie prognoza straty.`,
+          weight: -4
         });
-      } else if (atrPct <= 2.2) {
-        score += 4;
+      } else if (atrPct <= 1.25) {
+        score += 2;
         pros.push({
-          title: `Umiarkowana zmienność (ATR ${atrPct.toFixed(2)}%)`,
-          detail: "Spokojny profil dziennych wahań sprzyja przewidywalnemu zarządzaniu ryzykiem.",
-          weight: 4
+          title: `Niska zmienność historyczna (ATR ${atrPct.toFixed(2)}%)`,
+          detail: `Średni rzeczywisty zakres ostatnich 14 świec wynosi ${atrPct.toFixed(2)}% ostatniego zamknięcia. To miara historyczna, nie prognoza straty.`,
+          weight: 2
         });
       }
     }
@@ -405,7 +448,8 @@
         rsi14,
         adx14,
         atrPct,
-        ret1yPct: ret1yPct != null ? Number(ret1yPct.toFixed(2)) : null,
+        returnPct: returnPct != null ? Number(returnPct.toFixed(2)) : null,
+        returnBars,
         drawdownPct: Number(drawdownPct.toFixed(2)),
         newsPos,
         newsNeg,
