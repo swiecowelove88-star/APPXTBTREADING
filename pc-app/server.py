@@ -10,6 +10,7 @@ Zaawansowany lokalny serwer analityczny dla wersji PC aplikacji XTB Analizator.
 """
 from __future__ import annotations
 import email.utils
+import datetime as dt
 from email.message import EmailMessage
 import html
 import json
@@ -457,6 +458,121 @@ _NBP_CACHE: dict[str, float] = {}
 _QUOTE_CACHE: dict[str, tuple[float, dict]] = {}
 _HIST_CACHE: dict[str, tuple[float, dict]] = {}
 _CACHE_LOCK = threading.Lock()
+_SEC_CACHE: dict[str, tuple[float, dict]] = {}
+
+
+def fetch_sec_company_facts(ticker: str) -> dict:
+    """Free factual fallback for US issuers: official SEC ticker map + XBRL facts."""
+    ticker = ticker.upper().strip()
+    if not re.fullmatch(r"[A-Z0-9.-]{1,12}", ticker):
+        raise ValueError("SEC obsługuje tu wyłącznie tickery spółek amerykańskich.")
+    with _CACHE_LOCK:
+        cached = _SEC_CACHE.get(ticker)
+        if cached and time.time() - cached[0] < 6 * 3600:
+            return cached[1]
+    headers = {"User-Agent": "XTBAnalizator/3.2 EDGAR public data viewer", "Host": "www.sec.gov"}
+    with urllib.request.urlopen(urllib.request.Request("https://www.sec.gov/files/company_tickers.json", headers=headers), timeout=15) as response:
+        companies = json.loads(response.read().decode("utf-8", "ignore"))
+    hit = next((x for x in companies.values() if str(x.get("ticker", "")).upper() == ticker), None)
+    if not hit:
+        raise ValueError("SEC nie ma sprawozdań dla tego tickera (źródło obejmuje emitentów raportujących do USA).")
+    cik = str(hit["cik_str"]).zfill(10)
+    req = urllib.request.Request(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json", headers={**headers, "Host": "data.sec.gov"})
+    with urllib.request.urlopen(req, timeout=20) as response:
+        payload = json.loads(response.read().decode("utf-8", "ignore"))
+    gaap = (payload.get("facts") or {}).get("us-gaap") or {}
+
+    aliases = {
+        "totalRevenue": ("RevenueFromContractWithCustomerExcludingAssessedTax", "SalesRevenueNet", "Revenues", "RevenueFromContractWithCustomerIncludingAssessedTax"),
+        "grossProfit": ("GrossProfit",), "operatingIncome": ("OperatingIncomeLoss",),
+        "netIncome": ("NetIncomeLoss", "ProfitLoss"), "reportedEPS": ("EarningsPerShareDiluted", "EarningsPerShareBasic"),
+        "totalAssets": ("Assets",), "totalLiabilities": ("Liabilities",),
+        "totalShareholderEquity": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+        "cashAndCashEquivalentsAtCarryingValue": ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"),
+        "operatingCashflow": ("NetCashProvidedByUsedInOperatingActivities",),
+        "capitalExpenditures": ("PaymentsToAcquirePropertyPlantAndEquipment",),
+        "cashflowFromFinancing": ("NetCashProvidedByUsedInFinancingActivities",),
+    }
+
+    def concept_values(names, units, annual):
+        values = []
+        for name in names:
+            concept = gaap.get(name) or {}
+            unit_sets = concept.get("units") or {}
+            chosen_unit = next((u for u in units if u in unit_sets), None)
+            if not chosen_unit:
+                continue
+            for item in unit_sets[chosen_unit]:
+                form, start = item.get("form"), item.get("start")
+                if form not in ("10-K", "10-Q", "20-F", "6-K") or not item.get("end"):
+                    continue
+                if start:
+                    days = (dt.date.fromisoformat(item["end"]) - dt.date.fromisoformat(start)).days
+                    if annual and not 320 <= days <= 390: continue
+                    if not annual and not 65 <= days <= 115: continue
+                elif name not in aliases["totalAssets"] + aliases["totalLiabilities"] + aliases["totalShareholderEquity"] + aliases["cashAndCashEquivalentsAtCarryingValue"]:
+                    continue
+                if annual and item.get("form") not in ("10-K", "20-F"): continue
+                if not annual and item.get("form") not in ("10-Q", "6-K"): continue
+                values.append(item)
+            if values:
+                break
+        by_end = {}
+        for item in sorted(values, key=lambda x: (x.get("end", ""), x.get("filed", ""))):
+            by_end[item["end"]] = item
+        return list(by_end.values())[-6:]
+
+    def statement(annual, names):
+        out = {}
+        for field, concepts in aliases.items():
+            units = ("USD/shares", "USD") if field == "reportedEPS" else ("USD",)
+            for item in concept_values(concepts, units, annual):
+                out.setdefault(item["end"], {"fiscalDateEnding": item["end"]})[field] = item.get("val")
+        # Point-in-time balance facts have no duration, so join latest filings by period end.
+        return sorted(out.values(), key=lambda x: x["fiscalDateEnding"], reverse=True)
+
+    all_annual, all_quarterly = statement(True, aliases), statement(False, aliases)
+    # Split the available facts into three clean report groups.
+    income_fields = {"totalRevenue", "grossProfit", "operatingIncome", "netIncome", "reportedEPS"}
+    balance_fields = {"totalAssets", "totalLiabilities", "totalShareholderEquity", "cashAndCashEquivalentsAtCarryingValue"}
+    cash_fields = {"operatingCashflow", "capitalExpenditures", "cashflowFromFinancing"}
+    def select_fields(rows, keys):
+        return [{k: v for k, v in row.items() if k == "fiscalDateEnding" or k in keys} for row in rows if any(k in row for k in keys)]
+    result = {
+        "profile": {"name": payload.get("entityName") or hit.get("title")},
+        "income": {"annualReports": select_fields(all_annual, income_fields), "quarterlyReports": select_fields(all_quarterly, income_fields)},
+        "balance": {"annualReports": select_fields(all_annual, balance_fields), "quarterlyReports": select_fields(all_quarterly, balance_fields)},
+        "cashflow": {"annualReports": select_fields(all_annual, cash_fields), "quarterlyReports": select_fields(all_quarterly, cash_fields)},
+        "dividends": {"data": []}, "metrics": {}, "source": "SEC EDGAR"
+    }
+
+    div_names = ("CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid")
+    div_values = concept_values(div_names, ("USD/shares",), False)
+    result["dividends"]["data"] = [{"ex_dividend_date": x["end"], "amount": x["val"], "currency": "USD/akcję"} for x in div_values]
+    # SEC reported shares + Yahoo's actual quote provide a clearly sourced market cap estimate.
+    dei = (payload.get("facts") or {}).get("dei") or {}
+    share_units = (dei.get("EntityCommonStockSharesOutstanding") or {}).get("units") or {}
+    share_items = share_units.get("shares") or []
+    share_items = sorted((x for x in share_items if x.get("val") and x.get("end")), key=lambda x: (x.get("end", ""), x.get("filed", "")))
+    price_data = None
+    try:
+        price_data = fetch_yahoo_history(ticker, interval="1y", limit=300)
+    except Exception:
+        pass
+    if price_data and price_data.get("candles"):
+        candles = price_data["candles"]
+        result["metrics"]["52WeekHigh"] = max(x["high"] for x in candles)
+        result["metrics"]["52WeekLow"] = min(x["low"] for x in candles)
+        if share_items:
+            result["metrics"]["marketCapitalization"] = round(candles[-1]["close"] * float(share_items[-1]["val"]) / 1_000_000, 2)
+        quarter_rows = result["income"]["quarterlyReports"][:4]
+        eps = [float(x["reportedEPS"]) for x in quarter_rows if x.get("reportedEPS") is not None]
+        if len(eps) == 4 and sum(eps) != 0:
+            result["metrics"]["epsTTM"] = round(sum(eps), 4)
+            result["metrics"]["peTTM"] = round(candles[-1]["close"] / sum(eps), 2)
+    with _CACHE_LOCK:
+        _SEC_CACHE[ticker] = (time.time(), result)
+    return result
 
 
 def send_email_smtp(host: str, port: int, user: str, password: str, sender: str, to_addr: str, subject: str, body: str, use_ssl: bool = False) -> None:
@@ -2220,9 +2336,28 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                         except Exception as exc:
                             result["errors"][label] = sanitize(str(exc))
                 elif not finnhub_key:
-                    result["errors"]["profile"] = "Dane spółki i rekomendacje wymagają klucza Finnhub."
+                    result["errors"]["recommendations"] = "Opinie analityków nie są publikowane przez SEC; ten panel wymaga źródła z ocenami, np. Finnhub."
                 else:
-                    result["errors"]["profile"] = "Finnhub nie potwierdził pokrycia tego symbolu."
+                    result["errors"]["recommendations"] = "Finnhub nie potwierdził pokrycia tego symbolu."
+                # SEC EDGAR is a free, keyless fallback for US issuers. It supplies filings,
+                # not analyst opinions. Preserve provider data where it already exists.
+                try:
+                    sec_data = fetch_sec_company_facts(symbol)
+                    for key in ("profile", "income", "balance", "cashflow", "dividends"):
+                        current = result["data"].get(key)
+                        fallback = sec_data.get(key)
+                        if not current or (key in ("income", "balance", "cashflow") and not (current.get("annualReports") or current.get("quarterlyReports"))) or (key == "dividends" and not current.get("data")):
+                            result["data"][key] = fallback
+                    sec_metrics = sec_data.get("metrics") or {}
+                    if sec_metrics:
+                        current_metric = result["data"].get("metrics") or {}
+                        merged_metrics = {**sec_metrics, **(current_metric.get("metric") or {})}
+                        result["data"]["metrics"] = {"metric": merged_metrics}
+                    if "profile" in result["data"]:
+                        result["errors"].pop("profile", None)
+                    result["source"].append("SEC EDGAR + Yahoo Finance")
+                except Exception as exc:
+                    result["errors"]["sec"] = sanitize(str(exc))
                 result["source"] = list(dict.fromkeys(result["source"]))
                 self._send_json(200, result)
             except Exception as exc:

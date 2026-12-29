@@ -2691,7 +2691,7 @@ function renderCompanyResearch(symbol) {
   const rec = Array.isArray(d.recommendations) ? d.recommendations[0] : null;
   const recText = rec ? `Okres ${esc(rec.period || "—")} · kupuj ${Number(rec.strongBuy || 0) + Number(rec.buy || 0)} · trzymaj ${Number(rec.hold || 0)} · sprzedaj ${Number(rec.sell || 0) + Number(rec.strongSell || 0)} · źródło Finnhub` : esc(errs.recommendations || "Brak ocen analityków od dostawcy.");
   const profile = d.profile || {}, metrics = d.metrics?.metric || {};
-  const metricItems = [["marketCapitalization","Kapitalizacja (mln USD)"],["peTTM","P/E TTM"],["epsTTM","EPS TTM"],["52WeekHigh","Maks. 52 tyg."],["52WeekLow","Min. 52 tyg."],["dividendYieldIndicatedAnnual","Stopa dywidendy (%)"]];
+  const metricItems = [["marketCapitalization","Kapitalizacja (mln, waluta źródła)"],["peTTM","P/E TTM"],["epsTTM","EPS TTM"],["52WeekHigh","Maks. 52 tyg."],["52WeekLow","Min. 52 tyg."],["dividendYieldIndicatedAnnual","Stopa dywidendy (%)"]];
   return `<section class="just-box" style="margin:10px 0;"><h4>Dane spółki · źródło: ${esc((record.source || []).join(" + ") || "brak")}</h4>
     <p>${profile.name ? `${esc(profile.name)} · ${esc(profile.exchange || "giełda niepodana")} · ${esc(profile.currency || "waluta niepodana")}` : esc(errs.profile || "Opis profilu niedostępny — potrzebny klucz Finnhub.")}</p>
     ${profile.weburl ? `<p><a href="${esc(profile.weburl)}" target="_blank" rel="noopener">Strona spółki</a></p>` : ""}
@@ -2702,7 +2702,7 @@ function renderCompanyResearch(symbol) {
       <div><b>Bilans</b>${fields("balance", annual ? "annual" : "quarter", [["totalAssets","Aktywa razem"],["totalLiabilities","Zobowiązania razem"],["totalShareholderEquity","Kapitał własny"],["cashAndCashEquivalentsAtCarryingValue","Gotówka"]])}</div>
       <div><b>Przepływy pieniężne</b>${fields("cashflow", annual ? "annual" : "quarter", [["operatingCashflow","Operacyjne"],["capitalExpenditures","Nakłady inwestycyjne"],["cashflowFromFinancing","Finansowanie"],["profitLoss","Zysk netto"]])}</div>
     </div><h4 style="margin-top:12px">Dywidendy</h4><div>${dividends}</div><h4 style="margin-top:12px">Oceny analityków</h4><p>${recText}</p>
-    <small>Wartości i okresy pochodzą z odpowiedzi dostawców. Brak wartości oznacza, że dostawca jej nie zwrócił; nie podstawiamy przykładowych danych. Alpha Vantage może ograniczać wybrane funkcje i liczbę zapytań.</small>
+    <small>Wartości i okresy pochodzą z odpowiedzi dostawców. SEC EDGAR bez klucza obejmuje spółki raportujące w USA; wykresy 52-tygodniowe i wyliczone wskaźniki wykorzystują historię Yahoo Finance. Brak wartości oznacza brak danych, a nie zero. Opinie analityków wymagają Finnhub; nie generujemy ich z modelu. Alpha Vantage może ograniczać dostępne funkcje i liczbę zapytań.</small>
   </section>`;
 }
 
