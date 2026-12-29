@@ -1218,11 +1218,14 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Wykres świecowy · ${mapOf("1mo" to "1 mies.", "6mo" to "6 mies.", "1y" to "1 rok", "5y" to "5 lat")[interval] ?: interval}", style = MaterialTheme.typography.labelLarge)
+                Text("Wykres świecowy · ${mapOf("1d" to "1 dzień", "5d" to "5 dni", "1mo" to "1 miesiąc", "3mo" to "3 miesiące", "6mo" to "6 miesięcy", "1y" to "1 rok", "2y" to "2 lata", "5y" to "5 lat", "max" to "maksimum")[interval] ?: interval}", style = MaterialTheme.typography.labelLarge)
                 Text(source ?: if (candles.isEmpty()) "Pobieranie…" else "Cena ($currency)", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("1mo" to "1M", "6mo" to "6M", "1y" to "1R", "5y" to "5L").forEach { (value, label) ->
+                listOf(
+                    "1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M",
+                    "6mo" to "6M", "1y" to "1Y", "2y" to "2Y", "5y" to "5Y", "max" to "MAX"
+                ).forEach { (value, label) ->
                     FilterChip(selected = interval == value, onClick = { if (interval != value) onSelectInterval(value) }, label = { Text(label) })
                 }
             }

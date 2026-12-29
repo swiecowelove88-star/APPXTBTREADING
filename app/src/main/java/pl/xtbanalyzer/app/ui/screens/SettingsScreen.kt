@@ -56,6 +56,7 @@ import pl.xtbanalyzer.app.ui.components.AiProviderConfigSheet
 import pl.xtbanalyzer.app.ui.components.StatusPill
 import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
 import pl.xtbanalyzer.app.ui.theme.XtbColors
+import pl.xtbanalyzer.app.BuildConfig
 
 @Composable
 fun SettingsScreen(
@@ -424,6 +425,14 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+        item {
+            Text(
+                text = "XTB Analizator · wersja ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = XtbColors.TextMuted,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp)
+            )
         }
     }
 

@@ -115,7 +115,7 @@ class BorysekState(private val prefs: SharedPreferences) {
         private set
     internal var dragging: Boolean = false
 
-    fun setEnabled(value: Boolean) {
+    fun updateEnabled(value: Boolean) {
         enabled = value
         prefs.edit().putBoolean(KEY_ENABLED, value).apply()
     }

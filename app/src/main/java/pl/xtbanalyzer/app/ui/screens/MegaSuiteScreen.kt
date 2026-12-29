@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -29,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -54,6 +52,7 @@ import pl.xtbanalyzer.app.data.remote.MarketDataRepository
 import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
 import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
+import pl.xtbanalyzer.app.BuildConfig
 import pl.xtbanalyzer.app.ui.components.StatusPill
 import pl.xtbanalyzer.app.ui.MainUiState
 import pl.xtbanalyzer.app.ui.components.redBlackTextFieldColors
@@ -104,39 +103,12 @@ private val SUITE_TICKERS = listOf(
 @Composable
 fun MegaSuiteScreen(uiState: MainUiState) {
     var activeTab by remember { mutableStateOf(MegaTab.CHART) }
-    var isRealMode by remember { mutableStateOf(false) }
-    var showRealConfirm by remember { mutableStateOf(false) }
     val repo = remember { MarketDataRepository() }
     val appTickers = remember(uiState.instruments) {
         uiState.instruments.mapNotNull { instrument ->
             val yahoo = instrument.yahooSymbol?.takeIf { it.isNotBlank() } ?: instrument.xtbSymbol.takeIf { it.isNotBlank() }
             yahoo?.let { Triple(instrument.xtbSymbol, it, instrument.stooqCode.orEmpty()) }
         }.ifEmpty { SUITE_TICKERS }
-    }
-
-    if (showRealConfirm) {
-        AlertDialog(
-            onDismissRequest = { showRealConfirm = false },
-            containerColor = XtbColors.Surface,
-            title = { Text("Przełączenie na tryb REAL", color = XtbColors.TextPrimary) },
-            text = {
-                Text(
-                    "Tryb REAL oznacza wyłącznie etykiety kalkulacji i symulacji. Aplikacja nie składa automatycznych zleceń ani nie łączy się z kontem transakcyjnym XTB. Czy potwierdzasz świadomość ryzyka utraty kapitału?",
-                    color = XtbColors.TextSecondary
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { isRealMode = true; showRealConfirm = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red)
-                ) { Text("Potwierdzam") }
-            },
-            dismissButton = {
-                TextButton(onClick = { isRealMode = false; showRealConfirm = false }) {
-                    Text("Zostań w DEMO", color = XtbColors.TextSecondary)
-                }
-            }
-        )
     }
 
     LazyColumn(
@@ -154,50 +126,7 @@ fun MegaSuiteScreen(uiState: MainUiState) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Narzędzia XTB", style = MaterialTheme.typography.headlineSmall)
-                    Text("Pełny pakiet analityczny v3.2", style = MaterialTheme.typography.bodySmall)
-                }
-                StatusPill(
-                    text = if (isRealMode) "TRYB REAL" else "TRYB DEMO",
-                    textColor = if (isRealMode) Color.White else XtbColors.Positive,
-                    backgroundColor = if (isRealMode) XtbColors.Red else XtbColors.PositiveBg
-                )
-            }
-        }
-
-        item {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isRealMode) XtbColors.RedDarkContainer else XtbColors.Surface,
-                border = BorderStroke(1.dp, if (isRealMode) XtbColors.Red else XtbColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (isRealMode) "Aktywny tryb oznaczeń REAL" else "Domyślny tryb DEMO",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Text(
-                            "Aplikacja działa analitycznie i nie składa zleceń.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Switch(
-                        checked = isRealMode,
-                        onCheckedChange = { checked ->
-                            if (checked) showRealConfirm = true else isRealMode = false
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = XtbColors.Red,
-                            uncheckedThumbColor = XtbColors.Positive,
-                            uncheckedTrackColor = XtbColors.Border
-                        )
-                    )
+                    Text("Pakiet analityczny · wersja ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -233,7 +162,7 @@ fun MegaSuiteScreen(uiState: MainUiState) {
                 MegaTab.REBALANCE -> RebalanceModuleCard()
                 MegaTab.BONDS -> BondsModuleCard()
                 MegaTab.CALC -> CalcAndJournalCard()
-                MegaTab.XTB_CALC -> XtbCalcModuleCard(repo, isRealMode)
+                MegaTab.XTB_CALC -> XtbCalcModuleCard(repo)
                 MegaTab.GUIDE -> GuideModuleCard()
             }
         }
@@ -1162,7 +1091,7 @@ private fun CalcAndJournalCard() {
 }
 
 @Composable
-private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
+private fun XtbCalcModuleCard(repo: MarketDataRepository) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var openP by remember { mutableStateOf("2600") }
@@ -1205,7 +1134,7 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
                     contractSize = 100.0,
                     leverage = lev.toDoubleOrNull() ?: 20.0
                 )
-                result = "[${if (isRealMode) "REAL" else "DEMO"}] Depozyt: ${r.requiredMargin} | Zysk netto: ${r.netProfit} | ROI: ${r.returnOnMarginPct}%\n(xAPI publiczne wyłączone 14.03.2025)"
+                result = "Szacowany depozyt: ${r.requiredMargin} | Szacowany wynik netto: ${r.netProfit} | Zwrot z depozytu: ${r.returnOnMarginPct}%"
             },
             colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
             modifier = Modifier.fillMaxWidth()

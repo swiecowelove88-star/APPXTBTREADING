@@ -237,7 +237,7 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         onOpenDisclaimer = { showDisclaimer = true },
                         borysekEnabled = borysek.enabled,
                         onBorysekEnabledChanged = {
-                            borysek.setEnabled(it)
+                            borysek.updateEnabled(it)
                             if (!it) showBorysekChat = false
                         },
                         borysekRoamEnabled = borysek.roamEnabled,

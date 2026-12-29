@@ -346,7 +346,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 yahooSymbol = instrument.yahooSymbol ?: instrument.xtbSymbol,
                 stooqCode = instrument.stooqCode,
                 interval = interval,
-                limit = 120,
+                limit = 400,
                 preferredSource = "auto"
             )
             _uiState.update { it.copy(chartCandles = it.chartCandles + (symbol to candles), chartSources = it.chartSources + (symbol to source), chartIntervals = it.chartIntervals + (symbol to interval)) }

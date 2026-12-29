@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-Windows-Setup.exe"><img src="https://img.shields.io/badge/Pobierz-Setup%20Windows%2010%2F11-e11d36?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz instalator Windows 10/11"></a>
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk"><img src="https://img.shields.io/badge/Pobierz-Android%20APK-19c37d?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK dla Androida"></a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest"><img src="https://img.shields.io/badge/Pobierz-Setup%20Windows%2010%2F11-e11d36?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz instalator Windows 10/11"></a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest"><img src="https://img.shields.io/badge/Pobierz-Android%20APK-19c37d?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK dla Androida"></a>
   <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases"><img src="https://img.shields.io/badge/Wydania-PC%20%2B%20Android-e11d36?style=for-the-badge&logo=github&logoColor=white" alt="Wydania aplikacji"></a>
   <img src="https://img.shields.io/badge/platforma-Windows%20%7C%20Android-15151b?style=for-the-badge" alt="Windows i Android">
 </p>
@@ -112,7 +112,7 @@ Jeżeli widzisz `Brak danych`, sprawdź ticker, zakres czasu, połączenie, limi
 
 ### Windows / PC
 
-**Instalator dla Windows 10/11 x64:** pobierz `XTB-Analizator-Windows-Setup.exe` z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). To własny instalator z animowanym ekranem. Umieszcza aplikację dla bieżącego konta, dodaje skróty na pulpicie i w Menu Start, a odinstalowanie jest dostępne w Ustawieniach → Aplikacje. Nie wymaga osobnej instalacji Pythona.
+**Instalator dla Windows 10/11 x64:** otwórz [najnowsze wydanie](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest) i wybierz `XTB-Analizator-Windows-Setup.exe`. To własny instalator z animowanym ekranem. Umieszcza aplikację dla bieżącego konta, dodaje skróty na pulpicie i w Menu Start, a odinstalowanie jest dostępne w Ustawieniach → Aplikacje. Nie wymaga osobnej instalacji Pythona.
 
 Po instalacji aplikacja otwiera się w osobnym oknie Windows. Wbudowany lokalny serwer jest dostępny wyłącznie na tym komputerze i zamyka się wraz z aplikacją. Przy pierwszym pobraniu Windows może pokazać ostrzeżenie SmartScreen, bo instalator nie ma podpisu komercyjnym certyfikatem. Pobieraj go wyłącznie z wydania tego repozytorium.
 
@@ -120,7 +120,9 @@ Po instalacji aplikacja otwiera się w osobnym oknie Windows. Wbudowany lokalny 
 
 ### Android
 
-Pobierz APK z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). Android może poprosić o zgodę na instalację aplikacji spoza sklepu — instaluj APK wyłącznie z zaufanego wydania tego repozytorium.
+Otwórz [najnowsze wydanie](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest) i pobierz `XTB-Analizator.apk`. Android może poprosić o zgodę na instalację aplikacji spoza sklepu — instaluj APK wyłącznie z zaufanego wydania tego repozytorium.
+
+Mobilny wykres ma zakresy `1D`, `5D`, `1M`, `3M`, `6M`, `1Y`, `2Y`, `5Y` i `MAX`; warstwy wykresu można włączać i wyłączać osobno. W **Ustawieniach → Maskotka Borysek** można go całkowicie ukryć albo włączyć spacer. Numer wersji APK jest na dole ekranu ustawień.
 
 ## Konfiguracja AI
 
