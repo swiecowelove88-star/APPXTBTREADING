@@ -442,7 +442,17 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
     }
 
 
-PORTFOLIO_OPS_FILE = os.path.join(BASE_DIR, "data", "portfolio_ops.json")
+if getattr(sys, "frozen", False):
+    # Installed Windows builds extract bundled web assets to a temporary folder.
+    # Keep user data in AppData so it survives app restarts and upgrades.
+    DATA_DIR = os.path.join(
+        os.environ.get("APPDATA", os.path.expanduser("~")),
+        "XTB Analizator PRO",
+        "data",
+    )
+else:
+    DATA_DIR = os.path.join(BASE_DIR, "data")
+PORTFOLIO_OPS_FILE = os.path.join(DATA_DIR, "portfolio_ops.json")
 _NBP_CACHE: dict[str, float] = {}
 _QUOTE_CACHE: dict[str, tuple[float, dict]] = {}
 _HIST_CACHE: dict[str, tuple[float, dict]] = {}
@@ -2597,15 +2607,21 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    # Bindowanie do 0.0.0.0 pozwala pobierać .apk z telefonu przez Wi-Fi (QR).
-    # Endpoint /api/proxy (AI i e-mail) pozostaje zablokowany wyłącznie dla 127.0.0.1!
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), XtbPcHandler)
-    lan_ip = get_lan_ip()
+    # Desktop installer uses loopback only; the batch launcher keeps LAN APK sharing.
+    bind_host = HOST if "--desktop" in sys.argv else "0.0.0.0"
+    server = ThreadingHTTPServer((bind_host, PORT), XtbPcHandler)
     url = f"http://127.0.0.1:{PORT}"
     print(f"XTB Terminal v3.2 dziala pod adresem: {url}")
-    print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
+    if bind_host == "0.0.0.0":
+        lan_ip = get_lan_ip()
+        print(f"Pobieranie APK przez Wi-Fi (QR): http://{lan_ip}:{PORT}/XTB-Analizator.apk")
+    else:
+        print("Tryb instalatora Windows: serwer dostępny tylko na tym komputerze.")
     print("Jesli przegladarka nie otworzyla sie sama, wklej adres lokalny do Chrome/Edge.")
-    print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
+    if bind_host == "0.0.0.0":
+        print("Aby zakonczyc, zamknij to okno lub nacisnij Ctrl+C.")
+    else:
+        print("Aby zakonczyc, wybierz Zamknij aplikacje w menu ikony obszaru powiadomien.")
     if "--open" in sys.argv:
         def _open():
             try:

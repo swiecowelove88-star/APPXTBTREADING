@@ -20,6 +20,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 *.zip
+dist/
+installer/windows/icon.ico
+build/windows-installer/
 git-push-log.txt
 .tools/
 githubproject/

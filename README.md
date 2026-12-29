@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-Setup-x64.exe"><img src="https://img.shields.io/badge/Pobierz-Setup%20Windows%2010%2F11-e11d36?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz instalator Windows 10/11"></a>
   <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk"><img src="https://img.shields.io/badge/Pobierz-Android%20APK-19c37d?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK dla Androida"></a>
   <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases"><img src="https://img.shields.io/badge/Wydania-PC%20%2B%20Android-e11d36?style=for-the-badge&logo=github&logoColor=white" alt="Wydania aplikacji"></a>
   <img src="https://img.shields.io/badge/platforma-Windows%20%7C%20Android-15151b?style=for-the-badge" alt="Windows i Android">
@@ -111,11 +112,11 @@ Jeżeli widzisz `Brak danych`, sprawdź ticker, zakres czasu, połączenie, limi
 
 ### Windows / PC
 
-1. Pobierz repozytorium lub archiwum PC z [GitHub Releases](https://github.com/swiecowelove88-star/APPXTBTREADING/releases).
-2. Uruchom `URUCHOM-WSZYSTKO.bat` i wybierz uruchomienie aplikacji albo otwórz `start-pc-app.bat`.
-3. Jeśli aplikacja uruchamia lokalny serwer, otwórz wskazany adres w przeglądarce (domyślnie `http://127.0.0.1:8787/`).
+**Instalator dla Windows 10/11 x64:** pobierz `XTB-Analizator-Setup-x64.exe` z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). Instalator działa dla bieżącego konta, oferuje skrót na pulpicie i w Menu Start, a aplikację można później usunąć w Ustawieniach → Aplikacje. Nie wymaga osobnej instalacji Pythona.
 
-Jeśli Python nie jest zainstalowany, skrypt startowy może otworzyć statyczny widok PC. Funkcje wymagające lokalnego serwera lub klucza dostawcy mogą wtedy być niedostępne.
+Po uruchomieniu aplikacja startuje lokalny serwer dostępny tylko na tym komputerze, otwiera domyślną przeglądarkę i działa w obszarze powiadomień Windows. Kliknij ikonę XTB Analizator PRO, aby ponownie otworzyć widok, lub wybierz **Zamknij aplikację**, żeby zakończyć serwer. Przy pierwszym pobraniu Windows może pokazać ostrzeżenie SmartScreen, bo instalator nie ma podpisu komercyjnym certyfikatem. Pobieraj go wyłącznie z wydania tego repozytorium.
+
+**Uruchomienie bez instalatora:** pobierz ZIP PC z [GitHub Releases](https://github.com/swiecowelove88-star/APPXTBTREADING/releases), rozpakuj i uruchom `URUCHOM-WSZYSTKO.bat`. W tym wariancie potrzebny jest Python 3, aby działały funkcje lokalnego serwera.
 
 ### Android
 
@@ -132,6 +133,15 @@ Możliwe pozycje dostawców obejmują OpenAI, DeepSeek, Groq, Google Gemini, Oll
 ## Budowanie i wydania
 
 Repozytorium zawiera wersję PC oraz projekt Android. Workflow GitHub Actions buduje APK i paczkę PC oraz uruchamia dostępne kontrole projektu. Aby zbudować Androida lokalnie, potrzebujesz JDK i Android SDK; zadania Gradle znajdziesz w katalogu `app`.
+
+Instalator Windows buduje workflow na Windowsie: PyInstaller pakuje lokalny serwer Pythona, ikonę i pliki interfejsu do aplikacji, a Inno Setup tworzy pojedynczy instalator. Do lokalnego budowania potrzebne są Python 3.12, Inno Setup 6 oraz pakiety z `installer/windows/requirements.txt`. Uruchom w PowerShell:
+
+```powershell
+python -m pip install -r installer\windows\requirements.txt
+.\installer\windows\build-windows-setup.ps1 -Version 3.2.0
+```
+
+Gotowy plik znajdziesz w `dist\windows\XTB-Analizator-Setup-x64.exe`. Ustawienia i zapisane operacje instalowanej aplikacji są przechowywane w profilu użytkownika Windows, więc aktualizacja programu nie powinna ich kasować.
 
 W przypadku problemu z kompilacją w GitHub Actions otwórz szczegóły konkretnego zadania i sprawdź pierwszy właściwy komunikat błędu. Status `cancelled` sam w sobie nie wskazuje błędu kodu — może oznaczać ręczne anulowanie lub przerwanie workflow.
 
