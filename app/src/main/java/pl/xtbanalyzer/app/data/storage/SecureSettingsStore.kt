@@ -40,6 +40,7 @@ class SecureSettingsStore(
     // Market data
     private val finnhubKeyEnc = stringPreferencesKey("finnhub_api_key_enc")
     private val twelveDataKeyEnc = stringPreferencesKey("twelve_data_api_key_enc")
+    private val alphaVantageKeyEnc = stringPreferencesKey("alpha_vantage_api_key_enc")
     private val useStooqKey = booleanPreferencesKey("use_stooq_gpw")
     private val useGoogleRssKey = booleanPreferencesKey("use_google_news_rss")
 
@@ -93,11 +94,14 @@ class SecureSettingsStore(
     val marketDataSettingsFlow: Flow<MarketDataSettings> = context.securePrefsDataStore.data.map { prefs ->
         val finnhub = prefs[finnhubKeyEnc]?.let { cryptoManager.decrypt(it) }.orEmpty()
         val twelve = prefs[twelveDataKeyEnc]?.let { cryptoManager.decrypt(it) }.orEmpty()
+        val alpha = prefs[alphaVantageKeyEnc]?.let { cryptoManager.decrypt(it) }.orEmpty()
         MarketDataSettings(
             hasFinnhubKey = finnhub.isNotBlank(),
             maskedFinnhubKey = SecretSanitizer.maskKey(finnhub),
             hasTwelveDataKey = twelve.isNotBlank(),
             maskedTwelveDataKey = SecretSanitizer.maskKey(twelve),
+            hasAlphaVantageKey = alpha.isNotBlank(),
+            maskedAlphaVantageKey = SecretSanitizer.maskKey(alpha),
             useStooqForGpw = prefs[useStooqKey] ?: true,
             useGoogleNewsRss = prefs[useGoogleRssKey] ?: true
         )
@@ -136,6 +140,11 @@ class SecureSettingsStore(
     suspend fun getDecryptedFinnhubKey(): String {
         val enc = context.securePrefsDataStore.data.first()[finnhubKeyEnc] ?: return ""
         return cryptoManager.decrypt(enc).orEmpty()
+    }
+
+    suspend fun getDecryptedAlphaVantageKey(): String {
+        val enc = context.securePrefsDataStore.data.first()[alphaVantageKeyEnc] ?: return ""
+        return cryptoManager.decrypt(enc)
     }
 
     suspend fun getDecryptedTwelveDataKey(): String {
@@ -186,6 +195,7 @@ class SecureSettingsStore(
     suspend fun saveMarketDataSettings(
         newFinnhubKey: String?,
         newTwelveDataKey: String?,
+        newAlphaVantageKey: String?,
         useStooqForGpw: Boolean,
         useGoogleNewsRss: Boolean
     ) {
@@ -199,6 +209,11 @@ class SecureSettingsStore(
                 newTwelveDataKey == null -> Unit
                 newTwelveDataKey.isBlank() -> prefs.remove(twelveDataKeyEnc)
                 else -> prefs[twelveDataKeyEnc] = cryptoManager.encrypt(newTwelveDataKey.trim())
+            }
+            when {
+                newAlphaVantageKey == null -> Unit
+                newAlphaVantageKey.isBlank() -> prefs.remove(alphaVantageKeyEnc)
+                else -> prefs[alphaVantageKeyEnc] = cryptoManager.encrypt(newAlphaVantageKey.trim())
             }
             prefs[useStooqKey] = useStooqForGpw
             prefs[useGoogleRssKey] = useGoogleNewsRss

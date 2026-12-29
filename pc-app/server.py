@@ -1114,10 +1114,61 @@ YAHOO_RANGE_MAP = {
 }
 
 
-def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180) -> dict:
+def _yahoo_timeframe_request(timeframe: str, requested_range: str) -> tuple[str, str, bool, int]:
+    tf = (timeframe or "D1").upper()
+    rng = (requested_range or "6mo").lower()
+    range_aliases = {"1m": "1mo", "1r": "1y", "2l": "2y", "5l": "5y"}
+    rng = range_aliases.get(rng, rng)
+    allowed = {"1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "max"}
+    if rng not in allowed:
+        rng = "6mo"
+    if tf == "M1":
+        return (rng if rng in {"1d", "5d"} else "5d", "1m", True, 390)
+    if tf in {"M5", "M15", "M30"}:
+        bounded = rng if rng in {"1d", "5d", "1mo"} else "1mo"
+        return bounded, {"M5": "5m", "M15": "15m", "M30": "30m"}[tf], True, 480
+    if tf in {"H1", "H4"}:
+        bounded = rng if rng in {"1d", "5d", "1mo", "3mo", "6mo", "1y", "2y"} else "2y"
+        return bounded, "1h", True, 480
+    if tf == "W1":
+        bounded = rng if rng in {"1mo", "3mo", "6mo", "1y", "2y", "5y", "max"} else "1y"
+        return bounded, "1wk", False, 480
+    if tf == "MN1":
+        bounded = rng if rng in {"3mo", "6mo", "1y", "2y", "5y", "max"} else "5y"
+        return bounded, "1mo", False, 480
+    if tf == "D1":
+        return rng, "1d", False, 480
+    raise ValueError(f"Nieobsługiwany interwał świecy: {tf}")
+
+
+def _aggregate_four_hour_candles(candles: list[dict]) -> list[dict]:
+    buckets: dict[int, list[dict]] = {}
+    for row in candles:
+        try:
+            epoch = int(time.mktime(time.strptime(row["date"], "%Y-%m-%d %H:%M")))
+        except (KeyError, ValueError, TypeError):
+            continue
+        buckets.setdefault(epoch // 14400, []).append(row)
+    result = []
+    for rows in buckets.values():
+        rows.sort(key=lambda item: item["date"])
+        result.append({
+            "date": rows[0]["date"], "open": rows[0]["open"],
+            "high": max(item["high"] for item in rows),
+            "low": min(item["low"] for item in rows),
+            "close": rows[-1]["close"],
+            "volume": sum(int(item.get("volume") or 0) for item in rows),
+        })
+    return result
+
+
+def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180, timeframe: str | None = None) -> dict:
     if not yahoo_sym or not re.match(r"^[A-Za-z0-9._=^-]{1,20}$", yahoo_sym):
         raise ValueError("Brak poprawnego symbolu Yahoo.")
-    rng, y_int, is_intraday, default_lim = YAHOO_RANGE_MAP.get(interval.lower(), ("6mo", "1d", False, 180))
+    if timeframe:
+        rng, y_int, is_intraday, default_lim = _yahoo_timeframe_request(timeframe, interval)
+    else:
+        rng, y_int, is_intraday, default_lim = YAHOO_RANGE_MAP.get(interval.lower(), ("6mo", "1d", False, 180))
     last_err = None
     data = None
     for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
@@ -1157,6 +1208,8 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180) -
             "close": round(float(closes[i]), 4),
             "volume": int(vols[i] or 0) if i < len(vols) else 0,
         })
+    if timeframe and timeframe.upper() == "H4":
+        candles = _aggregate_four_hour_candles(candles)
     if len(candles) < 5:
         raise ValueError("Za mało świec z Yahoo Finance.")
     eff_limit = max(20, min(520, max(limit, default_lim) if interval.lower() in ("max", "1y", "2yd", "1mo", "5d") else limit))
@@ -1165,8 +1218,9 @@ def fetch_yahoo_history(yahoo_sym: str, interval: str = "d", limit: int = 180) -
     return {
         "code": yahoo_sym,
         "interval": interval,
+        "timeframe": timeframe.upper() if timeframe else None,
         "rangeUsed": rng,
-        "barInterval": y_int,
+        "barInterval": "4h (agregacja z 1h, czas giełdy)" if timeframe and timeframe.upper() == "H4" else y_int,
         "exchange": meta.get("exchangeName") or meta.get("fullExchangeName") or "",
         "currency": meta.get("currency") or "",
         "regularMarketPrice": meta.get("regularMarketPrice"),
@@ -1697,9 +1751,14 @@ def fetch_tiingo_history(symbol: str, interval: str, limit: int, api_key: str) -
     return _finalize_candles("Tiingo", symbol, interval, "1d-EOD", candles, limit)
 
 
-def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int, preferred: str = "auto", api_key: str = "", allow_fallback: bool = True) -> dict:
+def fetch_candles_multi_source(code: str, yahoo: str, interval: str, limit: int, preferred: str = "auto", api_key: str = "", allow_fallback: bool = True, timeframe: str | None = None) -> dict:
     pref = (preferred or "auto").lower().strip()
-    cache_key = f"{pref}:{code}:{yahoo}:{interval}:{limit}"
+    cache_key = f"{pref}:{code}:{yahoo}:{interval}:{timeframe or ''}:{limit}"
+    if timeframe:
+        # Intraday and multi-resolution bars must not silently fall back to a daily-only source.
+        if pref not in {"auto", "yahoo"}:
+            pref = "yahoo"
+        return fetch_yahoo_history(yahoo, interval, limit, timeframe=timeframe)
     if not api_key:
         with _CACHE_LOCK:
             hit = _HIST_CACHE.get(cache_key)
@@ -1986,13 +2045,14 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
             yahoo = params.get("y", [""])[0].strip()
             interval = params.get("i", ["6mo"])[0].strip().lower()
             source = params.get("source", ["auto"])[0].strip().lower()
+            timeframe = params.get("tf", [""])[0].strip().upper() or None
             api_key = (self.headers.get("X-Provider-Key") or "").strip()
             try:
                 limit = int(params.get("limit", ["180"])[0])
             except Exception:
                 limit = 180
             try:
-                res = fetch_candles_multi_source(code, yahoo, interval, limit, preferred=source, api_key=api_key)
+                res = fetch_candles_multi_source(code, yahoo, interval, limit, preferred=source, api_key=api_key, timeframe=timeframe)
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(502, {"error": sanitize(str(exc))})
@@ -2114,6 +2174,59 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             self._send_json(403, {"error": "Proxy i moduły MEGA dostępne wyłącznie lokalnie z tego komputera."})
+            return
+
+        if self.path.split("?", 1)[0] == "/api/company-research":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 16_000:
+                    self._send_json(413, {"error": "Żądanie jest za duże."})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+                display_symbol = str(payload.get("symbol", "")).strip().upper()
+                symbol = str(payload.get("providerSymbol") or display_symbol).strip().upper()
+                alpha_key = str(payload.get("alphaKey", "")).strip()
+                finnhub_key = str(payload.get("finnhubKey", "")).strip()
+                if not re.fullmatch(r"[A-Z0-9.^=_-]{1,20}", symbol):
+                    self._send_json(400, {"error": "Nieprawidłowy symbol instrumentu."})
+                    return
+                result = {"symbol": display_symbol, "providerSymbol": symbol, "source": [], "data": {}, "errors": {}}
+                if alpha_key:
+                    for label, fn in (("income", "INCOME_STATEMENT"), ("balance", "BALANCE_SHEET"), ("cashflow", "CASH_FLOW"), ("dividends", "DIVIDENDS")):
+                        try:
+                            url = "https://www.alphavantage.co/query?" + urllib.parse.urlencode({"function": fn, "symbol": symbol, "apikey": alpha_key})
+                            with urllib.request.urlopen(url, timeout=14) as response:
+                                body = json.loads(response.read().decode("utf-8", "ignore"))
+                            if body.get("Note") or body.get("Information") or body.get("Error Message"):
+                                result["errors"][label] = sanitize(str(body.get("Note") or body.get("Information") or body.get("Error Message")))
+                            elif body:
+                                result["data"][label] = body
+                                result["source"].append("Alpha Vantage")
+                        except Exception as exc:
+                            result["errors"][label] = sanitize(str(exc))
+                else:
+                    result["errors"]["fundamentals"] = "Dodaj klucz Alpha Vantage w Ustawieniach."
+                if finnhub_key and symbol.isascii() and "." not in symbol and "=" not in symbol:
+                    for label, endpoint in (("profile", "stock/profile2"), ("metrics", "stock/metric"), ("recommendations", "stock/recommendation")):
+                        try:
+                            query = {"symbol": symbol, "token": finnhub_key}
+                            if label == "metrics": query["metric"] = "all"
+                            url = "https://finnhub.io/api/v1/" + endpoint + "?" + urllib.parse.urlencode(query)
+                            with urllib.request.urlopen(url, timeout=12) as response:
+                                body = json.loads(response.read().decode("utf-8", "ignore"))
+                            if body:
+                                result["data"][label] = body
+                                result["source"].append("Finnhub")
+                        except Exception as exc:
+                            result["errors"][label] = sanitize(str(exc))
+                elif not finnhub_key:
+                    result["errors"]["profile"] = "Dane spółki i rekomendacje wymagają klucza Finnhub."
+                else:
+                    result["errors"]["profile"] = "Finnhub nie potwierdził pokrycia tego symbolu."
+                result["source"] = list(dict.fromkeys(result["source"]))
+                self._send_json(200, result)
+            except Exception as exc:
+                self._send_json(400, {"error": sanitize(str(exc))})
             return
 
         if self.path.split("?", 1)[0] == "/api/send-email":

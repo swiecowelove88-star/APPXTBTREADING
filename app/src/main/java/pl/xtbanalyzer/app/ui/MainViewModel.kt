@@ -29,6 +29,7 @@ import pl.xtbanalyzer.app.domain.model.EmailSettings
 import pl.xtbanalyzer.app.domain.model.InstrumentAnalysis
 import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketDataSettings
+import pl.xtbanalyzer.app.domain.model.CompanyResearchData
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
 import pl.xtbanalyzer.app.domain.model.MarketSessionState
 import pl.xtbanalyzer.app.domain.model.NewsArticle
@@ -43,6 +44,9 @@ data class MainUiState(
     val chartCandles: Map<String, List<Candle>> = emptyMap(),
     val chartSources: Map<String, String> = emptyMap(),
     val chartIntervals: Map<String, String> = emptyMap(),
+    val chartTimeframes: Map<String, String> = emptyMap(),
+    val companyResearch: Map<String, CompanyResearchData> = emptyMap(),
+    val companyResearchLoading: Set<String> = emptySet(),
     val analyzingSymbols: Set<String> = emptySet(),
     val news: List<NewsArticle> = emptyList(),
     val newsSearchQuery: String = "",
@@ -330,13 +334,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshNews()
     }
 
-    fun loadChart(symbol: String, interval: String = "6mo", force: Boolean = false) {
+    fun loadChart(symbol: String, interval: String = "6mo", timeframe: String? = null, force: Boolean = false) {
         val instrument = _uiState.value.instruments.firstOrNull { it.symbol == symbol } ?: return
-        if (!force && _uiState.value.chartIntervals[symbol] == interval && _uiState.value.chartCandles[symbol]?.isNotEmpty() == true) return
+        val selectedTimeframe = timeframe ?: _uiState.value.chartTimeframes[symbol]
+        if (!force && _uiState.value.chartIntervals[symbol] == interval && _uiState.value.chartTimeframes[symbol] == selectedTimeframe && _uiState.value.chartCandles[symbol]?.isNotEmpty() == true) return
         _uiState.update {
-            val changedRange = it.chartIntervals[symbol] != interval
+            val changedRange = it.chartIntervals[symbol] != interval || it.chartTimeframes[symbol] != selectedTimeframe
             it.copy(
                 chartIntervals = it.chartIntervals + (symbol to interval),
+                chartTimeframes = selectedTimeframe?.let { tf -> it.chartTimeframes + (symbol to tf) } ?: it.chartTimeframes,
                 chartCandles = if (force || changedRange) it.chartCandles - symbol else it.chartCandles,
                 chartSources = if (force || changedRange) it.chartSources - symbol else it.chartSources
             )
@@ -347,9 +353,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 stooqCode = instrument.stooqCode,
                 interval = interval,
                 limit = 400,
-                preferredSource = "auto"
+                preferredSource = "auto",
+                timeframe = selectedTimeframe
             )
-            _uiState.update { it.copy(chartCandles = it.chartCandles + (symbol to candles), chartSources = it.chartSources + (symbol to source), chartIntervals = it.chartIntervals + (symbol to interval)) }
+            _uiState.update { it.copy(chartCandles = it.chartCandles + (symbol to candles), chartSources = it.chartSources + (symbol to source), chartIntervals = it.chartIntervals + (symbol to interval), chartTimeframes = selectedTimeframe?.let { tf -> it.chartTimeframes + (symbol to tf) } ?: it.chartTimeframes) }
         }
     }
 
@@ -681,13 +688,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun saveMarketDataSettings(
         newFinnhubKey: String?,
         newTwelveDataKey: String?,
+        newAlphaVantageKey: String?,
         useStooqForGpw: Boolean,
         useGoogleNewsRss: Boolean
     ) {
         viewModelScope.launch {
-            store.saveMarketDataSettings(newFinnhubKey, newTwelveDataKey, useStooqForGpw, useGoogleNewsRss)
+            store.saveMarketDataSettings(newFinnhubKey, newTwelveDataKey, newAlphaVantageKey, useStooqForGpw, useGoogleNewsRss)
             _uiState.update { it.copy(userBannerMessage = "Zapisano ustawienia źródeł danych.") }
             refreshAll()
+        }
+    }
+
+    fun loadCompanyResearch(instrument: MarketInstrument) {
+        val symbol = instrument.symbol
+        if (symbol in _uiState.value.companyResearch || symbol in _uiState.value.companyResearchLoading) return
+        _uiState.update { it.copy(companyResearchLoading = it.companyResearchLoading + symbol) }
+        viewModelScope.launch {
+            val result = runCatching {
+                val alphaKey = store.getDecryptedAlphaVantageKey()
+                val finnhubKey = store.getDecryptedFinnhubKey()
+                marketRepo.fetchCompanyResearch(instrument, alphaKey, finnhubKey)
+            }.getOrElse { CompanyResearchData(errors = listOf(it.message ?: "Nie udało się pobrać danych.")) }
+            _uiState.update { it.copy(companyResearch = it.companyResearch + (symbol to result), companyResearchLoading = it.companyResearchLoading - symbol) }
         }
     }
 

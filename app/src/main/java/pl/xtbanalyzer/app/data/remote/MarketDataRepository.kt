@@ -15,6 +15,9 @@ import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.model.DataSourceBadge
 import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
+import pl.xtbanalyzer.app.domain.model.CompanyResearchData
+import pl.xtbanalyzer.app.domain.model.CompanyFinancialReport
+import pl.xtbanalyzer.app.domain.model.CompanyDividendRecord
 import pl.xtbanalyzer.app.security.SecretSanitizer
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -50,6 +53,69 @@ class MarketDataRepository(
         .build(),
     private val json: Json = Json { ignoreUnknownKeys = true; isLenient = true }
 ) {
+    suspend fun fetchCompanyResearch(instrument: MarketInstrument, alphaKey: String, finnhubKey: String): CompanyResearchData = withContext(Dispatchers.IO) {
+        val errors = mutableListOf<String>()
+        val sources = mutableSetOf<String>()
+        val alphaDocs = mutableMapOf<String, kotlinx.serialization.json.JsonObject>()
+        val alphaSymbol = instrument.yahooSymbol?.takeIf { it.isNotBlank() } ?: instrument.symbol
+        if (alphaKey.isNotBlank()) {
+            // Four on-demand calls: statements and dividend history. No sample values are used.
+            listOf("income" to "INCOME_STATEMENT", "balance" to "BALANCE_SHEET", "cashflow" to "CASH_FLOW", "dividends" to "DIVIDENDS").forEach { (name, fn) ->
+                runCatching {
+                    val url = "https://www.alphavantage.co/query?function=$fn&symbol=${URLEncoder.encode(alphaSymbol, "UTF-8")}&apikey=${URLEncoder.encode(alphaKey, "UTF-8")}&datatype=json"
+                    httpClient.newCall(Request.Builder().url(url).header("User-Agent", "XTBAnalizatorAndroid/3.2").get().build()).execute().use { response ->
+                        if (!response.isSuccessful) error("HTTP ${response.code}")
+                        val obj = json.parseToJsonElement(response.body?.string().orEmpty()) as? kotlinx.serialization.json.JsonObject ?: error("Nieprawidłowa odpowiedź dostawcy")
+                        val message = obj["Note"]?.toString() ?: obj["Information"]?.toString() ?: obj["Error Message"]?.toString()
+                        if (message != null) errors += "Alpha Vantage ($name): ${message.trim('"')}" else { alphaDocs[name] = obj; sources += "Alpha Vantage" }
+                    }
+                }.onFailure { errors += "Alpha Vantage ($name): ${it.message ?: "błąd pobierania"}" }
+            }
+        } else errors += "Sprawozdania i dywidendy: dodaj klucz Alpha Vantage w Ustawieniach."
+
+        var profile = emptyMap<String, String>()
+        var metrics = emptyMap<String, String>()
+        var recommendations = emptyMap<String, String>()
+        val finnhubSymbol = if (instrument.category == MarketCategory.US) alphaSymbol.substringBefore(".") else ""
+        if (finnhubKey.isNotBlank() && finnhubSymbol.isNotBlank() && !finnhubSymbol.contains("=")) {
+            fun fetchFinnhub(path: String): kotlinx.serialization.json.JsonElement? = runCatching {
+                val url = "https://finnhub.io/api/v1/$path?symbol=${URLEncoder.encode(finnhubSymbol, "UTF-8")}&token=${URLEncoder.encode(finnhubKey, "UTF-8")}" + if (path == "stock/metric") "&metric=all" else ""
+                httpClient.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code}")
+                    json.parseToJsonElement(response.body?.string().orEmpty())
+                }
+            }.onFailure { errors += "Finnhub ($path): ${it.message ?: "błąd pobierania"}" }.getOrNull()
+            val p = fetchFinnhub("stock/profile2") as? kotlinx.serialization.json.JsonObject
+            profile = p?.entries?.associate { it.key to it.value.toString().trim('"') }.orEmpty()
+            val m = fetchFinnhub("stock/metric") as? kotlinx.serialization.json.JsonObject
+            metrics = ((m?.get("metric") as? kotlinx.serialization.json.JsonObject)?.entries?.associate { it.key to it.value.toString().trim('"') }).orEmpty()
+            val rec = fetchFinnhub("stock/recommendation") as? kotlinx.serialization.json.JsonArray
+            recommendations = rec?.firstOrNull()?.let { e -> (e as? kotlinx.serialization.json.JsonObject)?.entries?.associate { it.key to it.value.toString().trim('"') } }.orEmpty()
+            if (profile.isNotEmpty() || metrics.isNotEmpty() || recommendations.isNotEmpty()) sources += "Finnhub"
+        } else errors += if (finnhubKey.isBlank()) "Profil i rekomendacje: dodaj klucz Finnhub w Ustawieniach." else "Finnhub nie udostępnia tu profilu dla tego typu instrumentu."
+
+        fun reports(document: String, key: String): List<CompanyFinancialReport> {
+            val rows = alphaDocs[document]?.get(key) as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+            return rows.take(8).mapNotNull { item ->
+                val row = item as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val period = row["fiscalDateEnding"]?.toString()?.trim('"') ?: return@mapNotNull null
+                CompanyFinancialReport(period, row.entries.associate { it.key to it.value.toString().trim('"') })
+            }
+        }
+        val divs = ((alphaDocs["dividends"]?.get("data") as? kotlinx.serialization.json.JsonArray).orEmpty()).take(16).mapNotNull { item ->
+            val row = item as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+            val date = row["ex_dividend_date"]?.toString()?.trim('"') ?: row["payment_date"]?.toString()?.trim('"') ?: return@mapNotNull null
+            CompanyDividendRecord(date, row["amount"]?.toString()?.trim('"').orEmpty(), row["currency"]?.toString()?.trim('"').orEmpty())
+        }
+        CompanyResearchData(
+            description = profile["name"].orEmpty(), profile = profile, metrics = metrics,
+            incomeAnnual = reports("income", "annualReports"), incomeQuarterly = reports("income", "quarterlyReports"),
+            balanceAnnual = reports("balance", "annualReports"), balanceQuarterly = reports("balance", "quarterlyReports"),
+            cashflowAnnual = reports("cashflow", "annualReports"), cashflowQuarterly = reports("cashflow", "quarterlyReports"),
+            dividends = divs, recommendations = recommendations, sources = sources.toList(), errors = errors
+        )
+    }
+
     fun baseCatalog(watchedSymbols: Set<String>): List<MarketInstrument> = listOf(
         MarketInstrument(
             symbol = "XTB.PL", xtbSymbol = "XTB.PL", name = "XTB S.A.",
@@ -1378,7 +1444,8 @@ class MarketDataRepository(
         stooqCode: String? = null,
         interval: String = "6mo",
         limit: Int = 180,
-        preferredSource: String = "auto"
+        preferredSource: String = "auto",
+        timeframe: String? = null
     ): Pair<List<Candle>, String> = withContext(Dispatchers.IO) {
         val pref = preferredSource.lowercase()
         val ys = yahooSymbol.uppercase()
@@ -1537,7 +1604,19 @@ class MarketDataRepository(
         }.getOrDefault(emptyList())
 
         fun fromYahoo(): List<Candle> = runCatching {
-            val (rng, yInt, isIntraday) = when (interval.lowercase()) {
+            val tf = timeframe?.uppercase()
+            val range = interval.lowercase().let { if (it == "1m") "1mo" else it }
+            val (rng, yInt, isIntraday) = if (tf != null) {
+                when (tf) {
+                    "M1" -> (if (range in setOf("1d", "5d")) range else "5d") to Triple("1m", true, false)
+                    "M5", "M15", "M30" -> (if (range in setOf("1d", "5d", "1mo")) range else "1mo") to Triple(mapOf("M5" to "5m", "M15" to "15m", "M30" to "30m").getValue(tf), true, false)
+                    "H1", "H4" -> (if (range in setOf("1d", "5d", "1mo", "3mo", "6mo", "1y", "2y")) range else "2y") to Triple("1h", true, false)
+                    "D1" -> range to Triple("1d", false, false)
+                    "W1" -> (if (range in setOf("1mo", "3mo", "6mo", "1y", "2y", "5y", "max")) range else "1y") to Triple("1wk", false, false)
+                    "MN1" -> (if (range in setOf("3mo", "6mo", "1y", "2y", "5y", "max")) range else "5y") to Triple("1mo", false, false)
+                    else -> return@runCatching emptyList<Candle>()
+                }.let { (requestedRange, bars) -> Triple(requestedRange, bars.first, bars.second) }
+            } else when (interval.lowercase()) {
                 "1d" -> Triple("1d", "5m", true)
                 "5d" -> Triple("5d", "15m", true)
                 "1mo" -> Triple("1mo", "1h", true)
@@ -1570,6 +1649,7 @@ class MarketDataRepository(
                 val lArr = q0["low"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
                 val cArr = q0["close"] as? kotlinx.serialization.json.JsonArray ?: return@runCatching emptyList()
                 val out = mutableListOf<Candle>()
+                val timed = mutableListOf<Pair<Long, Candle>>()
                 for (i in tsArr.indices) {
                     val o = (oArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
                     val h = (hArr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull() ?: continue
@@ -1578,9 +1658,18 @@ class MarketDataRepository(
                     val ts = (tsArr[i] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L
                     val zdt = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC)
                     val dStr = if (isIntraday) zdt.toLocalDateTime().toString().replace('T', ' ').take(16) else zdt.toLocalDate().toString()
-                    out.add(Candle(dStr, o, h, l, c))
+                    val volume = (q0["volume"] as? kotlinx.serialization.json.JsonArray)?.getOrNull(i)?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() } ?: 0L
+                    val candle = Candle(dStr, o, h, l, c, volume)
+                    out.add(candle)
+                    timed.add(ts to candle)
                 }
-                out.takeLast(limit.coerceIn(20, 520))
+                val resolved = if (tf == "H4") {
+                    timed.groupBy { it.first / 14_400L }.values.mapNotNull { group ->
+                        val bars = group.map { it.second }.sortedBy { it.date }
+                        if (bars.isEmpty()) null else Candle(bars.first().date, bars.first().open, bars.maxOf { it.high }, bars.minOf { it.low }, bars.last().close, bars.sumOf { it.volume })
+                    }
+                } else out
+                resolved.takeLast(limit.coerceIn(20, 520))
             }
         }.getOrDefault(emptyList())
 
@@ -1682,7 +1771,7 @@ class MarketDataRepository(
             else -> listOf("yahoo", "stooq")
         }
         // Jawne zrodlo, ktore zawiedzie, automatycznie schodzi do listy awaryjnej (jak na PC).
-        val order = if (pref == "auto") autoOrder else (listOf(pref) + autoOrder).distinct()
+        val order = if (timeframe != null) listOf("yahoo") else if (pref == "auto") autoOrder else (listOf(pref) + autoOrder).distinct()
 
         for (src in order) {
             val data = when (src) {

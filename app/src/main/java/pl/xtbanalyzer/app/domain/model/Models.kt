@@ -176,8 +176,28 @@ data class MarketDataSettings(
     val maskedFinnhubKey: String = "",
     val hasTwelveDataKey: Boolean = false,
     val maskedTwelveDataKey: String = "",
+    val hasAlphaVantageKey: Boolean = false,
+    val maskedAlphaVantageKey: String = "",
     val useStooqForGpw: Boolean = true,
     val useGoogleNewsRss: Boolean = true
+)
+
+data class CompanyFinancialReport(val period: String, val values: Map<String, String>)
+data class CompanyDividendRecord(val date: String, val amount: String, val currency: String)
+data class CompanyResearchData(
+    val description: String = "",
+    val profile: Map<String, String> = emptyMap(),
+    val metrics: Map<String, String> = emptyMap(),
+    val incomeAnnual: List<CompanyFinancialReport> = emptyList(),
+    val incomeQuarterly: List<CompanyFinancialReport> = emptyList(),
+    val balanceAnnual: List<CompanyFinancialReport> = emptyList(),
+    val balanceQuarterly: List<CompanyFinancialReport> = emptyList(),
+    val cashflowAnnual: List<CompanyFinancialReport> = emptyList(),
+    val cashflowQuarterly: List<CompanyFinancialReport> = emptyList(),
+    val dividends: List<CompanyDividendRecord> = emptyList(),
+    val recommendations: Map<String, String> = emptyMap(),
+    val sources: List<String> = emptyList(),
+    val errors: List<String> = emptyList()
 )
 
 data class AlertPreferences(

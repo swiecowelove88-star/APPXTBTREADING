@@ -90,6 +90,7 @@ import pl.xtbanalyzer.app.domain.analysis.TechnicalIndicators
 import pl.xtbanalyzer.app.domain.model.InstrumentAnalysis
 import pl.xtbanalyzer.app.domain.model.MarketCategory
 import pl.xtbanalyzer.app.domain.model.MarketInstrument
+import pl.xtbanalyzer.app.domain.model.CompanyResearchData
 import pl.xtbanalyzer.app.domain.model.MarketSessionState
 import pl.xtbanalyzer.app.domain.model.RecommendationStance
 import pl.xtbanalyzer.app.ui.AiTrackRecord
@@ -115,7 +116,8 @@ fun MarketScreen(
     onSearchChanged: (String) -> Unit,
     onToggleWatched: (String) -> Unit,
     onAnalyzeAi: (String) -> Unit,
-    onLoadChart: (String, String) -> Unit,
+    onLoadChart: (String, String, String) -> Unit,
+    onLoadCompanyData: (String) -> Unit,
     onOpenEmailReport: (List<String>?) -> Unit,
     onOpenDisclaimer: () -> Unit,
     onAddCustomInstrument: (String, String) -> Unit
@@ -380,9 +382,13 @@ fun MarketScreen(
                     onClick = {},
                     onToggleWatched = { onToggleWatched(selected.symbol) },
                     onAnalyzeAi = { onAnalyzeAi(selected.symbol) },
-                    onLoadChart = { interval -> onLoadChart(selected.symbol, interval) },
+                    onLoadChart = { interval, timeframe -> onLoadChart(selected.symbol, interval, timeframe) },
+                    onLoadCompanyData = { onLoadCompanyData(selected.symbol) },
+                    companyResearch = uiState.companyResearch[selected.symbol],
+                    companyResearchLoading = selected.symbol in uiState.companyResearchLoading,
                     candles = uiState.chartCandles[selected.symbol].orEmpty(),
                     chartInterval = uiState.chartIntervals[selected.symbol] ?: "6mo",
+                    chartTimeframe = uiState.chartTimeframes[selected.symbol] ?: "D1",
                     chartSource = uiState.chartSources[selected.symbol],
                     isRefreshingMarket = uiState.isRefreshingMarket,
                     onSendEmail = { onOpenEmailReport(listOf(selected.symbol)) }
@@ -402,9 +408,13 @@ fun MarketScreen(
                     onClick = { expandedSymbol = if (isExpanded) null else instrument.symbol },
                     onToggleWatched = { onToggleWatched(instrument.symbol) },
                     onAnalyzeAi = { onAnalyzeAi(instrument.symbol) },
-                    onLoadChart = { interval -> onLoadChart(instrument.symbol, interval) },
+                    onLoadChart = { interval, timeframe -> onLoadChart(instrument.symbol, interval, timeframe) },
+                    onLoadCompanyData = { onLoadCompanyData(instrument.symbol) },
+                    companyResearch = uiState.companyResearch[instrument.symbol],
+                    companyResearchLoading = instrument.symbol in uiState.companyResearchLoading,
                     candles = uiState.chartCandles[instrument.symbol].orEmpty(),
                     chartInterval = uiState.chartIntervals[instrument.symbol] ?: "6mo",
+                    chartTimeframe = uiState.chartTimeframes[instrument.symbol] ?: "D1",
                     chartSource = uiState.chartSources[instrument.symbol],
                     isRefreshingMarket = uiState.isRefreshingMarket,
                     onSendEmail = { onOpenEmailReport(listOf(instrument.symbol)) }
@@ -899,9 +909,13 @@ private fun InstrumentCard(
     onClick: () -> Unit,
     onToggleWatched: () -> Unit,
     onAnalyzeAi: () -> Unit,
-    onLoadChart: (String) -> Unit,
+    onLoadChart: (String, String) -> Unit,
+    onLoadCompanyData: () -> Unit,
+    companyResearch: CompanyResearchData?,
+    companyResearchLoading: Boolean,
     candles: List<Candle>,
     chartInterval: String,
+    chartTimeframe: String,
     chartSource: String?,
     isRefreshingMarket: Boolean,
     onSendEmail: () -> Unit
@@ -911,7 +925,7 @@ private fun InstrumentCard(
     val sign = if (isUp) "+" else ""
 
     androidx.compose.runtime.LaunchedEffect(isExpanded, instrument.symbol) {
-        if (isExpanded && candles.isEmpty()) onLoadChart(chartInterval)
+        if (isExpanded && candles.isEmpty()) onLoadChart(chartInterval, chartTimeframe)
     }
 
     Surface(
@@ -1061,7 +1075,8 @@ private fun InstrumentCard(
                 if (analysis != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         VerdictDecisionBox(analysis)
-                        PriceHistoryChart(candles, instrument.currency, chartSource, chartInterval, onLoadChart)
+                        PriceHistoryChart(candles, instrument.currency, chartSource, chartInterval, chartTimeframe, onLoadChart)
+                        CompanyResearchPanel(companyResearch, companyResearchLoading, onLoadCompanyData)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1202,7 +1217,56 @@ private fun InstrumentCard(
 }
 
 @Composable
-private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: String?, interval: String, onSelectInterval: (String) -> Unit) {
+private fun CompanyResearchPanel(data: CompanyResearchData?, loading: Boolean, onLoad: () -> Unit) {
+    var quarterly by remember { mutableStateOf(false) }
+    Surface(shape = RoundedCornerShape(12.dp), color = XtbColors.Background, border = BorderStroke(1.dp, XtbColors.Border), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Dane finansowe i informacje o spółce", style = MaterialTheme.typography.titleSmall)
+            Text("Rzeczywiste odpowiedzi dostawców. Brak wartości oznacza, że dostawca jej nie udostępnił.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+            if (data == null) {
+                Button(onClick = onLoad, enabled = !loading, colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red)) {
+                    if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = XtbColors.TextPrimary)
+                    else Text("Pobierz finanse, dywidendy i profil")
+                }
+            } else {
+                Text("Źródła: ${data.sources.ifEmpty { listOf("brak odpowiedzi") }.joinToString(" · ")}", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+                if (data.description.isNotBlank()) Text(data.description, style = MaterialTheme.typography.bodyMedium)
+                val profileText = listOf("exchange" to "Giełda", "currency" to "Waluta", "country" to "Kraj", "weburl" to "Strona").mapNotNull { (key, label) -> data.profile[key]?.takeIf { it.isNotBlank() && it != "null" }?.let { "$label: $it" } }.joinToString(" · ")
+                if (profileText.isNotBlank()) Text(profileText, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = !quarterly, onClick = { quarterly = false }, label = { Text("Roczne") })
+                    FilterChip(selected = quarterly, onClick = { quarterly = true }, label = { Text("Kwartalne") })
+                }
+                @Composable fun report(title: String, rows: List<pl.xtbanalyzer.app.domain.model.CompanyFinancialReport>, names: List<Pair<String, String>>) {
+                    Text(title, style = MaterialTheme.typography.labelLarge)
+                    if (rows.isEmpty()) Text("Brak raportu od Alpha Vantage.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextMuted)
+                    else rows.take(5).forEach { row ->
+                        Text("Okres: ${row.period}", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+                        names.forEach { (key, label) ->
+                            val value = row.values[key]?.takeIf { it.isNotBlank() && it != "None" && it != "null" }
+                            if (value != null) Text("$label: ${runCatching { java.text.NumberFormat.getNumberInstance(java.util.Locale("pl", "PL")).format(value.toBigDecimal()) }.getOrDefault(value)}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                report("Rachunek zysków i strat", if (quarterly) data.incomeQuarterly else data.incomeAnnual, listOf("totalRevenue" to "Przychody", "grossProfit" to "Zysk brutto", "operatingIncome" to "Zysk operacyjny", "netIncome" to "Zysk netto", "reportedEPS" to "EPS"))
+                report("Bilans", if (quarterly) data.balanceQuarterly else data.balanceAnnual, listOf("totalAssets" to "Aktywa", "totalLiabilities" to "Zobowiązania", "totalShareholderEquity" to "Kapitał własny", "cashAndCashEquivalentsAtCarryingValue" to "Gotówka"))
+                report("Przepływy pieniężne", if (quarterly) data.cashflowQuarterly else data.cashflowAnnual, listOf("operatingCashflow" to "Operacyjne", "capitalExpenditures" to "Nakłady inwestycyjne", "cashflowFromFinancing" to "Finansowanie"))
+                Text("Dywidendy", style = MaterialTheme.typography.labelLarge)
+                if (data.dividends.isEmpty()) Text("Brak danych dywidend od dostawcy.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextMuted)
+                else data.dividends.take(8).forEach { Text("${it.date} · ${it.amount} ${it.currency}", style = MaterialTheme.typography.bodySmall) }
+                Text("Rekomendacje analityków", style = MaterialTheme.typography.labelLarge)
+                val r = data.recommendations
+                if (r.isEmpty()) Text("Finnhub nie zwrócił rekomendacji dla tego instrumentu.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextMuted)
+                else Text("${r["period"] ?: "Okres niepodany"} · kupuj ${(r["strongBuy"]?.toIntOrNull() ?: 0) + (r["buy"]?.toIntOrNull() ?: 0)} · trzymaj ${r["hold"] ?: "0"} · sprzedaj ${(r["sell"]?.toIntOrNull() ?: 0) + (r["strongSell"]?.toIntOrNull() ?: 0)}", style = MaterialTheme.typography.bodySmall)
+                if (data.errors.isNotEmpty()) data.errors.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = XtbColors.Neutral) }
+                Text("Alpha Vantage i Finnhub mają limity planów oraz różne pokrycie giełd. Dla GPW wartości mogą być niedostępne.", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: String?, interval: String, timeframe: String, onSelectInterval: (String, String) -> Unit) {
     val textMeasurer = rememberTextMeasurer()
     val pa = remember(candles) { MegaTradingEngine.analyzeChartPatterns(candles) }
     val snap = remember(candles) { TechnicalIndicators.calculate(candles) }
@@ -1218,7 +1282,7 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Wykres świecowy · ${mapOf("1d" to "1 dzień", "5d" to "5 dni", "1mo" to "1 miesiąc", "3mo" to "3 miesiące", "6mo" to "6 miesięcy", "1y" to "1 rok", "2y" to "2 lata", "5y" to "5 lat", "max" to "maksimum")[interval] ?: interval}", style = MaterialTheme.typography.labelLarge)
+                Text("Wykres świecowy · ${timeframe} · ${mapOf("1d" to "1 dzień", "5d" to "5 dni", "1mo" to "1 miesiąc", "3mo" to "3 miesiące", "6mo" to "6 miesięcy", "1y" to "1 rok", "2y" to "2 lata", "5y" to "5 lat", "max" to "maksimum")[interval] ?: interval}", style = MaterialTheme.typography.labelLarge)
                 Text(source ?: if (candles.isEmpty()) "Pobieranie…" else "Cena ($currency)", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -1226,7 +1290,12 @@ private fun PriceHistoryChart(candles: List<Candle>, currency: String, source: S
                     "1d" to "1D", "5d" to "5D", "1mo" to "1M", "3mo" to "3M",
                     "6mo" to "6M", "1y" to "1Y", "2y" to "2Y", "5y" to "5Y", "max" to "MAX"
                 ).forEach { (value, label) ->
-                    FilterChip(selected = interval == value, onClick = { if (interval != value) onSelectInterval(value) }, label = { Text(label) })
+                    FilterChip(selected = interval == value, onClick = { if (interval != value) onSelectInterval(value, timeframe) }, label = { Text(label) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                listOf("M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1").forEach { value ->
+                    FilterChip(selected = timeframe == value, onClick = { if (timeframe != value) onSelectInterval(interval, value) }, label = { Text(value) })
                 }
             }
             Text("Warstwy wykresu", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextMuted)

@@ -66,7 +66,7 @@ fun SettingsScreen(
     onFetchAiModels: (AiProviderType, String?, String, String) -> Unit,
     onClearProviderKey: (AiProviderType) -> Unit,
     onClearTestMessage: () -> Unit,
-    onSaveMarketData: (String?, String?, Boolean, Boolean) -> Unit,
+    onSaveMarketData: (String?, String?, String?, Boolean, Boolean) -> Unit,
     onSaveEmailSettings: (String, EmailDeliveryMode, String, String, String?) -> Unit,
     onOpenDisclaimer: () -> Unit,
     borysekEnabled: Boolean = true,
@@ -82,6 +82,7 @@ fun SettingsScreen(
     var finnhubInput by remember { mutableStateOf("") }
     var showFinnhubKey by remember { mutableStateOf(false) }
     var twelveInput by remember { mutableStateOf("") }
+    var alphaInput by remember { mutableStateOf("") }
     var useStooq by remember(uiState.marketDataSettings.useStooqForGpw) {
         mutableStateOf(uiState.marketDataSettings.useStooqForGpw)
     }
@@ -204,6 +205,17 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    OutlinedTextField(
+                        value = alphaInput,
+                        onValueChange = { alphaInput = it },
+                        label = { Text(if (uiState.marketDataSettings.hasAlphaVantageKey) "Alpha Vantage (${uiState.marketDataSettings.maskedAlphaVantageKey})" else "Alpha Vantage API Key (finanse i dywidendy)") },
+                        supportingText = { Text("Dane są pobierane na żądanie. Darmowy plan może ograniczać liczbę zapytań i dostępność funkcji.") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        colors = redBlackTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
                     SimpleSwitchRow("Notowania GPW ze Stooq (bez klucza)", useStooq) { useStooq = it }
                     SimpleSwitchRow("Publiczne wiadomości Google News RSS", useRss) { useRss = it }
 
@@ -212,11 +224,13 @@ fun SettingsScreen(
                             onSaveMarketData(
                                 finnhubInput.takeIf { it.isNotBlank() },
                                 twelveInput.takeIf { it.isNotBlank() },
+                                alphaInput.takeIf { it.isNotBlank() },
                                 useStooq,
                                 useRss
                             )
                             finnhubInput = ""
                             twelveInput = ""
+                            alphaInput = ""
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red),
                         shape = RoundedCornerShape(11.dp),

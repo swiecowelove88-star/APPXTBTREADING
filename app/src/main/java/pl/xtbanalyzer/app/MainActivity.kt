@@ -196,7 +196,8 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         onSearchChanged = vm::setSearchQuery,
                         onToggleWatched = vm::toggleWatched,
                         onAnalyzeAi = vm::analyzeWithActiveAi,
-                        onLoadChart = { symbol, interval -> vm.loadChart(symbol, interval, force = true) },
+                        onLoadChart = { symbol, interval, timeframe -> vm.loadChart(symbol, interval, timeframe, force = true) },
+                        onLoadCompanyData = { symbol -> uiState.instruments.firstOrNull { it.symbol == symbol }?.let(vm::loadCompanyResearch) },
                         onOpenEmailReport = { symbols ->
                             emailSheetSymbols = symbols
                             showEmailSheet = true

@@ -821,6 +821,9 @@
         <div class="market-range-row" id="marketChartRanges">
           <button type="button" class="chip" data-market-range="1d">1D</button><button type="button" class="chip" data-market-range="5d">5D</button><button type="button" class="chip" data-market-range="1mo">1M</button><button type="button" class="chip" data-market-range="3mo">3M</button><button type="button" class="chip active" data-market-range="6mo">6M</button><button type="button" class="chip" data-market-range="1y">1R</button><button type="button" class="chip" data-market-range="5y">5L</button><button type="button" class="chip" data-market-range="max">MAX</button>
         </div>
+        <div class="market-range-row" id="marketChartTimeframes" aria-label="Interwał świecy">
+          <span class="sub" style="align-self:center;margin:0 3px 0 0;">Świeca</span><button type="button" class="chip" data-market-timeframe="M1">M1</button><button type="button" class="chip" data-market-timeframe="M5">M5</button><button type="button" class="chip" data-market-timeframe="M15">M15</button><button type="button" class="chip" data-market-timeframe="M30">M30</button><button type="button" class="chip" data-market-timeframe="H1">H1</button><button type="button" class="chip" data-market-timeframe="H4">H4</button><button type="button" class="chip active" data-market-timeframe="D1">D1</button><button type="button" class="chip" data-market-timeframe="W1">W1</button><button type="button" class="chip" data-market-timeframe="MN1">MN1</button>
+        </div>
         <div class="market-chart-plot" id="marketChartPreview"><div class="just-box"><h4>Wykres świecowy</h4><p>Ładowanie danych rynkowych…</p></div></div>
       </div>
     </div>
@@ -873,6 +876,9 @@
           <button class="chip" data-int="2y">2L</button>
           <button class="chip" data-int="5y">5L</button>
           <button class="chip" data-int="max">MAX</button>
+        </div>
+        <div class="chips" id="taTimeframeChips" aria-label="Interwał świecy">
+          <span class="sub" style="align-self:center;margin:0 3px 0 0;">Świeca</span><button class="chip" data-tf="M1">M1</button><button class="chip" data-tf="M5">M5</button><button class="chip" data-tf="M15">M15</button><button class="chip" data-tf="M30">M30</button><button class="chip" data-tf="H1">H1</button><button class="chip" data-tf="H4">H4</button><button class="chip active" data-tf="D1">D1</button><button class="chip" data-tf="W1">W1</button><button class="chip" data-tf="MN1">MN1</button>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           <label style="font-size:11.5px;color:var(--text-sec);display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkSma" checked /> SMA 20/50</label>
@@ -2005,10 +2011,14 @@ const state = {
   optionsDataSource: localStorage.getItem("xtb_option_source") || "",
   optionsQuoteAt: localStorage.getItem("xtb_option_quote_at") || "",
   analyses: {},
+  companyResearch: {},
+  companyResearchLoading: new Set(),
+  companyResearchView: {},
   news: [],
   taSymbol: "NVDA",
   marketChartSymbol: "XTB.PL",
   taInterval: "6mo",
+  taTimeframe: "D1",
   taData: null,
   category: "Wszystkie",
   sentFilter: "Wszystkie",
@@ -2569,6 +2579,8 @@ function renderMarketTerminal() {
   plot.innerHTML = miniInstrumentChart(selected.symbol);
   $("marketChartRanges")?.querySelectorAll("[data-market-range]").forEach(button => button.classList.toggle("active", button.dataset.marketRange === state.taInterval));
   $("taIntervalChips")?.querySelectorAll("[data-int]").forEach(button => button.classList.toggle("active", button.dataset.int === state.taInterval));
+  $("taTimeframeChips")?.querySelectorAll("[data-tf]").forEach(button => button.classList.toggle("active", button.dataset.tf === state.taTimeframe));
+  $("marketChartTimeframes")?.querySelectorAll("[data-market-timeframe]").forEach(button => button.classList.toggle("active", button.dataset.marketTimeframe === state.taTimeframe));
   const marketSource = $("marketChartSource"), terminalSource = $("taSourceSelect");
   if (marketSource && terminalSource && !marketSource.options.length) {
     marketSource.innerHTML = terminalSource.innerHTML;
@@ -2634,10 +2646,12 @@ function renderInstruments() {
           </div>
         </div>
         <div class="just-box"><h4>Ryzyka i braki</h4><ul>${threatsList.map(r => `<li>${esc(r)}</li>`).join("")}</ul><p>Bilans ${a.chance}/100 nie jest prawdopodobieństwem zysku.${riskPctTxt ? ` ATR(14) wynosi ${riskPctTxt} względem ostatniej ceny.` : ""} Aplikacja nie wylicza prawdopodobieństwa ani relacji zysku do ryzyka bez walidacji historycznej i poziomów SL/TP.</p></div>
+        ${renderCompanyResearch(i.symbol)}
         <div class="detail-actions">
           <button class="btn btn-sm" data-ai="${esc(i.symbol)}" ${Number(i.price) > 0 ? "" : "disabled title=\"Najpierw pobierz kurs instrumentu.\""}>Analizuj AI</button>
           <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">Wykres</button>
           <button class="btn btn-outline btn-sm" data-newsfor="${esc(i.symbol)}">Wiadomości</button>
+          <button class="btn btn-outline btn-sm" data-research="${esc(i.symbol)}">Dane finansowe spółki</button>
           <button class="btn btn-outline btn-sm" data-email="${esc(i.symbol)}">E-mail</button>
         </div>
       </div>` : ""}
@@ -2647,6 +2661,8 @@ function renderInstruments() {
   list.querySelectorAll("[data-exp]").forEach(el => el.onclick = e => { if (e.target.dataset.watch) return; state.expanded = state.expanded === el.dataset.exp ? null : el.dataset.exp; if (state.expanded) { const inst = state.instruments.find(x => x.symbol === state.expanded); if (inst) state.marketChartSymbol = inst.symbol; if (inst && state.taData?.inst?.symbol !== inst.symbol) { state.taSymbol = inst.symbol; if ($("taSymbolSelect")) $("taSymbolSelect").value = inst.symbol; loadTaHistory().then(() => renderInstruments()); } } renderInstruments(); });
   list.querySelectorAll("[data-watch]").forEach(el => el.onclick = e => { e.stopPropagation(); toggleWatch(el.dataset.watch); });
   list.querySelectorAll("[data-ai]").forEach(el => el.onclick = () => runAiAnalysis(el.dataset.ai, el));
+  list.querySelectorAll("[data-research]").forEach(el => el.onclick = e => { e.stopPropagation(); loadCompanyResearch(el.dataset.research); });
+  list.querySelectorAll("[data-research-view]").forEach(el => el.onclick = e => { e.stopPropagation(); state.companyResearchView[el.dataset.symbol] = el.dataset.researchView; renderInstruments(); });
   list.querySelectorAll("[data-email]").forEach(el => el.onclick = () => openEmailModal([el.dataset.email]));
   list.querySelectorAll("[data-openchart]").forEach(el => el.onclick = () => { switchTab("terminal"); state.taSymbol = el.dataset.openchart; $("taSymbolSelect").value = state.taSymbol; loadTaHistory(); });
   list.querySelectorAll("[data-newsfor]").forEach(el => el.onclick = () => {
@@ -2656,6 +2672,50 @@ function renderInstruments() {
     searchNews(inst?.yahoo || "");
   });
   renderMarketTerminal();
+}
+
+function renderCompanyResearch(symbol) {
+  const record = state.companyResearch[symbol];
+  const loading = state.companyResearchLoading.has(symbol);
+  if (!record && !loading) return `<div class="just-box" style="margin:10px 0;"><h4>Dane spółki i finanse</h4><p>Ładowane na żądanie z Finnhub i Alpha Vantage. Bez klucza pokażemy wyraźnie, których danych nie można pobrać.</p></div>`;
+  if (loading) return `<div class="just-box" style="margin:10px 0;">Pobieram dane finansowe i profil spółki…</div>`;
+  const d = record?.data || {}, errs = record?.errors || {};
+  const annual = state.companyResearchView[symbol] !== "quarter";
+  const rows = (doc, kind) => (doc?.[kind === "annual" ? "annualReports" : "quarterlyReports"] || []).slice(0, 6);
+  const fields = (doc, kind, keys) => {
+    const reports = rows(d[doc], kind); if (!reports.length) return `<div class="signal-item">Brak danych z dostawcy${errs[doc] ? `: ${esc(errs[doc])}` : "."}</div>`;
+    const value = v => v && v !== "None" ? esc(Number.isFinite(Number(v)) ? Number(v).toLocaleString("pl-PL") : v) : "—";
+    return `<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Okres</th>${keys.map(([,label]) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${reports.map(r => `<tr><td>${esc(r.fiscalDateEnding || "—")}</td>${keys.map(([key]) => `<td>${value(r[key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  };
+  const dividends = (d.dividends?.data || []).slice(0, 8).map(x => `<span class="pill pill-muted">${esc(x.ex_dividend_date || x.payment_date || "data niepodana")}: ${esc(x.amount)} ${esc(x.currency || "")}</span>`).join(" ") || `<p>${esc(errs.dividends || "Dostawca nie zwrócił historii dywidend.")}</p>`;
+  const rec = Array.isArray(d.recommendations) ? d.recommendations[0] : null;
+  const recText = rec ? `Okres ${esc(rec.period || "—")} · kupuj ${Number(rec.strongBuy || 0) + Number(rec.buy || 0)} · trzymaj ${Number(rec.hold || 0)} · sprzedaj ${Number(rec.sell || 0) + Number(rec.strongSell || 0)} · źródło Finnhub` : esc(errs.recommendations || "Brak ocen analityków od dostawcy.");
+  const profile = d.profile || {}, metrics = d.metrics?.metric || {};
+  const metricItems = [["marketCapitalization","Kapitalizacja (mln USD)"],["peTTM","P/E TTM"],["epsTTM","EPS TTM"],["52WeekHigh","Maks. 52 tyg."],["52WeekLow","Min. 52 tyg."],["dividendYieldIndicatedAnnual","Stopa dywidendy (%)"]];
+  return `<section class="just-box" style="margin:10px 0;"><h4>Dane spółki · źródło: ${esc((record.source || []).join(" + ") || "brak")}</h4>
+    <p>${profile.name ? `${esc(profile.name)} · ${esc(profile.exchange || "giełda niepodana")} · ${esc(profile.currency || "waluta niepodana")}` : esc(errs.profile || "Opis profilu niedostępny — potrzebny klucz Finnhub.")}</p>
+    ${profile.weburl ? `<p><a href="${esc(profile.weburl)}" target="_blank" rel="noopener">Strona spółki</a></p>` : ""}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px">${metricItems.map(([k,l])=>`<div class="signal-item"><b>${l}</b><div>${metrics[k] != null ? esc(metrics[k]) : "Brak danych"}</div></div>`).join("")}</div>
+    <h4 style="margin-top:12px">Sprawozdania finansowe</h4><div class="detail-actions"><button class="btn btn-outline btn-sm" data-research-view="annual" data-symbol="${esc(symbol)}">Roczne</button><button class="btn btn-outline btn-sm" data-research-view="quarter" data-symbol="${esc(symbol)}">Kwartalne</button></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:8px">
+      <div><b>Rachunek zysków i strat</b>${fields("income", annual ? "annual" : "quarter", [["totalRevenue","Przychody"],["grossProfit","Zysk brutto"],["operatingIncome","Zysk operacyjny"],["netIncome","Zysk netto"],["reportedEPS","EPS"]])}</div>
+      <div><b>Bilans</b>${fields("balance", annual ? "annual" : "quarter", [["totalAssets","Aktywa razem"],["totalLiabilities","Zobowiązania razem"],["totalShareholderEquity","Kapitał własny"],["cashAndCashEquivalentsAtCarryingValue","Gotówka"]])}</div>
+      <div><b>Przepływy pieniężne</b>${fields("cashflow", annual ? "annual" : "quarter", [["operatingCashflow","Operacyjne"],["capitalExpenditures","Nakłady inwestycyjne"],["cashflowFromFinancing","Finansowanie"],["profitLoss","Zysk netto"]])}</div>
+    </div><h4 style="margin-top:12px">Dywidendy</h4><div>${dividends}</div><h4 style="margin-top:12px">Oceny analityków</h4><p>${recText}</p>
+    <small>Wartości i okresy pochodzą z odpowiedzi dostawców. Brak wartości oznacza, że dostawca jej nie zwrócił; nie podstawiamy przykładowych danych. Alpha Vantage może ograniczać wybrane funkcje i liczbę zapytań.</small>
+  </section>`;
+}
+
+async function loadCompanyResearch(symbol) {
+  if (state.companyResearch[symbol] || state.companyResearchLoading.has(symbol)) return;
+  state.companyResearchLoading.add(symbol); renderInstruments();
+  try {
+    const inst = state.instruments.find(row => row.symbol === symbol);
+    const res = await fetch("/api/company-research", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({symbol, providerSymbol:inst?.yahoo || symbol, alphaKey:state.dataKeys.alphavantage || "", finnhubKey:state.finnhubKey || ""})});
+    const data = await res.json(); if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    state.companyResearch[symbol] = data;
+  } catch (e) { state.companyResearch[symbol] = {data:{},errors:{fundamentals:sanitize(e.message)}}; }
+  finally { state.companyResearchLoading.delete(symbol); renderInstruments(); }
 }
 
 function renderTaSelect() {
@@ -2688,7 +2748,7 @@ async function loadTaHistory() {
   state.taError = null;
   renderMarketTerminal();
   try {
-    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&source=${encodeURIComponent(src)}&limit=480`;
+    const url = `/api/stooq/history?s=${encodeURIComponent(inst.stooq || "")}&y=${encodeURIComponent(inst.yahoo || "")}&i=${encodeURIComponent(state.taInterval)}&tf=${encodeURIComponent(state.taTimeframe)}&source=${encodeURIComponent(src)}&limit=480`;
     const headers = {};
     if (state.dataKeys[src]) headers["X-Provider-Key"] = state.dataKeys[src];
     const r = await fetch(url, { cache: "no-store", headers });
@@ -2701,7 +2761,7 @@ async function loadTaHistory() {
     state.taData = { ...d, inst };
     state.taError = null;
     setChartStatus("");
-    const rngLabel = `${d.rangeUsed || state.taInterval} / świeca ${d.barInterval || "1d"}`;
+    const rngLabel = `${d.rangeUsed || state.taInterval} / świeca ${d.timeframe || state.taTimeframe} (${d.barInterval || "1d"})`;
     const exch = d.exchange ? ` (${d.exchange})` : "";
     const realPrice = d.regularMarketPrice != null ? ` · Ostatni kurs: ${fmtPrice(d.regularMarketPrice)} ${d.currency || inst.cur}` : "";
     const fbNote = d.fallbackFrom ? ` · <span style="color:var(--amber);">zapasowe po błędzie źródła ${esc(d.fallbackFrom)}: ${esc(String(d.fallbackReason || "").slice(0, 120))}</span>` : "";
@@ -3710,6 +3770,12 @@ $("taIntervalChips").querySelectorAll("[data-int]").forEach(b => b.onclick = () 
   $("taIntervalChips").querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
   b.classList.add("active"); state.taInterval = b.dataset.int; loadTaHistory();
 });
+$("taTimeframeChips")?.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => {
+  if (state.taTimeframe === b.dataset.tf) return;
+  state.taTimeframe = b.dataset.tf;
+  renderMarketTerminal();
+  loadTaHistory();
+});
 $("marketWatchList")?.addEventListener("click", e => {
   const row = e.target.closest("[data-market-symbol]");
   if (!row) return;
@@ -3723,6 +3789,15 @@ $("marketChartRanges")?.addEventListener("click", e => {
   const button = e.target.closest("[data-market-range]");
   if (!button || state.taInterval === button.dataset.marketRange) return;
   state.taInterval = button.dataset.marketRange;
+  state.taSymbol = state.marketChartSymbol;
+  if ($("taSymbolSelect")) $("taSymbolSelect").value = state.taSymbol;
+  renderMarketTerminal();
+  loadTaHistory().then(() => { renderMarketTerminal(); renderInstruments(); });
+});
+$("marketChartTimeframes")?.addEventListener("click", e => {
+  const button = e.target.closest("[data-market-timeframe]");
+  if (!button || state.taTimeframe === button.dataset.marketTimeframe) return;
+  state.taTimeframe = button.dataset.marketTimeframe;
   state.taSymbol = state.marketChartSymbol;
   if ($("taSymbolSelect")) $("taSymbolSelect").value = state.taSymbol;
   renderMarketTerminal();
