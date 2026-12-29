@@ -9,6 +9,7 @@ enum class MarketCategory(val label: String) {
     GPW("GPW"),
     EUROPE("Europa / Indeksy"),
     ETF("ETF"),
+    OPTIONS("Opcje"),
     COMMODITIES("Surowce"),
     FOREX_CRYPTO("Forex / Krypto")
 }

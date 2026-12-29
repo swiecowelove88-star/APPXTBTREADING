@@ -253,11 +253,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
         val customList = loadCustomInstruments() + inst
         persistCustomInstruments(customList)
-        val baseline = aiClient.buildLocalBaselineEstimate(inst, _uiState.value.news.filter { sym in it.relatedSymbols })
         _uiState.update {
             it.copy(
                 instruments = it.instruments + inst,
-                analyses = it.analyses + (sym to baseline),
                 userBannerMessage = "Dodano $sym. Pobieram notowanie..."
             )
         }
@@ -300,16 +298,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val watched = store.watchedSymbolsFlow.first()
             val catalog = buildCatalog(watched)
-            val demoNews = newsRepo.demoNewsFallback()
-            val baseline = catalog.associate { inst ->
-                val rel = demoNews.filter { inst.symbol in it.relatedSymbols }
-                inst.symbol to aiClient.buildLocalBaselineEstimate(inst, rel)
+            val baseline = catalog.filter { instrument ->
+                instrument.lastPrice > 0.0 && instrument.sourceBadge != pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO
+            }.associate { inst ->
+                inst.symbol to aiClient.buildLocalBaselineEstimate(inst, emptyList())
             }
             val now = System.currentTimeMillis()
             _uiState.update {
                 it.copy(
                     instruments = catalog,
-                    news = demoNews,
+                    news = emptyList(),
+                    newsSourcesStatus = "Pobieranie prawdziwych wiadomości ze źródeł...",
                     analyses = baseline,
                     alertHistory = listOf(
                         AlertHistoryItem(
@@ -411,6 +410,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val currentAnalyses = _uiState.value.analyses.toMutableMap()
             val currentNews = _uiState.value.news
             updated.forEach { inst ->
+                val hasUsableQuote = inst.lastPrice > 0.0 && inst.sourceBadge != pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO
+                if (!hasUsableQuote) {
+                    currentAnalyses.remove(inst.symbol)
+                    return@forEach
+                }
                 val existing = currentAnalyses[inst.symbol]
                 if (existing == null || !existing.isLiveAiResult) {
                     val rel = currentNews.filter { inst.symbol in it.relatedSymbols }
@@ -446,10 +450,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (result.sourcesUsed.isNotEmpty()) {
                     append("Źródła: ${result.sourcesUsed.joinToString(", ")} (${result.articles.size})")
                 } else {
-                    append("Brak źródeł online (tryb poglądowy)")
+                    append("Brak nowych artykułów z dostępnych źródeł")
                 }
                 if (result.errors.isNotEmpty()) {
                     append(" · ⚠ ${result.errors.first()}")
+                }
+            }
+            val freshAnalyses = _uiState.value.analyses.toMutableMap()
+            _uiState.value.instruments.forEach { instrument ->
+                val hasUsableQuote = instrument.lastPrice > 0.0 && instrument.sourceBadge != pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO
+                if (hasUsableQuote && freshAnalyses[instrument.symbol]?.isLiveAiResult != true) {
+                    val related = result.articles.filter { instrument.symbol in it.relatedSymbols }
+                    freshAnalyses[instrument.symbol] = aiClient.buildLocalBaselineEstimate(instrument, related)
                 }
             }
             _uiState.update {
@@ -457,7 +469,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     news = result.articles,
                     isRefreshingNews = false,
                     newsSourcesStatus = statusText,
-                    newsRiskReport = result.riskReport
+                    newsRiskReport = result.riskReport,
+                    analyses = freshAnalyses
                 )
             }
         }
@@ -470,6 +483,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun analyzeWithActiveAi(symbol: String) {
         viewModelScope.launch {
             val instrument = _uiState.value.instruments.find { it.symbol == symbol } ?: return@launch
+            val availableCandles = _uiState.value.chartCandles[symbol].orEmpty()
+            val hasMarketPrice = instrument.lastPrice > 0.0 && instrument.sourceBadge != pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO
+            if (!hasMarketPrice && availableCandles.size < 20) {
+                _uiState.update { it.copy(userBannerMessage = "Brak prawdziwych notowań i świec dla ${instrument.xtbSymbol}. Nie tworzę oceny TAK/NIE z danych przykładowych.") }
+                return@launch
+            }
             val activeConfig = _uiState.value.providerConfigs.firstOrNull { it.isActive }
                 ?: _uiState.value.providerConfigs.firstOrNull { it.type == AiProviderType.GROQ }
                 ?: return@launch
@@ -699,7 +718,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             channelId = NotificationHelper.CHANNEL_SIGNALS,
             notificationId = 9001,
             title = "Test alertów XTB Analizator",
-            body = "Powiadomienia o otwarciu/zamknięciu sesji oraz sygnałach rynkowych działają poprawnie."
+            body = "To test działania powiadomień. Aplikacja może informować o otwarciu i zamknięciu GPW oraz giełd w USA, dużej zmianie kursu obserwowanego instrumentu i ważnej wiadomości rynkowej. Szczegóły oraz progi zmienisz w zakładce Alerty."
         )
         _uiState.update {
             it.copy(

@@ -235,6 +235,11 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
                         onSaveMarketData = vm::saveMarketDataSettings,
                         onSaveEmailSettings = vm::saveEmailSettings,
                         onOpenDisclaimer = { showDisclaimer = true },
+                        borysekEnabled = borysek.enabled,
+                        onBorysekEnabledChanged = {
+                            borysek.setEnabled(it)
+                            if (!it) showBorysekChat = false
+                        },
                         borysekRoamEnabled = borysek.roamEnabled,
                         onBorysekRoamChanged = { borysek.setRoam(it) },
                         onBorysekWalkNow = { borysek.requestWalkNow() },
@@ -245,11 +250,13 @@ private fun XtbAnalyzerRoot(vm: MainViewModel = viewModel()) {
         }
     }
 
-    BorysekMascot(
+    if (borysek.enabled) {
+        BorysekMascot(
         state = borysek,
-        symbols = uiState.instruments.map { it.symbol }.ifEmpty { listOf("NVDA", "XTB.PL", "EURUSD", "CDR.PL", "BTC") }, marketBias = uiState.instruments.map { it.changePercent }.average().let { if (it.isNaN()) 0f else it.toFloat() },
-        onTap = { showBorysekChat = true }
-    )
+        symbols = uiState.instruments.map { it.symbol }.ifEmpty { listOf("NVDA", "XTB.PL", "EURUSD", "CDR.PL", "BTC") }, marketBias = uiState.instruments.filter { it.lastPrice > 0.0 && it.sourceBadge != pl.xtbanalyzer.app.domain.model.DataSourceBadge.DEMO }.map { it.changePercent }.average().let { if (it.isNaN()) 0f else it.toFloat() },
+            onTap = { showBorysekChat = true }
+        )
+    }
     }
 
     if (showEmailSheet) {

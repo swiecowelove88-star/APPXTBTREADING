@@ -169,9 +169,10 @@ class NewsRepository(
             .sortedByDescending { it.publishedAtEpochMs }
             .take(45)
 
-        val finalArticles = if (deduped.isEmpty()) demoNewsFallback() else deduped
+        val finalArticles = deduped
         val uniqSources = sourcesUsed.distinct()
-        val riskReport = assessCompanyRisk(cleanQuery.ifBlank { "Rynek" }, finalArticles, uniqSources)
+        val riskReport = finalArticles.takeIf { it.isNotEmpty() }
+            ?.let { assessCompanyRisk(cleanQuery.ifBlank { "Rynek" }, it, uniqSources) }
         NewsSearchResult(
             articles = finalArticles,
             sourcesUsed = uniqSources,
@@ -454,53 +455,4 @@ class NewsRepository(
         return type to (if (abs(clamped) < 0.01) 0.0 else clamped)
     }
 
-    fun demoNewsFallback(): List<NewsArticle> {
-        val now = System.currentTimeMillis()
-        return listOf(
-            NewsArticle(
-                id = "demo_1",
-                title = "Silny popyt na układy AI utrzymuje wysoką dynamikę przychodów w sektorze półprzewodników",
-                summary = "Dane branżowe wskazują na dalsze nakłady kapitałowe centrów danych, ale wysoka wycena zwiększa wrażliwość na realizację zysków.",
-                source = "Podsumowanie demo",
-                url = "",
-                publishedAtEpochMs = now - 25 * 60_000L,
-                relatedSymbols = listOf("NVDA", "MSFT"),
-                sentiment = SentimentType.POSITIVE,
-                sentimentScore = 0.42
-            ),
-            NewsArticle(
-                id = "demo_2",
-                title = "CD PROJEKT zwiększa tempo prac nad kolejnymi projektami — rynek wycenia ryzyko harmonogramu",
-                summary = "Inwestorzy śledzą raporty kwartalne i koszty produkcji przed kolejnymi aktualizacjami wydawniczymi na GPW.",
-                source = "Podsumowanie demo",
-                url = "",
-                publishedAtEpochMs = now - 95 * 60_000L,
-                relatedSymbols = listOf("CDR.PL"),
-                sentiment = SentimentType.NEUTRAL,
-                sentimentScore = 0.08
-            ),
-            NewsArticle(
-                id = "demo_3",
-                title = "Wyższa zmienność na akcjach Tesli po słabszych prognozach marż w krótkim terminie",
-                summary = "Analitycy zwracają uwagę na presję cenową na rynku EV oraz podwyższone ryzyko korekty.",
-                source = "Podsumowanie demo",
-                url = "",
-                publishedAtEpochMs = now - 160 * 60_000L,
-                relatedSymbols = listOf("TSLA"),
-                sentiment = SentimentType.NEGATIVE,
-                sentimentScore = -0.45
-            ),
-            NewsArticle(
-                id = "demo_4",
-                title = "Złoto utrzymuje trend wzrostowy w otoczeniu niepewności geopolitycznej",
-                summary = "Fundusze ETF oparte o złoto notują stabilny napływ kapitału jako element dywersyfikacji ryzyka.",
-                source = "Podsumowanie demo",
-                url = "",
-                publishedAtEpochMs = now - 240 * 60_000L,
-                relatedSymbols = listOf("GLD"),
-                sentiment = SentimentType.POSITIVE,
-                sentimentScore = 0.35
-            )
-        )
-    }
 }

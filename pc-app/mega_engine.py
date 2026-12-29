@@ -448,11 +448,25 @@ def estimate_pit38(operations: list[dict], fx_rates_to_pln: dict[str, float] | N
     """
     rates = {str(k).upper(): float(v) for k, v in (fx_rates_to_pln or {}).items()}
 
+    missing_rates = sorted({
+        str(op.get("currency", "PLN")).upper()
+        for op in (operations or [])
+        if str(op.get("currency", "PLN")).upper() != "PLN"
+        and not rates.get(f"{str(op.get('currency', 'PLN')).upper()}:{str(op.get('date', ''))[:10]}")
+        and not rates.get(str(op.get("currency", "PLN")).upper())
+    })
+    if missing_rates:
+        return {
+            "error": "Brak kursu NBP dla walut: " + ", ".join(missing_rates) + ". Nie liczę podatku na podstawie przybliżonych kursów.",
+            "fallbackFxUsed": missing_rates,
+            "disclaimer": "Pobierz ponownie kursy NBP dla dat operacji i spróbuj ponownie.",
+        }
+
     def rate_for(ccy: str, d_iso: str) -> float:
         c = (ccy or "PLN").upper()
         if c == "PLN":
             return 1.0
-        return rates.get(f"{c}:{d_iso}") or rates.get(c) or {"USD": 4.0, "EUR": 4.25, "GBP": 5.05, "CHF": 4.55}.get(c, 1.0)
+        return rates.get(f"{c}:{d_iso}") or rates.get(c) or 1.0
 
     lots: dict[str, list[list[float]]] = {}
     revenue_pln = 0.0

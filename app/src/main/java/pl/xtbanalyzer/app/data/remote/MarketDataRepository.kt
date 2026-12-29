@@ -54,25 +54,25 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "XTB.PL", xtbSymbol = "XTB.PL", name = "XTB S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "xtb", yahooSymbol = "XTB.WA",
-            lastPrice = 69.8, previousClose = 68.8, changePercent = 1.45,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "XTB.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "CDR.PL", xtbSymbol = "CDR.PL", name = "CD PROJEKT S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "cdr", yahooSymbol = "CDR.WA",
-            lastPrice = 189.6, previousClose = 184.2, changePercent = 2.93,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "CDR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKO.PL", xtbSymbol = "PKO.PL", name = "PKO Bank Polski",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pko", yahooSymbol = "PKO.WA",
-            lastPrice = 64.18, previousClose = 63.7, changePercent = 0.75,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "PKO.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "PKN.PL", xtbSymbol = "PKN.PL", name = "ORLEN S.A.",
             categoryName = MarketCategory.GPW.name, currency = "PLN", stooqCode = "pkn", yahooSymbol = "PKN.WA",
-            lastPrice = 51.45, previousClose = 52.3, changePercent = -1.63,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "PKN.PL" in watchedSymbols
         ),
         MarketInstrument(
@@ -174,25 +174,25 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "NVDA", xtbSymbol = "NVDA.US", name = "NVIDIA Corp.",
             categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "nvda.us", yahooSymbol = "NVDA",
-            lastPrice = 138.4, previousClose = 134.9, changePercent = 2.59,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "NVDA" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "AAPL", xtbSymbol = "AAPL.US", name = "Apple Inc.",
             categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "aapl.us", yahooSymbol = "AAPL",
-            lastPrice = 248.15, previousClose = 246.4, changePercent = 0.71,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "AAPL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "MSFT", xtbSymbol = "MSFT.US", name = "Microsoft Corp.",
             categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "msft.us", yahooSymbol = "MSFT",
-            lastPrice = 442.8, previousClose = 439.1, changePercent = 0.84,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "MSFT" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "TSLA", xtbSymbol = "TSLA.US", name = "Tesla Inc.",
             categoryName = MarketCategory.US.name, currency = "USD", stooqCode = "tsla.us", yahooSymbol = "TSLA",
-            lastPrice = 398.2, previousClose = 411.5, changePercent = -3.23,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "TSLA" in watchedSymbols
         ),
         MarketInstrument(
@@ -696,73 +696,73 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "CSPX.UK", xtbSymbol = "CSPX.UK", name = "iShares Core S&P 500 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "USD", stooqCode = "cspx.uk", yahooSymbol = "CSPX.L",
-            lastPrice = 612.3, previousClose = 609.4, changePercent = 0.48,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "CSPX.UK" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "VUAA.DE", xtbSymbol = "VUAA.DE", name = "Vanguard S&P 500 UCITS ETF (Acc)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vuaa.de", yahooSymbol = "VUAA.DE",
-            lastPrice = 108.4, previousClose = 107.84, changePercent = 0.52,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "VUAA.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "SXR8.DE", xtbSymbol = "SXR8.DE", name = "iShares Core S&P 500 UCITS ETF (EUR)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxr8.de", yahooSymbol = "SXR8.DE",
-            lastPrice = 604.2, previousClose = 601.25, changePercent = 0.49,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "SXR8.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "EUNL.DE", xtbSymbol = "EUNL.DE", name = "iShares Core MSCI World UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "eunl.de", yahooSymbol = "EUNL.DE",
-            lastPrice = 106.8, previousClose = 106.4, changePercent = 0.38,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "EUNL.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "VWCE.DE", xtbSymbol = "VWCE.DE", name = "Vanguard FTSE All-World UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "vwce.de", yahooSymbol = "VWCE.DE",
-            lastPrice = 134.9, previousClose = 134.35, changePercent = 0.41,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "VWCE.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "SXRV.DE", xtbSymbol = "SXRV.DE", name = "iShares Nasdaq 100 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "sxrv.de", yahooSymbol = "SXRV.DE",
-            lastPrice = 1182.0, previousClose = 1171.9, changePercent = 0.86,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "SXRV.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "IS3N.DE", xtbSymbol = "IS3N.DE", name = "iShares Core MSCI EM IMI UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "is3n.de", yahooSymbol = "IS3N.DE",
-            lastPrice = 34.15, previousClose = 34.05, changePercent = 0.29,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "IS3N.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "EXSA.DE", xtbSymbol = "EXSA.DE", name = "iShares STOXX Europe 600 UCITS ETF",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "exsa.de", yahooSymbol = "EXSA.DE",
-            lastPrice = 52.8, previousClose = 52.68, changePercent = 0.22,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "EXSA.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "4GLD.DE", xtbSymbol = "4GLD.DE", name = "Xetra-Gold ETC (Złoto fizyczne)",
             categoryName = MarketCategory.ETF.name, currency = "EUR", stooqCode = "4gld.de", yahooSymbol = "4GLD.DE",
-            lastPrice = 82.4, previousClose = 81.9, changePercent = 0.61,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "4GLD.DE" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBW20TR.PL", xtbSymbol = "ETFBW20TR.PL", name = "Beta ETF WIG20TR (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbw20tr", yahooSymbol = "ETFBW20TR.WA",
-            lastPrice = 52.1, previousClose = 51.87, changePercent = 0.44,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "ETFBW20TR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBM40TR.PL", xtbSymbol = "ETFBM40TR.PL", name = "Beta ETF mWIG40TR (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbm40tr", yahooSymbol = "ETFBM40TR.WA",
-            lastPrice = 78.6, previousClose = 78.32, changePercent = 0.35,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "ETFBM40TR.PL" in watchedSymbols
         ),
         MarketInstrument(
             symbol = "ETFBSPXPL.PL", xtbSymbol = "ETFBSPXPL.PL", name = "Beta ETF S&P 500 PLN-Hedged (GPW)",
             categoryName = MarketCategory.ETF.name, currency = "PLN", stooqCode = "etfbspxpl", yahooSymbol = "ETFBSPXPL.WA",
-            lastPrice = 41.2, previousClose = 41.01, changePercent = 0.47,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "ETFBSPXPL.PL" in watchedSymbols
         ),
         MarketInstrument(
@@ -882,7 +882,7 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "GLD", xtbSymbol = "GOLD", name = "Złoto (Futures / XAUUSD)",
             categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "xauusd", yahooSymbol = "GC=F",
-            lastPrice = 2635.0, previousClose = 2618.0, changePercent = 0.65,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "GLD" in watchedSymbols
         ),
         MarketInstrument(
@@ -894,7 +894,7 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "OIL", xtbSymbol = "OIL.WTI", name = "Ropa WTI (Crude Oil)",
             categoryName = MarketCategory.COMMODITIES.name, currency = "USD", stooqCode = "cl.f", yahooSymbol = "CL=F",
-            lastPrice = 70.1, previousClose = 70.42, changePercent = -0.45,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "OIL" in watchedSymbols
         ),
         MarketInstrument(
@@ -966,7 +966,7 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "EURPLN", xtbSymbol = "EURPLN", name = "EUR / PLN (Forex)",
             categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "PLN", stooqCode = "eurpln", yahooSymbol = "EURPLN=X",
-            lastPrice = 4.265, previousClose = 4.26, changePercent = 0.12,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "EURPLN" in watchedSymbols
         ),
         MarketInstrument(
@@ -1068,7 +1068,7 @@ class MarketDataRepository(
         MarketInstrument(
             symbol = "BTC", xtbSymbol = "BITCOIN", name = "Bitcoin (BTC / USD)",
             categoryName = MarketCategory.FOREX_CRYPTO.name, currency = "USD", stooqCode = "btc.v", yahooSymbol = "BTC-USD",
-            lastPrice = 96400.0, previousClose = 94580.0, changePercent = 1.92,
+            lastPrice = 0.0, previousClose = 0.0, changePercent = 0.0,
             isWatched = "BTC" in watchedSymbols
         ),
         MarketInstrument(

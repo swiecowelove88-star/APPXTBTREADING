@@ -1,5 +1,8 @@
 package pl.xtbanalyzer.app.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -59,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +82,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import pl.xtbanalyzer.app.domain.model.DataSourceBadge
 import pl.xtbanalyzer.app.domain.analysis.Candle
 import pl.xtbanalyzer.app.domain.analysis.MegaTradingEngine
@@ -138,6 +143,8 @@ fun MarketScreen(
     var autoRefresh by remember { mutableStateOf(false) }
     var showAddTicker by remember { mutableStateOf(false) }
     var showAiAccuracy by remember { mutableStateOf(false) }
+    var optionsCsvText by rememberSaveable { mutableStateOf("") }
+    var optionsImportStatus by rememberSaveable { mutableStateOf("Brak wczytanych kontraktów. Wybierz eksport CSV z cenami.") }
     androidx.compose.runtime.LaunchedEffect(uiState.instruments) {
         if (expandedSymbol == null && uiState.instruments.isNotEmpty()) expandedSymbol = uiState.instruments.first().symbol
     }
@@ -321,7 +328,19 @@ fun MarketScreen(
             }
         }
 
-        if (uiState.isRefreshingMarket && filtered.isEmpty()) {
+        if (uiState.selectedCategory == MarketCategory.OPTIONS) {
+            item {
+                OptionsContractsPanel(
+                    csvContent = optionsCsvText,
+                    status = optionsImportStatus,
+                    onImport = { csv, count ->
+                        optionsCsvText = csv
+                        optionsImportStatus = "Wczytano $count kontraktów z wybranego pliku."
+                    },
+                    onImportError = { optionsImportStatus = it }
+                )
+            }
+        } else if (uiState.isRefreshingMarket && filtered.isEmpty()) {
             items(3) { ShimmerBox(height = 120.dp) }
         } else if (filtered.isEmpty()) {
             item {
@@ -407,6 +426,124 @@ fun MarketScreen(
             onDismiss = { showAiAccuracy = false }
         )
     }
+}
+
+private data class OptionContractRow(
+    val underlying: String, val type: String, val strike: String, val expiry: String,
+    val bid: String, val ask: String, val last: String, val volume: String,
+    val openInterest: String, val currency: String
+)
+
+@Composable
+private fun OptionsContractsPanel(
+    csvContent: String,
+    status: String,
+    onImport: (String, Int) -> Unit,
+    onImportError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val contracts = remember(csvContent) { if (csvContent.isBlank()) emptyList() else runCatching { parseOptionContracts(csvContent) }.getOrDefault(emptyList()) }
+    var searchText by remember { mutableStateOf("") }
+    var typeFilter by remember { mutableStateOf("Wszystkie") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Nie można otworzyć pliku.")
+            }.onSuccess { csv ->
+                runCatching { parseOptionContracts(csv) }
+                    .onSuccess { rows -> onImport(csv, rows.size) }
+                    .onFailure { onImportError("Nie udało się odczytać CSV: ${it.message ?: "sprawdź format pliku"}") }
+            }.onFailure { onImportError("Nie udało się otworzyć pliku: ${it.message ?: "błąd odczytu"}") }
+        }
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = XtbColors.Surface, border = BorderStroke(1.dp, XtbColors.Border), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Opcje · zaimportowany łańcuch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = XtbColors.TextPrimary)
+            Text("Wczytaj własny eksport CSV. Ceny pochodzą z pliku i nie są pobierane z XTB.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+            Button(onClick = { picker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) }, colors = ButtonDefaults.buttonColors(containerColor = XtbColors.Red), modifier = Modifier.fillMaxWidth()) {
+                Text("Wczytaj CSV z kontraktami")
+            }
+            Text(status, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextMuted)
+            Text("Wymagane nagłówki: underlying,type,strike,expiry. Dodatkowe: bid,ask,last,volume,openInterest,currency.", style = MaterialTheme.typography.labelSmall, color = XtbColors.TextSecondary)
+            run {
+                val visibleRows = contracts.filter { (typeFilter == "Wszystkie" || it.type == typeFilter) && it.underlying.contains(searchText, ignoreCase = true) }
+                val avgSpread = visibleRows.mapNotNull { row -> row.bid.toDoubleOrNull()?.let { bid -> row.ask.toDoubleOrNull()?.let { ask -> ask - bid } } }.average().takeIf { it.isFinite() }
+                Text("${visibleRows.size} kontraktów · CALL ${visibleRows.count { it.type == "CALL" }} · PUT ${visibleRows.count { it.type == "PUT" }} · średni spread ${avgSpread?.let { "%.2f".format(it) } ?: "—"}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = XtbColors.TextPrimary)
+                OutlinedTextField(value = searchText, onValueChange = { searchText = it }, placeholder = { Text("Filtruj instrument bazowy") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = redBlackTextFieldColors())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Wszystkie", "CALL", "PUT").forEach { kind ->
+                        FilterChip(selected = typeFilter == kind, onClick = { typeFilter = kind }, label = { Text(kind) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = XtbColors.Red, selectedLabelColor = Color.White, containerColor = XtbColors.Surface, labelColor = XtbColors.TextSecondary))
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listOf("BAZOWY", "TYP", "STRIKE", "TERMIN", "BID", "ASK", "SPREAD", "BREAK-EVEN*", "OSTATNIA", "WOLUMEN", "OI", "WALUTA").forEach { Text(it, color = XtbColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(78.dp)) } }
+                        if (visibleRows.isEmpty()) {
+                            Text("Brak kontraktów do pokazania. Wczytaj plik CSV z prawdziwymi notowaniami.", color = XtbColors.TextMuted, fontSize = 12.sp)
+                        }
+                        visibleRows.forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val bid = row.bid.toDoubleOrNull(); val ask = row.ask.toDoubleOrNull(); val strike = row.strike.toDoubleOrNull()
+                                val spread = if (bid != null && ask != null) "%.2f".format(ask - bid) else "—"
+                                val breakEven = if (ask != null && strike != null) "%.2f".format(if (row.type == "CALL") strike + ask else strike - ask) else "—"
+                                listOf(row.underlying, row.type, row.strike, row.expiry, row.bid.ifBlank { "—" }, row.ask.ifBlank { "—" }, spread, breakEven, row.last.ifBlank { "—" }, row.volume.ifBlank { "—" }, row.openInterest.ifBlank { "—" }, row.currency.ifBlank { "—" }).forEach { value ->
+                                    Text(value, color = XtbColors.TextPrimary, fontSize = 11.sp, modifier = Modifier.width(78.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text("*Break-even: strike ± ask dla jednej jednostki, bez mnożnika kontraktu, prowizji i przewalutowania. CALL to prawo kupna, PUT to prawo sprzedaży. Aplikacja nie pobiera cen opcji z XTB.", style = MaterialTheme.typography.bodySmall, color = XtbColors.TextSecondary)
+        }
+    }
+}
+
+private fun parseOptionContracts(csv: String): List<OptionContractRow> {
+    val lines = csv.removePrefix("\uFEFF").lineSequence().filter { it.isNotBlank() }.toList()
+    require(lines.size > 1) { "Plik nie ma wierszy kontraktów." }
+    val delimiter = if (lines.first().count { it == ';' } > lines.first().count { it == ',' }) ';' else ','
+    fun cells(line: String): List<String> {
+        val result = mutableListOf<String>()
+        val cell = StringBuilder()
+        var quoted = false
+        var index = 0
+        while (index < line.length) {
+            val char = line[index]
+            when {
+                char == '"' && quoted && line.getOrNull(index + 1) == '"' -> {
+                    cell.append('"')
+                    index++
+                }
+                char == '"' -> quoted = !quoted
+                char == delimiter && !quoted -> {
+                    result += cell.toString().trim()
+                    cell.clear()
+                }
+                else -> cell.append(char)
+            }
+            index++
+        }
+        result += cell.toString().trim()
+        require(!quoted) { "Niedomknięty cudzysłów w wierszu CSV." }
+        return result
+    }
+    fun norm(value: String) = value.lowercase().filterNot { it.isWhitespace() || it == '_' || it == '-' }
+    val headers = cells(lines.first()).map(::norm)
+    fun index(vararg aliases: String) = headers.indexOfFirst { it in aliases.map(::norm) }
+    val ix = listOf(index("underlying", "instrument", "symbol", "instrumentbazowy"), index("type", "callput", "typ"), index("strike", "cenawykonania"), index("expiry", "expiration", "termin"))
+    require(ix.all { it >= 0 }) { "Brak kolumn underlying, type, strike lub expiry." }
+    fun value(row: List<String>, column: Int) = if (column < 0) "" else row.getOrNull(column).orEmpty()
+    val bid = index("bid", "kupno"); val ask = index("ask", "sprzedaz"); val last = index("last", "price", "ostatnia"); val volume = index("volume", "wolumen"); val oi = index("openinterest", "oi"); val currency = index("currency", "waluta")
+    return lines.drop(1).map(::cells).mapNotNull { row ->
+        val type = value(row, ix[1]).uppercase()
+        val strikeText = value(row, ix[2]).replace(',', '.')
+        val strike = strikeText.toDoubleOrNull()
+        val expiry = value(row, ix[3])
+        if (type !in setOf("CALL", "PUT", "C", "P") || strike == null || strike <= 0.0 || expiry.isBlank() || value(row, ix[0]).isBlank()) null
+        else OptionContractRow(value(row, ix[0]), if (type == "C") "CALL" else if (type == "P") "PUT" else type, strikeText, expiry, value(row, bid), value(row, ask), value(row, last), value(row, volume), value(row, oi), value(row, currency))
+    }.also { require(it.isNotEmpty()) { "Nie znaleziono poprawnych kontraktów CALL/PUT." } }
 }
 
 @Composable

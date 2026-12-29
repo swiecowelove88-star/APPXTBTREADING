@@ -382,9 +382,10 @@ def fetch_yahoo_news_search(query: str, limit: int = 12) -> list[dict]:
 def assess_company_risk(query: str, articles: list[dict], sources_used: list[str]) -> dict:
     if not articles:
         return {
-            "query": query, "score": 50, "level": "Brak danych", "avgSentiment": 0.0,
+            "query": query, "score": None, "level": "Brak danych", "avgSentiment": None,
             "positive": 0, "neutral": 0, "negative": 0, "sourcesCount": len(sources_used),
             "categories": [], "catalystsCount": 0,
+            "method": "Brak artykułów — wynik ryzyka nie został wyliczony.",
             "summary": "Brak wystarczającej liczby artykułów do oceny ryzyka. Wpisz pełną nazwę firmy lub ticker.",
         }
     pos = sum(1 for a in articles if a.get("sent") == "Pozytywny")
@@ -436,6 +437,7 @@ def assess_company_risk(query: str, articles: list[dict], sources_used: list[str
         "sourcesCount": len(sources_used),
         "categories": cat_hits,
         "catalystsCount": catalysts,
+        "method": "Wskaźnik heurystyczny: 45 + (udział negatywnych − udział pozytywnych) × 35 + min(26, wzmianki ryzyka × 3,5) − min(14, katalizatory × 1,5), ograniczony do 10–95. Sentyment i słowa kluczowe pochodzą z nagłówków i opisów; to nie jest prawdopodobieństwo straty.",
         "summary": summary,
     }
 
@@ -494,6 +496,25 @@ def fetch_nbp_rate(ccy: str, iso_date: str | None = None) -> float | None:
         except Exception:
             continue
     return None
+
+
+def fetch_fx_to_pln(ccy: str) -> float | None:
+    """Kurs referencyjny do PLN: najpierw NBP, a gdy go brak — Frankfurter/ECB."""
+    code = (ccy or "").upper().strip()
+    if code == "PLN":
+        return 1.0
+    if not re.fullmatch(r"[A-Z]{3}", code):
+        return None
+    rate = fetch_nbp_rate(code)
+    if rate is not None:
+        return rate
+    try:
+        url = f"https://api.frankfurter.dev/v1/latest?base={code}&symbols=PLN"
+        data = json.loads(fetch_url_bytes(url, timeout=7).decode("utf-8", "ignore"))
+        value = float((data.get("rates") or {}).get("PLN"))
+        return value if value > 0 else None
+    except Exception:
+        return None
 
 
 def load_saved_ops() -> list[dict]:
@@ -826,8 +847,7 @@ def compute_indicators(candles: list[dict]) -> dict:
             mid_lo = min(range(i1, i2 + 1), key=lambda k: lows[k])
             if (min(p1, p2) - lows[mid_lo]) / max(p1, p2) >= 0.03:
                 chart_patterns.append({
-                    "name": "Podwójny szczyt (M)", "type": "Odwrócenie", "bias": "bear",
-                    "confidence": 68 if last_c < lows[mid_lo] * 1.015 else 54,
+                    "name": "Podwójny szczyt (M)", "type": "Odwrócenie", "bias": "bear" if last_c < lows[mid_lo] * 1.015 else 54,
                     "desc": f"Dwa zbliżone szczyty ({round(p1, 2)} i {round(p2, 2)}), linia szyi ok. {round(lows[mid_lo], 2)}. Przebicie szyi w dół wzmacnia scenariusz spadkowy.",
                     "points": [{"index": i1, "price": round(p1, 4)}, {"index": mid_lo, "price": round(lows[mid_lo], 4)}, {"index": i2, "price": round(p2, 4)}],
                 })
@@ -838,8 +858,7 @@ def compute_indicators(candles: list[dict]) -> dict:
             mid_hi = max(range(i1, i2 + 1), key=lambda k: highs[k])
             if (highs[mid_hi] - max(p1, p2)) / max(highs[mid_hi], 1e-9) >= 0.03:
                 chart_patterns.append({
-                    "name": "Podwójne dno (W)", "type": "Odwrócenie", "bias": "bull",
-                    "confidence": 68 if last_c > highs[mid_hi] * 0.985 else 54,
+                    "name": "Podwójne dno (W)", "type": "Odwrócenie", "bias": "bull" if last_c > highs[mid_hi] * 0.985 else 54,
                     "desc": f"Dwa zbliżone dołki ({round(p1, 2)} i {round(p2, 2)}), linia szyi ok. {round(highs[mid_hi], 2)}. Wybicie powyżej szyi potwierdza odwrócenie w górę.",
                     "points": [{"index": i1, "price": round(p1, 4)}, {"index": mid_hi, "price": round(highs[mid_hi], 4)}, {"index": i2, "price": round(p2, 4)}],
                 })
@@ -848,7 +867,7 @@ def compute_indicators(candles: list[dict]) -> dict:
         (i1, l_sh), (i2, head), (i3, r_sh) = piv_hi[-3], piv_hi[-2], piv_hi[-1]
         if head > l_sh * 1.025 and head > r_sh * 1.025 and abs(l_sh - r_sh) / max(l_sh, r_sh) <= 0.05:
             chart_patterns.append({
-                "name": "Głowa z ramionami (RGR)", "type": "Odwrócenie", "bias": "bear", "confidence": 62,
+                "name": "Głowa z ramionami (RGR)", "type": "Odwrócenie", "bias": "bear",
                 "desc": f"Lewe ramię {round(l_sh, 2)}, głowa {round(head, 2)}, prawe ramię {round(r_sh, 2)}. Klasyczna struktura słabnącego trendu wzrostowego.",
                 "points": [{"index": i1, "price": round(l_sh, 4)}, {"index": i2, "price": round(head, 4)}, {"index": i3, "price": round(r_sh, 4)}],
             })
@@ -857,7 +876,7 @@ def compute_indicators(candles: list[dict]) -> dict:
         (i1, l_sh), (i2, head), (i3, r_sh) = piv_lo[-3], piv_lo[-2], piv_lo[-1]
         if head < l_sh * 0.975 and head < r_sh * 0.975 and abs(l_sh - r_sh) / max(l_sh, r_sh) <= 0.05:
             chart_patterns.append({
-                "name": "Odwrócona RGR (oRGR)", "type": "Odwrócenie", "bias": "bull", "confidence": 62,
+                "name": "Odwrócona RGR (oRGR)", "type": "Odwrócenie", "bias": "bull",
                 "desc": f"Lewe ramię {round(l_sh, 2)}, głowa {round(head, 2)}, prawe ramię {round(r_sh, 2)}. Klasyczna formacja odwrócenia w górę.",
                 "points": [{"index": i1, "price": round(l_sh, 4)}, {"index": i2, "price": round(head, 4)}, {"index": i3, "price": round(r_sh, 4)}],
             })
@@ -869,31 +888,31 @@ def compute_indicators(candles: list[dict]) -> dict:
         dl = (lo2 - lo1) / max(lo1, 1e-9)
         if abs(dh) < 0.018 and dl > 0.02:
             chart_patterns.append({
-                "name": "Trójkąt zwyżkujący", "type": "Kontynuacja", "bias": "bull", "confidence": 58,
+                "name": "Trójkąt zwyżkujący", "type": "Kontynuacja", "bias": "bull",
                 "desc": "Płaski opór i coraz wyższe dołki: kupujący coraz wcześniej bronią ceny.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif abs(dl) < 0.018 and dh < -0.02:
             chart_patterns.append({
-                "name": "Trójkąt zniżkujący", "type": "Kontynuacja", "bias": "bear", "confidence": 58,
+                "name": "Trójkąt zniżkujący", "type": "Kontynuacja", "bias": "bear",
                 "desc": "Płaskie wsparcie i coraz niższe szczyty: narastająca presja sprzedających.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh < -0.015 and dl > 0.015:
             chart_patterns.append({
-                "name": "Trójkąt symetryczny", "type": "Kontynuacja", "bias": "neutral", "confidence": 52,
+                "name": "Trójkąt symetryczny", "type": "Kontynuacja", "bias": "neutral",
                 "desc": "Zawężające się wahania: rynek zbiera energię przed wybiciem w jedną ze stron.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh > 0.015 and dl > dh * 1.15:
             chart_patterns.append({
-                "name": "Klin zwyżkujący (Rising Wedge)", "type": "Odwrócenie", "bias": "bear", "confidence": 55,
+                "name": "Klin zwyżkujący (Rising Wedge)", "type": "Odwrócenie", "bias": "bear",
                 "desc": "Szczyty i dołki rosną, ale korytarz się zwęża: słabnące momentum wzrostowe.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
         elif dh < -0.015 and dl < 0 and abs(dh) > abs(dl) * 1.15:
             chart_patterns.append({
-                "name": "Klin zniżkujący (Falling Wedge)", "type": "Odwrócenie", "bias": "bull", "confidence": 55,
+                "name": "Klin zniżkujący (Falling Wedge)", "type": "Odwrócenie", "bias": "bull",
                 "desc": "Kurs spada w coraz węższym korytarzu: często zapowiada odbicie w górę.",
                 "points": [{"index": hi1_i, "price": round(hi1, 4)}, {"index": hi2_i, "price": round(hi2, 4)}, {"index": lo2_i, "price": round(lo2, 4)}, {"index": lo1_i, "price": round(lo1, 4)}],
             })
@@ -904,13 +923,13 @@ def compute_indicators(candles: list[dict]) -> dict:
         flag_ret = (closes[-1] - closes[pole_end]) / max(closes[pole_end], 1e-9)
         if pole_ret >= 0.08 and -0.06 <= flag_ret <= 0.01:
             chart_patterns.append({
-                "name": "Flaga byka (Bull Flag)", "type": "Kontynuacja", "bias": "bull", "confidence": 56,
+                "name": "Flaga byka (Bull Flag)", "type": "Kontynuacja", "bias": "bull",
                 "desc": f"Silny impuls (+{pole_ret * 100:.1f}%) i płytka korekta ({flag_ret * 100:.1f}%). Struktura pro-wzrostowa przy wybiciu górą.",
                 "points": [{"index": pole_start, "price": round(closes[pole_start], 4)}, {"index": pole_end, "price": round(closes[pole_end], 4)}, {"index": n - 1, "price": round(closes[-1], 4)}],
             })
         elif pole_ret <= -0.08 and -0.01 <= flag_ret <= 0.06:
             chart_patterns.append({
-                "name": "Flaga niedźwiedzia (Bear Flag)", "type": "Kontynuacja", "bias": "bear", "confidence": 56,
+                "name": "Flaga niedźwiedzia (Bear Flag)", "type": "Kontynuacja", "bias": "bear",
                 "desc": f"Silny spadek ({pole_ret * 100:.1f}%) i słabe odbicie (+{flag_ret * 100:.1f}%). Ryzyko kontynuacji spadku.",
                 "points": [{"index": pole_start, "price": round(closes[pole_start], 4)}, {"index": pole_end, "price": round(closes[pole_end], 4)}, {"index": n - 1, "price": round(closes[-1], 4)}],
             })
@@ -1171,6 +1190,8 @@ def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:
     price = meta.get("regularMarketPrice")
     closes_raw = (((result[0].get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
     valid_closes = [float(c) for c in closes_raw if c is not None]
+    if not price and valid_closes:
+        price = valid_closes[-1]
     prev = meta.get("previousClose")
     if prev is None and len(valid_closes) >= 2:
         # Przy range=5d chartPreviousClose to zamknięcie sprzed 5 dni — dla dziennej zmiany użyj przedostatniego close
@@ -1189,6 +1210,8 @@ def fetch_yahoo_quote(yahoo_sym: str) -> dict | None:
         "price": round(float(price), 4),
         "open": round(float(prev), 4),
         "changePercent": round(pct, 2),
+        "currency": str(meta.get("currency") or "").upper() or None,
+        "quoteTime": meta.get("regularMarketTime") or (result[0].get("timestamp") or [None])[-1],
         "source": "Yahoo Finance",
     }
 
@@ -2293,41 +2316,93 @@ class XtbPcHandler(SimpleHTTPRequestHandler):
                 elif route == "portfolio-live-valuation":
                     ops = payload.get("operations") or load_saved_ops()
                     rev = mega_engine.fifo_portfolio_review(ops, currency="PLN", anonymize="none")
-                    total_val_pln = float(rev["endingCash"] or 0.0)
+                    ending_cash_pln = float(rev["endingCash"] or 0.0)
                     total_cost_pln = 0.0
                     live_holdings = []
+                    known_value_pln = 0.0
+                    missing_symbols = []
                     for h in rev["holdings"]:
-                        sym = h["ticker"]
+                        sym = str(h["ticker"]).strip()
                         sh = float(h["shares"] or 0.0)
                         cb = float(h["costBasis"] or 0.0)
                         total_cost_pln += cb
                         cat = next((c for c in CATALOG if sym.upper() in (c["symbol"].upper(), c["xtb"].upper(), c["symbol"].split(".")[0].upper())), None)
-                        px = None
-                        cur = cat["cur"] if cat else "USD"
-                        if cat:
+                        raw = sym.upper()
+                        base = raw[:-3] if raw.endswith(".US") else raw[:-3] + ".WA" if raw.endswith(".PL") else raw
+                        yahoo_candidates = []
+                        for candidate in ([cat["yahoo"]] if cat else []) + [base, raw]:
+                            if candidate and candidate not in yahoo_candidates:
+                                yahoo_candidates.append(candidate)
+                        quote = None
+                        for candidate in yahoo_candidates:
                             try:
-                                q = fetch_yahoo_quote(cat["yahoo"])
-                                if q:
-                                    px = float(q["price"])
+                                quote = fetch_yahoo_quote(candidate)
+                                if quote and float(quote.get("price") or 0) > 0:
+                                    break
+                                quote = None
                             except Exception:
-                                px = None
-                        if px is None:
-                            px = float(h["avgCost"] or 0.0)
-                            cur = "PLN"
-                        fx = fetch_nbp_rate(cur) or 1.0
+                                quote = None
+                        if quote is None and (cat and cat.get("stooq") or raw.endswith(".PL")):
+                            stooq_candidates = [cat["stooq"]] if cat and cat.get("stooq") else [raw[:-3].lower()]
+                            for candidate in stooq_candidates:
+                                try:
+                                    stooq_quote = fetch_stooq_quote(candidate)
+                                    if stooq_quote and float(stooq_quote.get("price") or 0) > 0:
+                                        quote = {**stooq_quote, "currency": "PLN", "quoteTime": None}
+                                        break
+                                except Exception:
+                                    continue
+                        if quote is None:
+                            missing_symbols.append(sym)
+                            live_holdings.append({
+                                "ticker": sym, "shares": sh, "livePrice": None, "currency": cat["cur"] if cat else None,
+                                "fxToPln": None, "valuePln": None, "costBasisPln": round(cb, 2),
+                                "unrealizedPln": None, "unrealizedPct": None, "quoteStatus": "no_quote",
+                                "source": None, "quoteTime": None,
+                                "quoteError": "Brak kursu w Yahoo Finance i Stooq dla rozpoznanego symbolu.",
+                            })
+                            continue
+                        px = float(quote["price"])
+                        cur = str(quote.get("currency") or (cat["cur"] if cat else "")).upper()
+                        if not cur:
+                            missing_symbols.append(sym)
+                            live_holdings.append({
+                                "ticker": sym, "shares": sh, "livePrice": round(px, 4), "currency": None,
+                                "fxToPln": None, "valuePln": None, "costBasisPln": round(cb, 2),
+                                "unrealizedPln": None, "unrealizedPct": None, "quoteStatus": "no_currency",
+                                "source": quote.get("source"), "quoteTime": quote.get("quoteTime"),
+                                "quoteError": "Źródło nie podało waluty notowania; nie przeliczam jej na PLN.",
+                            })
+                            continue
+                        fx = fetch_fx_to_pln(cur)
+                        if fx is None:
+                            missing_symbols.append(sym)
+                            live_holdings.append({
+                                "ticker": sym, "shares": sh, "livePrice": round(px, 4), "currency": cur,
+                                "fxToPln": None, "valuePln": None, "costBasisPln": round(cb, 2),
+                                "unrealizedPln": None, "unrealizedPct": None, "quoteStatus": "no_fx",
+                                "source": quote.get("source"), "quoteTime": quote.get("quoteTime"),
+                                "quoteError": f"Brak kursu referencyjnego {cur}/PLN z NBP i Frankfurter.",
+                            })
+                            continue
                         val_pln = sh * px * fx
                         unreal = val_pln - cb
-                        total_val_pln += val_pln
+                        known_value_pln += val_pln
                         live_holdings.append({
                             "ticker": sym, "shares": sh, "livePrice": round(px, 4), "currency": cur,
                             "fxToPln": round(fx, 4), "valuePln": round(val_pln, 2), "costBasisPln": round(cb, 2),
                             "unrealizedPln": round(unreal, 2),
                             "unrealizedPct": round(unreal / cb * 100.0, 2) if cb > 0 else 0.0,
+                            "quoteStatus": "ok", "source": quote.get("source"), "quoteTime": quote.get("quoteTime"),
                         })
+                    complete = not missing_symbols
                     self._send_json(200, {
                         "endingCashPln": rev["endingCash"],
                         "totalCostPln": round(total_cost_pln, 2),
-                        "totalPortfolioPln": round(total_val_pln, 2),
+                        "totalPortfolioPln": round(ending_cash_pln + known_value_pln, 2) if complete else None,
+                        "knownSubtotalPln": round(ending_cash_pln + known_value_pln, 2),
+                        "complete": complete,
+                        "missingSymbols": missing_symbols,
                         "holdings": live_holdings,
                     })
                 elif route == "compare-sources":

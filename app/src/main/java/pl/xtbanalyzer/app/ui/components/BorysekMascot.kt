@@ -101,6 +101,8 @@ private fun moodColor(mood: BorysekMood): Color = when (mood) {
  * Pozycja i opcja swobodnego spaceru sa zapisywane lokalnie.
  */
 class BorysekState(private val prefs: SharedPreferences) {
+    var enabled by mutableStateOf(prefs.getBoolean(KEY_ENABLED, true))
+        private set
     var roamEnabled by mutableStateOf(prefs.getBoolean(KEY_ROAM, false))
         private set
     var savedX by mutableFloatStateOf(prefs.getFloat(KEY_X, -1f))
@@ -112,6 +114,11 @@ class BorysekState(private val prefs: SharedPreferences) {
     var resetRequest by mutableIntStateOf(0)
         private set
     internal var dragging: Boolean = false
+
+    fun setEnabled(value: Boolean) {
+        enabled = value
+        prefs.edit().putBoolean(KEY_ENABLED, value).apply()
+    }
 
     fun setRoam(enabled: Boolean) {
         roamEnabled = enabled
@@ -139,6 +146,7 @@ class BorysekState(private val prefs: SharedPreferences) {
     }
 
     companion object {
+        private const val KEY_ENABLED = "enabled"
         private const val KEY_ROAM = "roam"
         private const val KEY_X = "x"
         private const val KEY_Y = "y"

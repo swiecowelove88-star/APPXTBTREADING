@@ -1173,14 +1173,17 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
     var csvInput by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
 
-    val sampleOps = remember {
-        listOf(
-            MegaTradingEngine.XtbOperation("2026-01-05", "Deposit", "", "", 5000.0, "PLN"),
-            MegaTradingEngine.XtbOperation("2026-01-10", "Stock purchase", "AAPL.US", "OPEN BUY 10/100 @ 240.00", -2400.0, "PLN"),
-            MegaTradingEngine.XtbOperation("2026-01-18", "Stock sell", "AAPL.US", "CLOSE BUY 4 @ 255.00", 1020.0, "PLN"),
-            MegaTradingEngine.XtbOperation("2026-01-25", "DIVIDENT", "AAPL.US", "", 24.0, "PLN"),
-            MegaTradingEngine.XtbOperation("2026-01-25", "Withholding tax", "AAPL.US", "", -3.6, "PLN")
-        )
+    fun requireImportedOperations(): List<MegaTradingEngine.XtbOperation>? {
+        if (csvInput.isBlank()) {
+            result = "Wklej eksport historii operacji CSV, aby obliczyć wynik na swoich danych. Nie używam przykładowego portfela."
+            return null
+        }
+        val parsed = MegaTradingEngine.parseBrokerCsvAuto(csvInput)
+        if (parsed.operations.isEmpty()) {
+            result = "Nie udało się odczytać operacji z CSV. Sprawdź eksport i spróbuj ponownie."
+            return null
+        }
+        return parsed.operations
     }
 
     ModuleCard("XTB Konto, FIFO i Eksporty CSV", "Zysk/margin, symulator xAPI, FIFO + Wealthfolio/PP CSV.") {
@@ -1224,18 +1227,18 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
-                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
-                    val rev = MegaTradingEngine.fifoPortfolioReview(parsed.operations, brokerTotalCash = if (csvInput.isBlank()) 3640.4 else null, anonymize = anonMode)
-                    result = "Broker: ${parsed.broker.uppercase()} | FIFO ($anonMode, ${parsed.operations.size} op.):\nP/L zrealizowany: ${rev.totalRealizedPl ?: "ukryty"}\nGotówka: ${rev.endingCash ?: "ukryta"} | Rekoncyliacja: ${rev.reconciliationOk ?: "-"}\nTax drag: ${rev.taxDragPct}%\n" +
+                    val operations = requireImportedOperations() ?: return@OutlinedButton
+                    val rev = MegaTradingEngine.fifoPortfolioReview(operations, anonymize = anonMode)
+                    result = "FIFO ($anonMode, ${operations.size} oper.):\nP/L zrealizowany: ${rev.totalRealizedPl ?: "ukryty"}\nGotówka: ${rev.endingCash ?: "ukryta"} | Rekoncyliacja: ${rev.reconciliationOk ?: "-"}\nTax drag: ${rev.taxDragPct}%\n" +
                         rev.holdingsSummary.joinToString("\n")
                 },
                 modifier = Modifier.weight(1f)
             ) { Text("FIFO (auto CSV)") }
             OutlinedButton(
                 onClick = {
-                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
-                    val ann = MegaTradingEngine.annualReturnsBreakdown(parsed.operations)
-                    result = "Wyniki roczne (${parsed.broker.uppercase()}):\n" + ann.joinToString("\n") { y ->
+                    val operations = requireImportedOperations() ?: return@OutlinedButton
+                    val ann = MegaTradingEngine.annualReturnsBreakdown(operations)
+                    result = "Wyniki roczne:\n" + ann.joinToString("\n") { y ->
                         "${y.year}: wpł ${y.deposits} | wypł ${y.withdrawals} | dyw ${y.dividends} | pod ${y.taxes} | netto ${y.netIncome}"
                     }
                 },
@@ -1245,15 +1248,15 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = {
-                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
-                    shareText(ctx, "Wealthfolio CSV", MegaTradingEngine.exportWealthfolioCsv(parsed.operations, "PLN"))
+                    val operations = requireImportedOperations() ?: return@OutlinedButton
+                    shareText(ctx, "Wealthfolio CSV", MegaTradingEngine.exportWealthfolioCsv(operations, "PLN"))
                 },
                 modifier = Modifier.weight(1f)
             ) { Text("Wealthfolio CSV") }
             OutlinedButton(
                 onClick = {
-                    val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
-                    val (p, a) = MegaTradingEngine.exportPortfolioPerformanceCsvs(parsed.operations, "PLN")
+                    val operations = requireImportedOperations() ?: return@OutlinedButton
+                    val (p, a) = MegaTradingEngine.exportPortfolioPerformanceCsvs(operations, "PLN")
                     shareText(ctx, "Portfolio Performance CSV", "=== PORTFOLIO ===\n$p\n=== ACCOUNT ===\n$a")
                 },
                 modifier = Modifier.weight(1f)
@@ -1261,17 +1264,26 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
         }
         OutlinedButton(
             onClick = {
-                val parsed = if (csvInput.isNotBlank()) MegaTradingEngine.parseBrokerCsvAuto(csvInput) else MegaTradingEngine.BrokerParseResult("xtb", sampleOps)
+                val operations = requireImportedOperations() ?: return@OutlinedButton
                 scope.launch {
                     val fxMap = mutableMapOf<String, Double>()
-                    parsed.operations.forEach { op ->
+                    operations.forEach { op ->
                         val c = op.currency.uppercase()
                         val d = op.date.take(10)
                         if (c != "PLN" && "$c:$d" !in fxMap) {
                             repo.fetchNbpRate(c, d)?.let { fxMap["$c:$d"] = it }
                         }
                     }
-                    val p = MegaTradingEngine.estimatePit38(parsed.operations, fxMap)
+                    val missingCurrencies = operations.map { it.currency.uppercase() }.distinct().filter { currency ->
+                        currency != "PLN" && operations.any { op ->
+                            op.currency.equals(currency, ignoreCase = true) && "$currency:${op.date.take(10)}" !in fxMap && currency !in fxMap
+                        }
+                    }
+                    if (missingCurrencies.isNotEmpty()) {
+                        result = "Brak kursu NBP dla: ${missingCurrencies.joinToString(", ")}. Nie liczę PIT-38 na podstawie przybliżonych kursów. Spróbuj ponownie później."
+                        return@launch
+                    }
+                    val p = MegaTradingEngine.estimatePit38(operations, fxMap)
                     val warn = if (p.fallbackFxUsed.isNotEmpty()) "\nKurs zapasowy: ${p.fallbackFxUsed.joinToString(", ")}" else ""
                     result = "SZACUNEK PIT-38 (FIFO PLN, 19% Belka):\n" +
                         "Przychód: ${p.revenuePln} zł | Koszt: ${p.costPln} zł | Dochód: ${p.incomePln} zł\n" +
@@ -1284,11 +1296,10 @@ private fun XtbCalcModuleCard(repo: MarketDataRepository, isRealMode: Boolean) {
         ) { Text("Szacunek PIT-38 (NBP)") }
         OutlinedButton(
             onClick = {
-                val mode = if (isRealMode) "REAL" else "DEMO"
-                result = "xAPI symulator [$mode] getMarginLevel:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\n(odpowiedź lokalna — retailowe xAPI zamknięte)"
+                result = "Symulacja xAPI — dane przykładowe, nie rachunek XTB:\n{balance: 10000, equity: 10240.5, margin: 1300, currency: PLN}\nPubliczne xAPI XTB jest zamknięte; ta funkcja nie odczytuje konta ani nie wysyła zleceń."
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Symulator xAPI (DEMO/REAL)") }
+        ) { Text("Symulator xAPI (dane przykładowe)") }
         if (result != null) Text(result!!, style = MaterialTheme.typography.bodySmall, color = XtbColors.TextPrimary)
     }
 }

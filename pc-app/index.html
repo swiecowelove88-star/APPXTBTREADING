@@ -18,8 +18,8 @@
     --red-bright: #ef233c;
     --red-dark: #220d10;
     --text: #f2f2f5;
-    --text-sec: #9b9ba8;
-    --text-muted: #666673;
+    --text-sec: #b1b1bd;
+    --text-muted: #81818e;
     --green: #16a34a;
     --green-bg: #0b1f14;
     --amber: #d97706;
@@ -110,7 +110,7 @@
   }
   .topbar-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
   .header-actions { display: flex; gap: 6px; align-items: center; }
-  .content { padding: 18px 24px 56px; max-width: 1160px; width: 100%; }
+  .content { padding: 22px 28px 56px; max-width: none; width: 100%; }
 
   @media (max-width: 920px) {
     .shell { grid-template-columns: 1fr; }
@@ -120,20 +120,20 @@
     .nav button.active { border-left: none; border-bottom-color: var(--red-bright); }
     .nav-group-label, .sidebar-footer { display: none; }
     .topbar { padding: 10px 14px; }
-    .content { padding: 14px 14px 48px; }
+    .content { padding: 16px 14px 48px; }
   }
 
   .btn {
     background: var(--red); border: 1px solid var(--red); color: #fff;
-    padding: 7px 13px; border-radius: 7px; font-weight: 600; font-size: 12px;
+    min-height: 36px; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 12px;
     cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .1s ease;
   }
   .btn:hover { background: var(--red-bright); border-color: var(--red-bright); }
   .btn:active { transform: scale(.985); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn-outline { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+  .btn-outline { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); }
   .btn-outline:hover { background: var(--surface-2); border-color: #424252; }
-  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 
   .disclaimer {
     margin: 0 0 14px; padding: 8px 12px; border-radius: 7px;
@@ -171,12 +171,12 @@
   .session-card.open .session-status { color: var(--green); }
   .session-next { font-size: 11px; color: var(--text-sec); }
 
-  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin: 10px 0 14px; }
   .input, select.input, textarea.input {
     background: var(--bg); border: 1px solid var(--border-strong); border-radius: 7px;
-    padding: 7px 11px; font-size: 12px; outline: none; transition: border-color .15s ease;
+    min-height: 36px; padding: 8px 12px; font-size: 13px; outline: none; transition: border-color .15s ease, box-shadow .15s ease;
   }
-  .input:focus { border-color: var(--red-bright); }
+  .input:focus { border-color: var(--red-bright); box-shadow: 0 0 0 3px rgba(239,35,60,.13); }
   .input:-webkit-autofill,
   .input:-webkit-autofill:hover,
   .input:-webkit-autofill:focus {
@@ -189,7 +189,7 @@
   .chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .chip {
     background: var(--surface); border: 1px solid var(--border); color: var(--text-sec);
-    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    min-height: 34px; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 550; cursor: pointer;
     transition: background .14s ease, border-color .14s ease, color .14s ease;
   }
   .chip:hover { border-color: var(--border-strong); color: var(--text); }
@@ -211,11 +211,11 @@
   .market-range-row { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; }
   @media (max-width: 1050px) { .market-workspace { grid-template-columns:1fr; } .market-watch { max-height:210px; } }
   .inst-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 13px 16px; transition: border-color .16s ease, background .16s ease;
+    background: linear-gradient(160deg, rgba(21,21,27,.96), rgba(15,15,19,.98)); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; transition: border-color .16s ease, background .16s ease;
   }
   .inst-card:hover { border-color: var(--border-strong); background: #121217; }
-  .inst-card.expanded { border-color: var(--red); background: var(--surface); }
+  .inst-card.expanded { border-color: rgba(239,35,60,.68); background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,.18); }
   .inst-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
   .inst-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; font-family: var(--mono); flex-wrap: wrap; }
   .inst-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
@@ -257,11 +257,12 @@
   .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
   .panel-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 16px 18px; margin-bottom: 12px;
+    background: linear-gradient(155deg, rgba(18,18,23,.98), rgba(13,13,17,.98)); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 5px 18px rgba(0,0,0,.12);
   }
-  .panel-card h2 { font-size: 14px; font-weight: 600; margin-bottom: 3px; letter-spacing: -.01em; }
-  .panel-card .sub { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .panel-card h2 { font-size: 16px; font-weight: 650; margin-bottom: 5px; letter-spacing: -.015em; }
+  .panel-card h3 { font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+  .panel-card .sub { font-size: 12px; color: var(--text-sec); margin-bottom: 12px; line-height: 1.55; }
 
   .chart-wrap {
     position: relative; background: var(--bg); border: 1px solid var(--border);
@@ -280,10 +281,26 @@
   .signal-list { display: grid; gap: 5px; font-size: 12px; color: var(--text-sec); }
   .signal-item { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 8px 11px; }
 
+  :focus-visible { outline: 2px solid var(--red-bright); outline-offset: 2px; }
+  .panel-card > h2 + .sub { max-width: 78ch; }
+  .toolbar > .input { max-width: 100%; }
+  .workflow-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px; margin:12px 0 18px; }
+  .workflow-card { min-width:0; padding:15px; border:1px solid var(--border); border-radius:11px; background:rgba(8,8,10,.5); }
+  .workflow-card h3 { margin:0 0 5px !important; }
+  .workflow-card p { color:var(--text-sec); font-size:12px; line-height:1.55; margin:0 0 10px; }
+  .workflow-card .toolbar { margin:10px 0 0; }
+  @media (max-width: 680px) {
+    .panel-card { padding: 15px 14px; }
+    .toolbar { align-items: stretch; }
+    .toolbar > .btn, .toolbar > label.btn, .toolbar > .input { flex: 1 1 145px; }
+    .inst-card { padding: 13px 12px; }
+    .inst-price .val { font-size: 14px; }
+  }
+
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
   .calc-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-  .stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stats-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
   .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 11px; text-align: center; }
   .stat-card strong { font-size: 19px; display: block; }
   .stat-card span { font-size: 11px; color: var(--text-muted); }
@@ -760,8 +777,28 @@
       <div class="chips" id="catChips"></div>
       <label style="margin-left:auto;font-size:11px;color:var(--text-sec);display:flex;align-items:center;gap:5px;"><input type="checkbox" id="chkAutoRefresh" /> Auto-odświeżanie 60s</label>
       <button class="btn btn-outline btn-sm" id="btnToggleHeatmap">Heatmapa</button>
-      <button class="btn btn-outline btn-sm" id="btnCheckAiAcc">Trafność AI</button>
+      <button class="btn btn-outline btn-sm" id="btnCheckAiAcc" title="Pokazuje zmianę ceny od zapisu analizy, bez mierzenia trafności prognozy">Historia analiz</button>
     </div>
+    <section class="panel-card" id="optionsPanel" style="display:none;margin:0 0 12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div><h2 style="margin:0 0 5px;">Opcje giełdowe USA · analiza łańcucha</h2><div class="sub">Ta aplikacja webowa nie pobiera automatycznie cen opcji. Wczytaj własny eksport CSV albo otwórz <a href="https://www.cboe.com/data/quotes/options_quotes/options" target="_blank" rel="noopener">ręczny podgląd Cboe</a>; sprawdź licencję i datę danych.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="file" id="optionsCsvFile" accept=".csv,text/csv" hidden><button class="btn btn-primary btn-sm" id="optionsFetchLive" disabled title="Dostawca nie zezwala na użycie BYOK w aplikacji przeglądarkowej">Pobierz łańcuch USA · niedostępne w web</button><button class="btn btn-outline btn-sm" id="optionsImportBtn">Wczytaj CSV</button><button class="btn btn-outline btn-sm" id="optionsTemplateBtn">Pobierz wzór CSV</button></div>
+      </div>
+      <div class="sub" style="margin-top:10px;">Cboe pozwala na ręczne wyszukiwanie, ale zabrania automatycznego pobierania danych ze swojej strony. Importuj tylko dane, których warunki zezwalają na użycie w tym programie.</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;"><label for="optionsUnderlyingSelect" style="font-size:12px;color:var(--text-sec);">Spółka / ETF:</label><select class="input" id="optionsUnderlyingSelect" style="min-width:260px;max-width:100%;"></select><input id="optionsTickerInput" class="input" style="width:180px;" placeholder="Albo wpisz ticker USA" aria-label="Własny ticker bazowy USA"><span id="optionsUniverseCount" class="sub"></span><span class="sub">Możesz wpisać dowolny ticker USA; dostępność łańcucha zależy od źródła.</span></div>
+      <div id="optionsUnderlyingChart" style="margin-top:10px;"></div>
+      <div id="optionsImportStatus" class="sub" style="margin-top:10px;">Nie ma tu darmowego automatycznego źródła opcji, którego warunki pozwalają na pobieranie przez tę aplikację webową. Cboe udostępnia ręczny podgląd; użyj „Wczytaj CSV”, aby analizować plik, który masz prawo wykorzystać. Opcje USA nie są notowaniem XTB.</div>
+      <div id="optionsSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <input id="optionsUnderlyingFilter" class="input" placeholder="Szukaj instrumentu bazowego" style="flex:1;min-width:180px;">
+        <select id="optionsTypeFilter" class="input" style="min-width:130px;"><option value="ALL">CALL i PUT</option><option value="CALL">Tylko CALL</option><option value="PUT">Tylko PUT</option></select>
+        <select id="optionsExpiryFilter" class="input" style="min-width:160px;"><option value="ALL">Wszystkie terminy</option></select>
+      </div>
+      <div style="overflow:auto;margin-top:8px;"><table style="width:100%;min-width:1120px;border-collapse:collapse;font-size:12px;" id="optionsTable"><thead><tr style="color:var(--text-sec);text-align:left;"><th style="padding:8px;">Instrument bazowy</th><th>Typ</th><th>Strike</th><th>Termin</th><th>Bid</th><th>Ask</th><th>Spread</th><th>Break-even*</th><th>Ostatnia</th><th>IV (%)</th><th>Delta</th><th>Theta</th><th>Wolumen</th><th>OI</th><th>Waluta</th></tr></thead><tbody><tr><td colspan="15" style="padding:12px;color:var(--text-muted);">Brak zaimportowanych danych opcji. Wczytaj plik CSV z legalnego źródła.</td></tr></tbody></table></div>
+      <section class="just-box" style="margin-top:12px;" id="optionsPremiumHistoryPanel"><h4>Historyczny wykres ceny premii opcji</h4><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="sub" id="optionsPremiumHistoryNote">Pobieranie historii premii jest wyłączone w wersji webowej. Import CSV obejmuje łańcuch, nie szeregi czasowe ceny premii.</span><select id="optionsHistoryDays" class="input" style="min-width:140px;" disabled><option value="30">Ostatnie 30 dni</option><option value="90" selected>Ostatnie 90 dni</option><option value="365">Ostatni rok</option></select><button id="optionsHistoryFetch" class="btn btn-outline btn-sm" disabled title="BYOK niedostępne w aplikacji przeglądarkowej">Pobierz historię · niedostępne w web</button></div><div id="optionsPremiumChart" style="margin-top:8px;"></div></section>
+      <section class="just-box" style="margin-top:12px;" id="optionsPayoffPanel"><h4>Wykres opcji · wypłata po wygaśnięciu</h4><div class="sub" id="optionsPayoffNote">Wybierz wiersz CALL lub PUT. Wykres pokaże wynik względem ceny bazowej w dniu wygaśnięcia.</div><div id="optionsPayoffChart" style="margin-top:8px;"></div></section>
+      <div class="sub" style="margin-top:10px;">*Break-even to strike ± ask dla jednej jednostki instrumentu, bez mnożnika kontraktu, prowizji i przewalutowania. Wzór CSV uzupełnij danymi ze źródła, które zezwala na taki import i dalszą analizę. CALL to prawo kupna, PUT to prawo sprzedaży. OI oznacza liczbę otwartych kontraktów.</div>
+    </section>
     <div id="heatmapBox" class="panel-card" style="display:none;">
       <h2>Heatmapa rynku (dzienna zmiana %)</h2>
       <div id="heatmapGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px;"></div>
@@ -855,6 +892,7 @@
         </div>
       </div>
       <div class="diag-bar" id="taSourceBanner" style="margin-bottom:8px;">Dane rzeczywiste: oczekiwanie na pobranie świec...</div>
+      <div class="sub" style="margin:-2px 0 8px;">Szare pasmo Bollingera (20, 2) pojawia się po 20. świecy: wskaźnik potrzebuje 20 zamknięć. Jeśli szary obszar znika przy prawej krawędzi, sprawdź przełącznik „Bollinger” i zakres cen wykresu.</div>
       <div class="preview-box" id="srcCompareOut" style="display:none;margin-bottom:8px;"></div>
 
       <div class="chart-wrap">
@@ -889,12 +927,7 @@
         <h2>XTB Mega Suite | 14 projektów GitHub</h2>
         <p class="sub" style="margin-bottom:0;">Backtester, K1NGBOT Telegram/Trailing SL, BullsAndBears Makro, Rebalancing 5/25, Obligacje Skarbowe, XTB Margin/Profit i eksport Wealthfolio CSV.</p>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="pill pill-green" id="suiteModeBadge">TRYB DEMO (BEZPIECZNY)</span>
-        <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="suiteRealToggle" /> Przełącz na REAL
-        </label>
-      </div>
+      <span class="pill pill-amber">Narzędzia analityczne · bez połączenia do składania zleceń</span>
     </div>
 
     <div class="toolbar">
@@ -1078,6 +1111,11 @@ TP3: 2660</textarea></div>
 
     <div id="suite-xtb" class="panel-card" style="display:none;">
       <h2>XTB Konsola xAPI, FIFO Raport, Anonimizacja & Eksporty CSV</h2>
+      <div class="just-box" style="margin-bottom:12px;"><h4>Do czego służy ta sekcja?</h4><p>Tu policzysz przykładowy zysk i wymagany depozyt, przeanalizujesz historię operacji z CSV, oszacujesz wycenę portfela i przygotujesz raporty do innych programów.</p><p><b>Ważne:</b> etykieta „xAPI” pokazuje wyłącznie przykładowe odpowiedzi. Ta aplikacja nie łączy się z kontem XTB i nie pobiera prawdziwych komend xAPI. Jeśli nie ma wcześniej zapisanego importu, startuje od sześciu przykładowych operacji. Po imporcie pasek „Dane” pokaże nazwę pliku i liczbę rozpoznanych wpisów.</p><p><b>Prosty przykład:</b> wczytaj historię CSV, sprawdź czy liczba operacji się zgadza, uruchom „Raport FIFO + Rekoncyliacja”, a na końcu pobierz CSV do wybranego programu.</p></div>
+      <div class="workflow-grid">
+      <section class="workflow-card">
+      <h3>1. Zysk i depozyt — kalkulator przykładowej pozycji</h3>
+      <p>Wpisz kurs otwarcia i zamknięcia, BUY/SELL, wolumen oraz dźwignię. Wynik pokazuje szacowany P/L i depozyt według uproszczonego wzoru; nie uwzględnia pełnej tabeli opłat ani warunków konkretnego instrumentu.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
         <div class="field"><label>Symbol</label><input class="input" id="xcSym" value="GOLD" /></div>
         <div class="field"><label>Kierunek</label><select class="input" id="xcSide"><option>BUY</option><option>SELL</option></select></div>
@@ -1087,7 +1125,13 @@ TP3: 2660</textarea></div>
         <div class="field"><label>Dźwignia 1:X</label><input class="input" type="number" id="xcLev" value="20" /></div>
       </div>
       <div class="toolbar">
-        <button class="btn" id="btnXtbCalc">Profit & Margin</button>
+        <button class="btn" id="btnXtbCalc">Oblicz zysk i depozyt</button>
+      </div>
+      </section>
+      <section class="workflow-card">
+      <h3>2. Komendy xAPI — tylko przykład</h3>
+      <p>Wybierz rodzaj odpowiedzi, np. saldo lub godziny handlu. To statyczna symulacja, nie dane konta ani połączenie z XTB.</p>
+      <div class="toolbar">
         <select class="input" id="xapiCmd" style="width:180px;">
           <option value="getMarginLevel">getMarginLevel</option>
           <option value="getTradingHours">getTradingHours</option>
@@ -1095,22 +1139,26 @@ TP3: 2660</textarea></div>
           <option value="getAllSymbols">getAllSymbols</option>
           <option value="getCalendar">getCalendar</option>
         </select>
-        <button class="btn btn-outline" id="btnXapiSim">Wyślij komendę xAPI (DEMO)</button>
+        <button class="btn btn-outline" id="btnXapiSim">Pokaż przykładową odpowiedź</button>
       </div>
+      </section>
+      </div>
+      <h3 style="margin:16px 0 6px;">3. Historia rachunku, wycena i raporty</h3>
+      <p class="sub">Wgraj CSV brokera. „Wycena portfela” szuka bieżącej ceny online i przelicza walutę kursem NBP. „Wyniki roczne” sumują wpływy i koszty według roku. „PIT-38” to pomocniczy szacunek FIFO — sprawdź go z dokumentami brokera i PIT-8C.</p>
       <div class="toolbar">
         <label class="btn btn-outline btn-sm" style="cursor:pointer;">Wgraj CSV (XTB / mBank / Revolut)<input type="file" id="xcCsvFile" accept=".csv" style="display:none;" /></label>
         <span class="pill pill-muted" id="xcOpsBadge">Dane: przykładowe (6 op.)</span>
         <button class="btn btn-outline btn-sm" id="btnClearOps">Reset / usuń zapis</button>
-        <button class="btn btn-outline btn-sm" id="btnLiveVal">Wycena na żywo (NBP)</button>
-        <button class="btn btn-outline btn-sm" id="btnPit38">Szacunek PIT-38 (NBP)</button>
+        <button class="btn btn-outline btn-sm" id="btnLiveVal">Wycena portfela (online + NBP)</button>
+        <button class="btn btn-outline btn-sm" id="btnPit38">Orientacyjny PIT-38</button>
         <button class="btn btn-outline btn-sm" id="btnAnnualRet">Wyniki roczne (Annual)</button>
       </div>
       <div class="toolbar">
         <select class="input" id="anonMode" style="width:170px;">
-          <option value="none">Pełny raport</option>
-          <option value="money-only">Anon: money-only</option>
-          <option value="relative">Anon: relative</option>
-          <option value="private-holdings">Anon: private-holdings</option>
+          <option value="none">Raport: pełne dane</option>
+          <option value="money-only">Ukryj kwoty</option>
+          <option value="relative">Ukryj kwoty i liczbę sztuk</option>
+          <option value="private-holdings">Ukryj też nazwy pozycji</option>
         </select>
         <button class="btn btn-outline" id="btnFifoReview">Raport FIFO + Rekoncyliacja</button>
         <button class="btn btn-outline" id="btnWfSample">Podgląd Wealthfolio CSV</button>
@@ -1119,6 +1167,8 @@ TP3: 2660</textarea></div>
         <button class="btn btn-outline" id="btnDlPpP">Pobierz PP Portfolio .csv</button>
         <button class="btn btn-outline" id="btnDlPpA">Pobierz PP Account .csv</button>
       </div>
+      <p class="sub">Anonimizacja działa tylko w raporcie FIFO: „Ukryj kwoty” zostawia tickery i liczbę sztuk; „Ukryj kwoty i liczbę sztuk” nadal pokazuje tickery; ostatni tryb ukrywa również nazwy instrumentów. Sprawdź raport przed skopiowaniem lub udostępnieniem.</p>
+      <p class="sub">FIFO przypisuje sprzedaż do najstarszych zakupów i pokazuje wynik zrealizowany. Rekoncyliacja porównuje gotówkę wyliczoną z CSV z saldem brokera, jeśli takie saldo jest dostępne. Wealthfolio i Portfolio Performance tworzą pliki CSV do importu — podgląd pokazuje zawartość przed pobraniem.</p>
       <div class="preview-box" id="xcOut" style="max-height:290px;"></div>
     </div>
   </section>
@@ -1253,7 +1303,7 @@ TP3: 2660</textarea></div>
   <section class="tab-panel" id="tab-settings">
     <div class="panel-card">
       <h2>Dostawcy AI</h2>
-      <p class="sub">Tylko jeden dostawca jest aktywny naraz. Klucze API są maskowane, nigdy nie trafiają do logów i domyślnie zostają wyłącznie w <code>sessionStorage</code>.</p>
+      <p class="sub">Wybierz model w „Konfiguruj”, zapisz ustawienia, a potem kliknij „Użyj w analizach”. Nazwa aktywnego dostawcy i modelu pojawi się w nagłówku; wszystkie kolejne analizy użyją właśnie tego wyboru. Klucze są maskowane i przechowywane w tej sesji przeglądarki.</p>
       <div class="provider-list" id="providerList"></div>
     </div>
 
@@ -1289,6 +1339,7 @@ TP3: 2660</textarea></div>
             <button class="pw-toggle" type="button" data-toggle="cfgTiingo">Pokaż</button>
           </div>
         </div>
+        <div class="field"><label>Dane opcji USA</label><small class="sub">Nie wpisuj tutaj tokenu MarketData: ich zasady BYOK wykluczają aplikacje przeglądarkowe. Darmowy plan daje poprzednią sesję i 100 zapytań dziennie, ale wymaga natywnej aplikacji instalowanej na urządzeniu. Na PC dostępny jest ręczny podgląd <a href="https://www.cboe.com/data/quotes/options_quotes/options" target="_blank" rel="noopener">Cboe</a> oraz import CSV z dozwolonego źródła.</small></div>
         <button class="btn" id="btnSaveData">Zapisz źródła danych i odśwież</button>
       </div>
     </div>
@@ -1346,7 +1397,16 @@ TP3: 2660</textarea></div>
       </div>
     </div>
     <div class="panel-card">
+      <h2>Darmowe narzędzia opcyjne</h2>
+      <p class="sub">Wczytaj CSV z dozwolonego źródła, filtruj CALL/PUT i termin, oglądaj teoretyczną wypłatę oraz próg break-even. Aplikacja nie wpisuje przykładowych cen jako notowań.</p>
+      <button class="btn btn-outline btn-sm" type="button" id="btnOpenFreeOptions">Otwórz analizę opcji</button>
+    </div>
+    <div class="panel-card">
       <h2>Maskotka Borysek (Twój Byczek AI)</h2>
+      <div class="switch-row">
+        <div>Pokazuj Boryska<small>Wyłącz, jeśli zasłania elementy ekranu. Możesz włączyć go ponownie w każdej chwili.</small></div>
+        <input type="checkbox" id="cfgBullEnabled" checked />
+      </div>
       <div class="switch-row">
         <div>Swobodny spacer po ekranie<small>Borysek sam spaceruje, zatrzymuje się przy spółkach i udaje, że analizuje rynek. Zawsze możesz go złapać myszką i przenieść w dowolne miejsce.</small></div>
         <input type="checkbox" id="cfgBullRoam" />
@@ -1383,7 +1443,7 @@ TP3: 2660</textarea></div>
       <input class="input" id="pmModelSearch" placeholder="Filtruj modele (np. llama, gpt, gemini, claude, qwen)..." />
       <div id="pmModelList" style="display:grid;gap:4px;max-height:175px;overflow-y:auto;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:6px;"></div>
     </div>
-    <div class="switch-row"><div>Ustaw jako aktywnego dostawcę<small>Tylko jeden dostawca może być aktywny naraz.</small></div><input type="checkbox" id="pmActive" /></div>
+    <div class="switch-row"><div>Aktywuj po zapisaniu<small>Włączy wybranego dostawcę i model dla kolejnych analiz.</small></div><input type="checkbox" id="pmActive" /></div>
     <div id="pmTestMsg" style="font-size:12px;"></div>
     <div style="display:flex;gap:8px;">
       <button class="btn btn-outline" id="pmTest" style="flex:1;">Testuj</button>
@@ -1453,25 +1513,11 @@ TP3: 2660</textarea></div>
   </div>
 </div>
 
-<!-- MODAL: POTWIERDZENIE TRYBU REAL -->
-<div class="modal-backdrop" id="realModal">
-  <div class="modal">
-    <div class="modal-head"><h3>Przełączenie na tryb REAL</h3><button class="close-btn" id="realClose">&times;</button></div>
-    <p style="font-size:13px;color:var(--text-sec);">Tryb REAL służy wyłącznie do oznaczania kalkulacji i symulacji na realnym koncie. Aplikacja nadal nie składa automatycznych zleceń i nie łączy się z kontem transakcyjnym XTB.
-
-Potwierdzasz, że rozumiesz ryzyko utraty kapitału i traktujesz wyniki wyłącznie jako materiał analityczny?</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button class="btn btn-outline" id="realCancel">Zostań w DEMO</button>
-      <button class="btn" id="realConfirm">Potwierdzam, włącz REAL</button>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL: ZASTRZEŻENIE -->
 <div class="modal-backdrop" id="discModal">
   <div class="modal">
     <div class="modal-head"><h3>Ostrzeżenie o ryzyku inwestycyjnym</h3><button class="close-btn" id="discClose">&times;</button></div>
-    <p style="font-size:13px;color:var(--text-sec);white-space:pre-line;">Wszystkie wskaźniki (RSI, MACD, Bollinger, ATR), wykresy, szanse procentowe i oceny AI są wyłącznie szacunkami modelu i danymi historycznymi. Nie stanowią porady inwestycyjnej ani gwarancji zysku.
+<p style="font-size:13px;color:var(--text-sec);white-space:pre-line;">Wskaźniki, wykresy i bilans sygnałów opisują dane historyczne. Bilans punktowy nie jest prawdopodobieństwem zysku; aplikacja nie ma zwalidowanego modelu prognozy wyników. Nie stanowi porady inwestycyjnej ani gwarancji zysku.
 
 Aplikacja działa wyłącznie w trybie analityczno-informacyjnym i nie składa zleceń. Handel akcjami, ETF-ami, walutami, krypto i CFD wiąże się z wysokim ryzykiem utraty kapitału.
 
@@ -1931,8 +1977,8 @@ const DEFAULT_CATALOG = [
 ];
 
 const HOT_TOPICS = ["XTB wyniki", "WIG20", "NVIDIA AI", "Fed stopy procentowe", "Złoto XAUUSD", "EUR/PLN", "Bitcoin", "Tesla"];
-const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "Europa / Indeksy", "ETF", "Surowce", "Forex / Krypto"];
-const SENTS = ["Wszystkie", "Pozytywny", "Neutralny", "Negatywny"];
+const CATEGORIES = ["Wszystkie", "Obserwowane", "GPW", "USA", "Europa / Indeksy", "ETF", "Opcje", "Surowce", "Forex / Krypto"];
+const SENTS = ["Wszystkie", "Pozytywny", "Neutralny", "Negatywny", "Nieocenione"];
 
 const customSaved = JSON.parse(localStorage.getItem("xtb_custom_syms") || "[]").map(it => (
   it && it.cat === "ETF / Surowce" ? { ...it, cat: (it.symbol || "").includes("OIL") || (it.symbol || "").includes("GLD") || (it.symbol || "").includes("SLV") ? "Surowce" : "ETF" } : it
@@ -1950,6 +1996,14 @@ const state = {
   watched: new Set(JSON.parse(localStorage.getItem("xtb_watched") || '["XTB.PL","NVDA","CDR.PL","GLD","BTC"]')),
   journal: JSON.parse(localStorage.getItem("xtb_journal") || "[]"),
   instruments: [...DEFAULT_CATALOG, ...customSaved].map(i => ({ ...i, src: "Dane poglądowe" })),
+  optionContracts: JSON.parse(localStorage.getItem("xtb_option_contracts") || "[]"),
+  optionsUnderlying: localStorage.getItem("xtb_option_underlying") || "",
+  optionsChartLoading: false,
+  optionsSelectedContract: "",
+  optionsSelectedOptionSymbol: "",
+  optionsHistoryByContract: {},
+  optionsDataSource: localStorage.getItem("xtb_option_source") || "",
+  optionsQuoteAt: localStorage.getItem("xtb_option_quote_at") || "",
   analyses: {},
   news: [],
   taSymbol: "NVDA",
@@ -1976,7 +2030,8 @@ function fmtPrice(p) {
 }
 
 function relTime(ms) {
-  if (!ms) return "";
+  if (!Number.isFinite(Number(ms)) || Number(ms) <= 0) return "czas niepodany";
+  ms = Number(ms);
   const diffMin = Math.max(0, Math.floor((Date.now() - ms) / 60000));
   if (diffMin < 2) return "przed chwilą";
   if (diffMin < 60) return `${diffMin} min temu`;
@@ -1996,8 +2051,15 @@ function getProviderConfig(id) {
   return { ...def, endpoint: meta.endpoint || def.endpoint, model: meta.model || def.model, deployment: meta.deployment || "", key: state.providerKeys[id] || "" };
 }
 
+function providerReady(id) {
+  const def = PROVIDERS.find(p => p.id === id);
+  if (!def) return false;
+  const cfg = getProviderConfig(id);
+  return Boolean(cfg.endpoint) && (def.deploy ? Boolean(cfg.deployment) : Boolean(cfg.model)) && (!def.reqKey || Boolean(cfg.key));
+}
+
 function riskCls(r) { return r === "Niskie" ? "pill-green" : r === "Wysokie" ? "pill-neg" : "pill-amber"; }
-function sentCls(s) { return s === "Pozytywny" ? "pill-green" : s === "Negatywny" ? "pill-neg" : "pill-amber"; }
+function sentCls(s) { return s === "Pozytywny" ? "pill-green" : s === "Negatywny" ? "pill-neg" : s === "Neutralny" ? "pill-amber" : "pill-muted"; }
 
 function sessionInfo(name, tz, openMin, closeMin) {
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -2047,45 +2109,10 @@ function runBorysekVerdict(inst, ta) {
 }
 
 function estimateRiskPct(opts) {
-  opts = opts || {};
-  const chance = opts.chance != null ? Number(opts.chance) : 50;
-  const risk = opts.risk || "Średnie";
-  const ta = opts.ta || null;
-  const verdictScore = opts.verdictScore != null ? Number(opts.verdictScore) : null;
-  const inst = opts.inst || null;
-  if (!inst || !(Number(inst.price) > 0)) return 0;
-  let pct;
-  const candles = (ta && ta.candles) || [];
-  if (candles.length >= 20) {
-    const closes = candles.map(c => Number(c.close));
-    const highs = candles.map(c => Number(c.high));
-    const atrRaw = Number(ta.indicators && ta.indicators.atrPct);
-    let atrPct = atrRaw;
-    if (!Number.isFinite(atrPct) || atrPct <= 0) {
-      const trs = [];
-      for (let i = 1; i < candles.length; i++) {
-        const h = Number(candles[i].high), l = Number(candles[i].low), pc = Number(candles[i - 1].close);
-        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
-      }
-      const tail = trs.slice(-14);
-      const atr = tail.reduce((a, b) => a + b, 0) / Math.max(1, tail.length);
-      const last = closes[closes.length - 1];
-      atrPct = last > 0 ? (atr / last) * 100 : 2;
-    }
-    const lookback = Math.min(126, candles.length);
-    const peak = Math.max.apply(null, highs.slice(-lookback));
-    const last = closes[closes.length - 1];
-    const dd = peak > 0 ? ((peak - last) / peak) * 100 : 0;
-    const balancePart = (verdictScore != null ? 100 - verdictScore : 100 - chance) * 0.35;
-    pct = atrPct * 9 + dd * 0.45 + balancePart;
-  } else {
-    const base = risk === "Niskie" ? 24 : risk === "Wysokie" ? 68 : 45;
-    const chgAbs = Math.abs(Number(inst.chg) || 0);
-    pct = base + (55 - chance) * 0.4 + chgAbs * 2;
-  }
-  return Math.max(5, Math.min(95, Math.round(pct)));
+  const ta = opts?.ta;
+  const atrPct = Number(ta?.indicators?.atrPct);
+  return Number.isFinite(atrPct) && atrPct > 0 ? Number(atrPct.toFixed(2)) : null;
 }
-
 function riskPctColor(pct) {
   return pct <= 33 ? "#22c55e" : pct <= 60 ? "#f59e0b" : "#ef233c";
 }
@@ -2123,60 +2150,54 @@ function describeChart(ta) {
 }
 
 function baselineAnalysis(inst) {
+  const empty = (message, risks = [], extra = {}) => ({
+    isAi: false, verdict: "BRAK DANYCH", verdictScore: null, confidenceLabel: "Brak bilansu sygnałów",
+    stance: "Potrzeba więcej danych", chance: 0, riskPct: null, rr: null, prof: 0,
+    risk: "Brak danych", sent: "Brak wiadomości", justification: message, chartText: "",
+    risks, threats: risks, factors: [], provider: "Brak danych", ...extra
+  });
   if (!(Number(inst.price) > 0) || inst.src === "Dane poglądowe") {
-    return {
-      isAi: false, verdict: "BRAK DANYCH", verdictScore: null, confidenceLabel: "Brak notowań",
-      stance: "Brak notowań", chance: 0, riskPct: null, rr: 0, prof: 0, risk: "Brak danych", sent: "Neutralny",
-      justification: "Nie ma bieżącego kursu dla tego instrumentu, więc nie wyliczam oceny TAK/NIE. Odśwież rynek albo sprawdź źródło danych.",
-      chartText: "",
-      risks: ["Bez wiarygodnego kursu nie da się rzetelnie ocenić zmiany ceny ani ryzyka."],
-      threats: ["Brak wiarygodnego kursu i świec — ryzyko podejmowania decyzji na nieaktualnych danych."],
-      provider: "Brak danych"
-    };
+    return empty("Brak prawdziwego kursu. Nie wyliczam bilansu sygnałów ani scenariusza.", ["Odśwież notowanie i sprawdź nazwę źródła danych."]);
   }
   const rel = relevantNewsFor(inst.symbol);
-  const avg = rel.length ? rel.reduce((a, b) => a + (b.score || 0), 0) / rel.length : (inst.chg > 1 ? 0.2 : inst.chg < -1 ? -0.2 : 0.05);
-  const sent = avg >= 0.16 ? "Pozytywny" : avg <= -0.16 ? "Negatywny" : "Neutralny";
+  const relScore = rel.length ? rel.reduce((sum, item) => sum + (Number(item.score) || 0), 0) / rel.length : null;
+  const sent = rel.length
+    ? (relScore >= 0.16 ? "Pozytywny" : relScore <= -0.16 ? "Negatywny" : "Neutralny")
+    : state.news.length ? "Brak dopasowanych wiadomości" : "Wiadomości niepobrane";
   const ta = taForSymbol(inst.symbol);
-  const riskDefault = (inst.symbol === "CSPX.UK" || inst.symbol === "GLD" || inst.symbol === "EURPLN" || inst.symbol === "EURUSD") ? "Niskie" : (Math.abs(inst.chg) >= 2.8 || inst.symbol === "TSLA" || inst.symbol === "BTC") ? "Wysokie" : "Średnie";
-  const risk = (ta && ta.indicators && ta.indicators.riskLevel) || riskDefault;
-  const engine = runBorysekVerdict(inst, ta);
-  let chance, stance, rr, prof, verdict, verdictScore = null, confidenceLabel = "";
-  if (engine) {
-    verdictScore = engine.score;
-    chance = Math.max(15, Math.min(85, Math.round(engine.score)));
-    verdict = engine.verdict;
-    stance = verdict === "TAK" ? "Warto rozważyć" : engine.score <= 42 ? "Ostrożność" : "Obserwuj";
-    rr = Math.max(0.8, Math.min(3.1, Number((0.8 + (chance - 30) * 0.035).toFixed(2))));
-    prof = Math.max(22, Math.min(88, Math.round(engine.score * 0.7 + rr * 12)));
-    confidenceLabel = engine.confidenceLabel;
-  } else {
-    chance = Math.max(28, Math.min(76, Math.round(50 + avg * 18 + (risk === "Niskie" ? 8 : risk === "Wysokie" ? -7 : 2) + Math.max(-6, Math.min(6, (Number(inst.chg) || 0) * 1.1)))));
-    rr = Math.max(0.8, Math.min(3.1, (risk === "Niskie" ? 1.9 : risk === "Wysokie" ? 1.3 : 1.6) + avg * 0.5));
-    prof = Math.max(22, Math.min(88, Math.round(chance * 0.65 + rr * 14)));
-    stance = (chance >= 60 && risk !== "Wysokie") ? "Warto rozważyć" : (chance <= 43 || risk === "Wysokie") ? "Ostrożność" : "Obserwuj";
-    verdict = stance === "Warto rozważyć" ? "TAK" : "NIE";
-    confidenceLabel = verdict === "TAK" ? "Umiarkowane TAK" : chance >= 48 ? "Blisko progu (NIE)" : "Wyraźne NIE";
+  if (!ta || !Array.isArray(ta.candles)) {
+    return empty("Historia tej spółki nie została jeszcze pobrana w tej sesji. Kliknij kartę, aby wczytać wykres, albo kliknij „Analizuj AI”, które spróbuje pobrać historię automatycznie.", [
+      "To oznacza, że dane nie zostały jeszcze załadowane do tej karty — nie że instrument nie ma historii.",
+      "Do bilansu potrzeba co najmniej 20 prawdziwych świec."
+    ], { stance: "Wczytaj historię", risk: "Nie pobrano", provider: "Historia niepobrana" });
   }
-  const riskPct = estimateRiskPct({ chance, risk, ta, verdictScore, inst });
+  const engine = runBorysekVerdict(inst, ta);
+  if (!engine) {
+    const bars = ta?.candles?.length || 0;
+    const source = ta?.source || "źródło niepodane";
+    const range = ta?.rangeUsed || state.taInterval || "zakres niepodany";
+    return { ...empty(`Źródło ${source} zwróciło ${bars} świec dla zakresu ${range}; do bilansu potrzeba co najmniej 20. To ograniczenie pobranego zakresu lub odpowiedzi źródła, nie brak notowania bieżącej ceny.` , [
+      `Dostawca: ${source}; świece pobrane: ${bars}; wymagane minimum: 20.`,
+      "Kliknij Analizuj AI, aby ponowić pobranie dłuższej historii, albo wybierz inne źródło świec."
+    ], { stance: "Ponów pobieranie historii", provider: `Za mało świec · ${source}` }), sent, chartText: describeChart(ta), risk: ta?.indicators?.riskLevel || "Brak danych" };
+  }
+  const score = engine.score;
   const chartText = describeChart(ta);
-  const threats = [];
-  if (engine && engine.cons && engine.cons.length) engine.cons.slice(0, 5).forEach(c => threats.push(`${c.title}: ${c.detail}`));
-  if (inst.cur && inst.cur !== "PLN") threats.push(`Ryzyko walutowe: wynik w PLN zależy od kursu ${inst.cur}/PLN.`);
-  if (!threats.length) threats.push("Zmienność rynkowa i ryzyko walutowe (USD/EUR względem PLN)");
-  threats.push("Brak gwarancji realizacji scenariusza (wyłącznie szacunek modelu, nie porada inwestycyjna).");
-  const liveChg = `${inst.chg >= 0 ? "+" : ""}${Number(inst.chg || 0).toFixed(2)}%`;
-  const justification = engine
-    ? `${engine.summary} ${chartText ? `Wykres: ${chartText}.` : ""} Zmiana dzienna ${liveChg}, sentyment: ${sent.toLowerCase()}.`
-    : `Wstępny szacunek heurystyczny na podstawie zmiany (${liveChg}) i sentymentu: ${sent.toLowerCase()}. Ryzyko szacowane na ${riskPct}%. Otwórz „Wykres i wskaźniki” dla pełnych wskaźników RSI/MACD/Bollinger albo kliknij „Analizuj AI”.`;
+  const atrPct = estimateRiskPct({ ta });
+  const threats = engine.cons.map(item => `${item.title}: ${item.detail}`);
+  if (inst.cur && inst.cur !== "PLN") threats.push(`Wynik w PLN zależy też od kursu ${inst.cur}/PLN; kurs FX nie jest tu prognozowany.`);
+  if (!threats.length) threats.push("To bilans historycznych sygnałów, nie prawdopodobieństwo przyszłego zysku.");
   return {
-    isAi: false, verdict, verdictScore, confidenceLabel, stance, chance, riskPct,
-    rr: Number(rr.toFixed(2)), prof, risk, sent, justification, chartText,
-    risks: threats.slice(), threats: threats.slice(),
-    provider: engine ? "Silnik TA + Borysek (lokalny)" : "Szacunek lokalny"
+    isAi: false, verdict: engine.verdict, verdictScore: score, confidenceLabel: engine.confidenceLabel,
+    stance: engine.verdict === "TAK" ? "Warto rozważyć" : score <= 42 ? "Ostrożność" : "Obserwuj",
+    chance: score, riskPct: atrPct, rr: null, prof: score,
+    risk: ta?.indicators?.riskLevel || "Brak danych", sent,
+    justification: `${engine.summary} Dane: ${ta?.candles?.length || 0} świec z ${ta?.source || "nieznanego źródła"}; kurs ${fmtPrice(inst.price)} ${inst.cur} (${inst.src || "źródło nieznane"}).${chartText ? ` Wskaźniki: ${chartText}.` : ""}`,
+    chartText, factors: [...engine.pros, ...engine.cons].filter(item => item.weight !== 0),
+    risks: threats, threats,
+    provider: "Reguły TA + sentyment nagłówków"
   };
 }
-
 function analysisFor(inst) {
   const cached = state.analyses[inst.symbol];
   if (cached && cached.isAi) return cached;
@@ -2403,9 +2424,134 @@ function miniInstrumentChart(symbol) {
   </div>`;
 }
 
+function parseOptionsCsv(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(line => line.trim());
+  if (lines.length < 2) throw new Error("Plik nie zawiera wierszy kontraktów.");
+  const delimiter = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
+  const split = line => { const out = []; let cell = "", quoted = false; for (let i=0;i<line.length;i++) { const c=line[i]; if (c==='"' && line[i+1]==='"' && quoted) { cell+='"'; i++; } else if (c==='"') quoted=!quoted; else if (c===delimiter && !quoted) { out.push(cell.trim()); cell=""; } else cell+=c; } out.push(cell.trim()); return out; };
+  const norm = s => s.toLowerCase().replace(/[\s_-]/g, "");
+  const header = split(lines[0]).map(norm);
+  const find = (...names) => header.findIndex(h => names.some(n => h === norm(n)));
+  const col = { underlying:find("underlying","instrument","symbol","instrumentbazowy","bazowy"), optionSymbol:find("optionSymbol","optionTicker","contractSymbol","symbolopcji"), type:find("type","callput","typ"), strike:find("strike","cena wykonania","cenawykonania"), expiry:find("expiry","expiration","termin","datawygasniecia"), bid:find("bid","kupno"), ask:find("ask","sprzedaz"), last:find("last","price","ostatnia"), volume:find("volume","wolumen"), oi:find("openInterest","oi","otwartepozycje"), currency:find("currency","waluta"), updated:find("updatedAt","timestamp","czas") };
+  if (col.underlying < 0 || col.type < 0 || col.strike < 0 || col.expiry < 0) throw new Error("Brakuje wymaganych kolumn: underlying, type, strike, expiry.");
+  const val = (cells, i) => i < 0 ? "" : (cells[i] || "").trim();
+  const num = v => { if (!v) return null; const n=Number(v.replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  return lines.slice(1).map(split).map(c => ({ underlying:val(c,col.underlying), optionSymbol:val(c,col.optionSymbol), type:val(c,col.type).toUpperCase(), strike:num(val(c,col.strike)), expiry:val(c,col.expiry), bid:num(val(c,col.bid)), ask:num(val(c,col.ask)), last:num(val(c,col.last)), volume:num(val(c,col.volume)), oi:num(val(c,col.oi)), currency:val(c,col.currency), updatedAt:val(c,col.updated) })).filter(x => x.underlying && ["CALL","PUT","C","P"].includes(x.type) && x.strike != null && x.expiry);
+}
+function renderOptionContracts() {
+  const body = $("optionsTable")?.querySelector("tbody"); if (!body) return;
+  const underlyings = state.instruments.filter(i => i.cat === "USA" || i.cat === "ETF");
+  const importedSymbols = state.optionContracts.map(x => x.underlying).filter(Boolean);
+  importedSymbols.forEach(symbol => { if (!underlyings.some(i => [i.symbol, i.xtb, i.yahoo].some(v => String(v || "").toUpperCase() === symbol.toUpperCase()))) underlyings.push({ symbol, xtb: symbol, yahoo: symbol, name: `${symbol} · z importu`, cat: "Opcje" }); });
+  const selectUnderlying = $("optionsUnderlyingSelect");
+  if (selectUnderlying) {
+    const firstImported = state.optionContracts[0]?.underlying || "";
+    const importedInstrument = state.instruments.find(i => [i.symbol, i.xtb, i.yahoo].some(v => String(v || "").toUpperCase() === firstImported.toUpperCase()));
+    const previousUnderlying = state.optionsUnderlying || importedInstrument?.symbol || firstImported || "NVDA";
+    selectUnderlying.innerHTML = underlyings.map(i => `<option value="${esc(i.symbol)}">${esc(i.xtb)} · ${esc(i.name)}</option>`).join("");
+    state.optionsUnderlying = underlyings.some(i => i.symbol === previousUnderlying) ? previousUnderlying : underlyings[0]?.symbol || "";
+    selectUnderlying.value = state.optionsUnderlying;
+  }
+  if ($("optionsUniverseCount")) $("optionsUniverseCount").textContent = `${underlyings.length} kandydatów w katalogu`;
+  const selectedInstrument = underlyings.find(i => i.symbol === state.optionsUnderlying) || underlyings[0];
+  const chartBox = $("optionsUnderlyingChart");
+  if (chartBox && selectedInstrument) {
+    const chart = taForSymbol(selectedInstrument.symbol) ? miniInstrumentChart(selectedInstrument.symbol) : !state.hasProxy && !state.taError?.symbol ? `<div class="just-box"><h4>Wykres bazowego ${esc(selectedInstrument.xtb)}</h4><p>Uruchom aplikację przez <b>start-pc-app.bat</b>, aby pobrać świece instrumentu bazowego.</p></div>` : miniInstrumentChart(selectedInstrument.symbol);
+    chartBox.innerHTML = `<div class="sub" style="margin-bottom:5px;">Wykres instrumentu bazowego: <b>${esc(selectedInstrument.xtb)}</b> · historia ceny opcji nie jest w pliku; wykres pokazuje akcję lub ETF.</div>${chart}`;
+    if (state.hasProxy && !taForSymbol(selectedInstrument.symbol) && state.taError?.symbol !== selectedInstrument.symbol && !state.optionsChartLoading) {
+      state.optionsChartLoading = true;
+      state.taSymbol = selectedInstrument.symbol;
+      if ($("taSymbolSelect")) $("taSymbolSelect").value = selectedInstrument.symbol;
+      loadTaHistory().finally(() => { state.optionsChartLoading = false; renderOptionContracts(); });
+    }
+  }
+  const allRows = state.optionContracts;
+  const search = ($("optionsUnderlyingFilter")?.value || "").trim().toLowerCase();
+  const typeValue = $("optionsTypeFilter")?.value || "ALL";
+  const expirySelect = $("optionsExpiryFilter");
+  if (expirySelect) {
+    const previous = expirySelect.value;
+    const expiries = [...new Set(allRows.map(x => x.expiry).filter(Boolean))].sort();
+    expirySelect.innerHTML = `<option value="ALL">Wszystkie terminy (${expiries.length})</option>` + expiries.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+    expirySelect.value = expiries.includes(previous) ? previous : "ALL";
+  }
+  const expiryValue = expirySelect?.value || "ALL";
+  const selectedAliases = [state.optionsUnderlying, selectedInstrument?.xtb, selectedInstrument?.yahoo].filter(Boolean).map(v => String(v).toUpperCase());
+  const rows = allRows.filter(x => (typeValue === "ALL" || (x.type === "C" ? "CALL" : x.type === "P" ? "PUT" : x.type) === typeValue) && (expiryValue === "ALL" || x.expiry === expiryValue) && (!search || x.underlying.toLowerCase().includes(search)) && (!state.optionContracts.length || selectedAliases.includes(x.underlying.toUpperCase())));
+  const callCount = rows.filter(x => x.type === "CALL" || x.type === "C").length;
+  const putCount = rows.length - callCount;
+  const knownSpreads = rows.filter(x => x.bid != null && x.ask != null && x.ask >= x.bid).map(x => x.ask - x.bid);
+  const avgSpread = knownSpreads.length ? knownSpreads.reduce((a,b)=>a+b,0)/knownSpreads.length : null;
+  const medianSpread = knownSpreads.length ? [...knownSpreads].sort((a,b)=>a-b)[Math.floor(knownSpreads.length/2)] : null;
+  const summary = $("optionsSummary");
+  if (summary) {
+    const cards = [["KONTRAKTY", String(rows.length)], ["CALL / PUT", `${callCount} / ${putCount}`], ["TERMINY", String(new Set(rows.map(x=>x.expiry)).size)], ["ŚR. SPREAD", avgSpread == null ? "—" : avgSpread.toFixed(2)], ["MEDIANA SPREADU", medianSpread == null ? "—" : medianSpread.toFixed(2)], ["ŹRÓDŁO", state.optionsDataSource || "Brak pobrania"]];
+    summary.innerHTML = cards.map(([label,value]) => `<div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2,rgba(255,255,255,.025));"><div style="font-size:10px;color:var(--text-muted);">${label}</div><b style="display:block;margin-top:3px;">${esc(value)}</b></div>`).join("");
+  }
+  $("optionsImportStatus").textContent = state.optionContracts.length ? `${state.optionContracts.length} kontraktów · ${state.optionsDataSource || "import CSV"} · czas notowania: ${state.optionsQuoteAt || "brak w pliku"} · import: ${localStorage.getItem("xtb_option_imported_at") || ""}` : "Brak łańcucha opcji. Wczytaj CSV z dozwolonego źródła; Cboe otwiera ręczny podgląd i nie jest pobierane automatycznie.";
+  body.innerHTML = rows.length ? rows.map(x => {
+    const type = x.type === "C" ? "CALL" : x.type === "P" ? "PUT" : x.type;
+    const optionKey = [x.underlying, type, x.strike, x.expiry].join("|");
+    const spread = x.bid != null && x.ask != null ? x.ask - x.bid : null;
+    const breakEven = x.ask == null || x.strike == null ? null : type === "CALL" ? x.strike + x.ask : x.strike - x.ask;
+    const iv = x.iv != null && Number.isFinite(Number(x.iv)) ? `${(Number(x.iv) * 100).toFixed(1)}%` : "—";
+    const delta = x.delta != null && Number.isFinite(Number(x.delta)) ? Number(x.delta).toFixed(3) : "—";
+    const theta = x.theta != null && Number.isFinite(Number(x.theta)) ? Number(x.theta).toFixed(3) : "—";
+    return `<tr data-option-key="${esc(optionKey)}" style="border-top:1px solid var(--border);cursor:pointer;${state.optionsSelectedContract === optionKey ? "background:rgba(239,35,60,.08);" : ""}"><td style="padding:8px;">${esc(x.underlying)}</td><td><span class="pill ${type === "CALL" ? "pill-green" : "pill-neg"}">${type}</span></td><td>${x.strike}</td><td>${esc(x.expiry)}</td><td>${x.bid ?? "—"}</td><td>${x.ask ?? "—"}</td><td>${spread == null ? "—" : spread.toFixed(2)}</td><td>${breakEven == null ? "—" : breakEven.toFixed(2)}</td><td>${x.last ?? "—"}</td><td>${iv}</td><td>${delta}</td><td>${theta}</td><td>${x.volume ?? "—"}</td><td>${x.oi ?? "—"}</td><td>${esc(x.currency || "—")}</td></tr>`;
+  }).join("") : `<tr><td colspan="15" style="padding:12px;color:var(--text-muted);">Brak zaimportowanych danych opcji. Wczytaj plik CSV z legalnego źródła.</td></tr>`;
+  const selectedOption = rows.find(x => [x.underlying, x.type === "C" ? "CALL" : x.type === "P" ? "PUT" : x.type, x.strike, x.expiry].join("|") === state.optionsSelectedContract) || rows[0];
+  if (selectedOption) {
+    state.optionsSelectedContract = [selectedOption.underlying, selectedOption.type === "C" ? "CALL" : selectedOption.type === "P" ? "PUT" : selectedOption.type, selectedOption.strike, selectedOption.expiry].join("|");
+    state.optionsSelectedOptionSymbol = selectedOption.optionSymbol || "";
+  } else state.optionsSelectedOptionSymbol = "";
+  renderOptionsPayoff(selectedOption);
+  renderOptionsPremiumHistory(selectedOption);
+}
+
+function renderOptionsPayoff(option) {
+  const chart = $("optionsPayoffChart"), note = $("optionsPayoffNote");
+  if (!chart || !note) return;
+  if (!option) { note.textContent = "Brak kontraktu do wykresu. Wczytaj dane z premią Ask lub Last."; chart.innerHTML = ""; return; }
+  const kind = option.type === "C" ? "CALL" : option.type === "P" ? "PUT" : option.type;
+  const strike = Number(option.strike), premiumValue = option.ask ?? option.last, premium = Number(premiumValue);
+  if (!Number.isFinite(strike) || premiumValue == null || !Number.isFinite(premium)) { note.textContent = "Ten kontrakt nie ma ceny premii. Wczytaj kolumnę ask lub last, aby policzyć wypłatę."; chart.innerHTML = ""; return; }
+  const low = Math.max(0, strike * 0.5), high = strike * 1.5, points = 48;
+  const payoff = price => (kind === "CALL" ? Math.max(price - strike, 0) : Math.max(strike - price, 0)) - premium;
+  const values = Array.from({length:points+1}, (_,i) => ({x:low+(high-low)*i/points, y:payoff(low+(high-low)*i/points)}));
+  const minY = Math.min(...values.map(p=>p.y), 0), maxY = Math.max(...values.map(p=>p.y), 0), pad=24, W=760, H=250;
+  const x = v => pad + (v-low)/(high-low)*(W-pad*2), y = v => H-pad-(v-minY)/(maxY-minY || 1)*(H-pad*2);
+  const poly = values.map(p => `${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(" ");
+  const breakEven = kind === "CALL" ? strike+premium : strike-premium;
+  const currency = esc(option.currency || "waluta kontraktu");
+  note.textContent = `${option.underlying} · ${kind} · strike ${strike} · premia ${premium.toFixed(2)} ${currency} · wygaśnięcie ${option.expiry}. Zielone pole oznacza wynik dodatni, czerwone stratę dla nabywcy 1 jednostki.`;
+  chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres wypłaty opcji ${kind}" style="display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;"><line x1="${pad}" y1="${y(0)}" x2="${W-pad}" y2="${y(0)}" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/><line x1="${x(strike)}" y1="${pad}" x2="${x(strike)}" y2="${H-pad}" stroke="#f59e0b" stroke-dasharray="3 4"/><line x1="${x(breakEven)}" y1="${pad}" x2="${x(breakEven)}" y2="${H-pad}" stroke="#38bdf8" stroke-dasharray="3 4"/><polyline points="${poly}" fill="none" stroke="${kind === "CALL" ? "#22c55e" : "#ff384a"}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="${pad}" y="${H-5}" fill="var(--text-sec)" font-size="11">Cena bazowa w dniu wygaśnięcia</text><text x="${x(strike)+4}" y="${pad+12}" fill="#f59e0b" font-size="11">Strike ${strike}</text><text x="${Math.min(W-pad-110,x(breakEven)+4)}" y="${pad+26}" fill="#38bdf8" font-size="11">Break-even ${breakEven.toFixed(2)}</text><text x="${pad+4}" y="${y(0)-5}" fill="var(--text-sec)" font-size="10">0</text><text x="${pad}" y="${H-26}" fill="var(--text-sec)" font-size="10">${low.toFixed(2)}</text><text x="${W-pad-45}" y="${H-26}" fill="var(--text-sec)" font-size="10">${high.toFixed(2)}</text></svg><div class="sub" style="margin-top:5px;">To wykres teoretycznej wypłaty na wygaśnięciu, nie historyczny wykres ceny opcji. Nie uwzględnia mnożnika, kosztów ani rozliczeń XTB.</div>`;
+}
+
+function renderOptionsPremiumHistory(option) {
+  const chart = $("optionsPremiumChart"), note = $("optionsPremiumHistoryNote"), button = $("optionsHistoryFetch");
+  if (!chart || !note || !button) return;
+  const optionSymbol = option?.optionSymbol || "";
+  button.disabled = true;
+  if (!optionSymbol) { note.textContent = "Pobieranie historii premii jest wyłączone w wersji webowej. Import CSV obejmuje łańcuch, nie szeregi czasowe ceny premii."; chart.innerHTML = ""; return; }
+  const series = state.optionsHistoryByContract[optionSymbol] || [];
+  note.textContent = `${optionSymbol} · ${series.length ? `${series.length} notowań historycznych` : "brak zaimportowanej historii"}.`;
+  if (series.length < 2) { chart.innerHTML = `<div class="sub">Kliknij „Pobierz historię premii”, aby zobaczyć wykres ceny tego kontraktu w czasie.</div>`; return; }
+  const prices = series.map(p => p.price).filter(Number.isFinite), min = Math.min(...prices), max = Math.max(...prices), pad=24, W=760, H=220;
+  const x = i => pad + i / Math.max(1,series.length-1) * (W-pad*2), y = v => H-pad-(v-min)/(max-min||1)*(H-pad*2);
+  const path = series.map((p,i) => `${x(i).toFixed(1)},${y(p.price).toFixed(1)}`).join(" ");
+  const first = series[0].date, last = series[series.length-1].date;
+  chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Historyczny wykres ceny premii opcji ${esc(optionSymbol)}" style="display:block;width:100%;height:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;"><line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="rgba(255,255,255,.25)"/><polyline points="${path}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="${pad}" y="${pad+10}" fill="var(--text-sec)" font-size="11">Premia USD · min ${min.toFixed(2)} / max ${max.toFixed(2)}</text><text x="${pad}" y="${H-5}" fill="var(--text-sec)" font-size="10">${esc(first)}</text><text x="${W-pad-75}" y="${H-5}" fill="var(--text-sec)" font-size="10">${esc(last)}</text></svg>`;
+}
+
 function renderMarketTerminal() {
   const watch = $("marketWatchList"), plot = $("marketChartPreview");
   if (!watch || !plot) return;
+  const optionsMode = state.category === "Opcje";
+  $("optionsPanel").style.display = optionsMode ? "block" : "none";
+  document.querySelector(".market-workspace").style.display = optionsMode ? "none" : "";
+  $("instrumentList").style.display = optionsMode ? "none" : "";
+  if (optionsMode) { $("heatmapBox").style.display = "none"; $("aiAccBox").style.display = "none"; }
+  if (optionsMode) { renderOptionContracts(); return; }
   const query = state.search.trim().toLowerCase();
   const rows = state.instruments.filter(i => {
     const categoryMatch = state.category === "Wszystkie" || (state.category === "Obserwowane" ? state.watched.has(i.symbol) : i.cat === state.category);
@@ -2433,6 +2579,7 @@ function renderMarketTerminal() {
 }
 
 function renderInstruments() {
+  if (state.category === "Opcje") { renderMarketTerminal(); return; }
   const list = $("instrumentList");
   const q = state.search.trim().toLowerCase();
   const rows = state.instruments.filter(i => {
@@ -2449,6 +2596,7 @@ function renderInstruments() {
     const stanceCls = a.stance === "Warto rozważyć" ? "pill-green" : a.stance === "Ostrożność" ? "pill-neg" : "pill-muted";
     const hasVerdict = a.chance > 0 && a.verdict !== "BRAK DANYCH";
     const verdictYes = hasVerdict && (a.verdict ? a.verdict === "TAK" : (a.chance >= 55 && a.risk !== "Wysokie"));
+    const dataStatusLabel = a.chance > 0 ? `Bilans sygnałów ${a.chance}/100` : a.provider === "Historia niepobrana" ? "Wczytaj wykres tej spółki" : "Sprawdź dane historii";
     const riskPctTxt = a.riskPct != null && a.riskPct > 0 ? `${a.riskPct}%` : null;
     const threatsList = (Array.isArray(a.threats) && a.threats.length ? a.threats : a.risks) || [];
     return `<div class="inst-card ${exp ? "expanded" : ""}">
@@ -2462,25 +2610,25 @@ function renderInstruments() {
       </div>
       <div class="inst-summary">
         <span class="pill ${stanceCls}">${esc(a.stance)}</span>
-        <span class="pill ${riskCls(a.risk)}">Ryzyko: ${esc(a.risk)}</span>
+        <span class="pill ${riskCls(a.risk)}">Ryzyko zmienności: ${esc(a.risk)}</span>
         <span class="pill ${sentCls(a.sent)}">${esc(a.sent)}</span>
-        ${riskPctTxt ? `<span class="pill" style="border-color:${riskPctColor(a.riskPct)};color:${riskPctColor(a.riskPct)};">% ryzyka: ${riskPctTxt}</span>` : ""}
-        <span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--red-bright);">${a.chance > 0 ? `Szansa ~${a.chance}%` : "Brak danych do oceny"}</span>
+        ${riskPctTxt ? `<span class="pill" title="ATR(14) podzielony przez ostatnią cenę; historyczny zakres wahań, nie prognoza straty">ATR(14): ${riskPctTxt}</span>` : ""}
+        <span style="margin-left:auto;font-size:12px;font-weight:700;color:${a.chance > 0 ? "var(--red-bright)" : "var(--text-sec)"};">${dataStatusLabel}</span>
       </div>
-      ${exp ? `<div class="inst-detail">
+        ${exp ? `<div class="inst-detail">
         ${miniInstrumentChart(i.symbol)}
-        <div class="just-box" style="margin-bottom:10px;border-color:${!hasVerdict ? 'var(--border-strong)' : verdictYes ? 'rgba(34,197,94,.45)' : 'rgba(239,35,60,.45)'};"><h4>Werdykt ${a.isAi ? "AI" : "wstępny (TA + Borysek)"}: ${!hasVerdict ? "BRAK DANYCH" : verdictYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
-          ${hasVerdict && a.confidenceLabel ? `<p style="margin-top:-2px;"><span class="pill ${verdictYes ? "pill-green" : "pill-neg"}">${esc(a.confidenceLabel)}</span>${riskPctTxt ? ` <span class="pill" style="border-color:${riskPctColor(a.riskPct)};color:${riskPctColor(a.riskPct)};">% ryzyka: ${riskPctTxt}</span>` : ""} <span class="pill pill-muted">${esc(a.provider)}</span></p>` : ""}
-          <p>Po co: jasna decyzja screeningowa, czy instrument zasługuje na dalszą analizę. To nie jest zlecenie ani indywidualna rekomendacja.</p><p>Dlaczego: ${esc(a.justification)}</p></div>
+        <div class="just-box" style="margin-bottom:10px;border-color:${!hasVerdict ? 'var(--border-strong)' : verdictYes ? 'rgba(34,197,94,.45)' : 'rgba(239,35,60,.45)'};"><h4>Werdykt reguł TA + Borysek${a.isAi ? ` · objaśnienie ${esc(a.provider.split(" · ")[0])}` : ""}: ${!hasVerdict ? "BRAK DANYCH" : verdictYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
+          ${hasVerdict && a.confidenceLabel ? `<p style="margin-top:-2px;"><span class="pill ${verdictYes ? "pill-green" : "pill-neg"}">${esc(a.confidenceLabel)}</span><span class="pill pill-muted">Bilans sygnałów ${a.chance}/100 · próg TAK 58/100</span>${riskPctTxt ? ` <span class="pill" title="ATR(14) podzielony przez ostatnią cenę">ATR(14): ${riskPctTxt}</span>` : ""} <span class="pill pill-muted">${esc(a.provider)}</span></p>` : ""}
+          <p>Wynik /100 to bilans punktów z reguł technicznych i nagłówków, nie prawdopodobieństwo zysku. Punktacja startuje od 50; reguły dodają lub odejmują wagi pokazane poniżej. Próg TAK wynosi 58/100.</p><p style="white-space:pre-line;line-height:1.55;">${a.isAi ? "Wyjaśnienie AI:\n" : "Dlaczego: "}${esc(a.justification)}</p>${a.factors?.length ? `<div style="display:grid;gap:4px;margin-top:8px;">${a.factors.map(f => `<div class="signal-item"><b>${f.weight > 0 ? "+" : ""}${f.weight} pkt · ${esc(f.title)}</b><div style="font-size:11px;color:var(--text-sec);">${esc(f.detail)}</div></div>`).join("")}</div>` : ""}</div>
         <div class="metrics-row">
-          <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance > 0 ? `${a.chance}%` : "—"}</strong><span>${a.chance > 0 ? "szansa" : "brak kursu"}</span></div></div>
+          <div class="gauge-wrap">${gaugeSvg(a.chance)}<div class="gauge-label"><strong>${a.chance > 0 ? `${a.chance}/100` : "—"}</strong><span>${a.chance > 0 ? "bilans" : "brak danych"}</span></div></div>
           <div style="flex:1;min-width:200px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-sec);">Opłacalność (Zysk/Ryzyko)</span><strong>${a.chance > 0 ? `1 : ${Number(a.rr || 0).toFixed(2)}` : "Brak danych"}</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--text-sec);">Bilans argumentów</span><strong>${a.chance > 0 ? `${a.chance}/100` : "Brak danych"}</strong></div>
             <div class="bar-track"><div class="bar-fill" style="width:${Number(a.prof) || 0}%"></div></div>
-            <div style="font-size:11px;color:var(--text-muted);">${a.chance > 0 ? `Indeks: ${a.prof}/100` : "Brak wyliczonego indeksu"} · model: ${esc(a.provider)}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${a.chance > 0 ? "50 pkt bazowe + reguły TA i nagłówków; próg TAK 58/100" : "Brak wyliczonego bilansu"} · ${esc(a.provider)}</div>
           </div>
         </div>
-        <div class="just-box"><h4>Zagrożenia AI${a.isAi ? "" : " (wstępne — TA, rynek i Borysek)"}</h4><ul>${threatsList.map(r => `<li>${esc(r)}</li>`).join("")}</ul><p>Szansa ${a.chance}%${riskPctTxt ? `, ryzyko ${riskPctTxt}` : ""} i relacja zysku do ryzyka 1:${Number(a.rr || 0).toFixed(2)} są szacunkami modelu, nie gwarancją wyniku.</p></div>
+        <div class="just-box"><h4>Ryzyka i braki</h4><ul>${threatsList.map(r => `<li>${esc(r)}</li>`).join("")}</ul><p>Bilans ${a.chance}/100 nie jest prawdopodobieństwem zysku.${riskPctTxt ? ` ATR(14) wynosi ${riskPctTxt} względem ostatniej ceny.` : ""} Aplikacja nie wylicza prawdopodobieństwa ani relacji zysku do ryzyka bez walidacji historycznej i poziomów SL/TP.</p></div>
         <div class="detail-actions">
           <button class="btn btn-sm" data-ai="${esc(i.symbol)}" ${Number(i.price) > 0 ? "" : "disabled title=\"Najpierw pobierz kurs instrumentu.\""}>Analizuj AI</button>
           <button class="btn btn-outline btn-sm" data-openchart="${esc(i.symbol)}">Wykres</button>
@@ -2606,7 +2754,7 @@ function renderTaPanel() {
         <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Wykryte formacje cenowe (Chart Patterns: M, W, RGR, Trójkąt, Klin, Flaga)</div>
         ${chPats.length
           ? chPats.map(p => `<div class="signal-item" style="margin-bottom:5px;border-left:3px solid ${p.bias === "bull" ? "var(--green)" : p.bias === "bear" ? "var(--red-bright)" : "var(--amber)"};">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>${esc(p.name)}</b>${biasPill(p.bias)}<span class="pill pill-muted">${esc(p.type)} · szac. ${p.confidence}%</span></div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>${esc(p.name)}</b>${biasPill(p.bias)}<span class="pill pill-muted">${esc(p.type)} · dopasowanie reguł</span></div>
               <div style="font-size:11.5px;color:var(--text-sec);margin-top:2px;">${esc(p.desc)}</div>
             </div>`).join("")
           : `<div style="font-size:11.5px;color:var(--text-muted);">Brak wyraźnej formacji cenowej na bieżącym oknie świec. Spróbuj zakresu 3M, 6M albo 1R.</div>`}
@@ -2628,7 +2776,7 @@ function renderTaPanel() {
     const inst = d.inst;
     const engine = runBorysekVerdict(inst, d);
     if (engine) {
-      const riskPct = estimateRiskPct({ chance: engine.score, risk: ind.riskLevel, ta: d, verdictScore: engine.score, inst });
+    const riskPct = estimateRiskPct({ ta: d });
       const vYes = engine.verdict === "TAK";
       const chartText = describeChart(d);
       const threats = (engine.cons || []).map(c => `${c.title}: ${c.detail}`);
@@ -2636,10 +2784,11 @@ function renderTaPanel() {
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <h4 style="margin:0;">Werdykt AI / Boryska: ${vYes ? "TAK — warto rozważyć" : "NIE — na razie odpuść"}</h4>
           <span class="pill ${vYes ? "pill-green" : "pill-neg"}">${esc(engine.confidenceLabel || "")}</span>
-          <span class="pill" style="border-color:${riskPctColor(riskPct)};color:${riskPctColor(riskPct)};">% ryzyka: ${riskPct}%</span>
-          <span class="pill pill-muted">Bilans ${engine.score}/100 (próg ${engine.threshold})</span>
+          ${riskPct != null ? `<span class="pill" title="ATR(14) / ostatnia cena">ATR(14): ${riskPct}%</span>` : ""}
+          <span class="pill pill-muted">Bilans sygnałów ${engine.score}/100 (próg ${engine.threshold}/100)</span>
         </div>
-        <p style="margin-top:6px;">${esc(engine.summary || "")}</p>
+      <p style="margin-top:6px;">${esc(engine.summary || "")}</p>
+      <p style="font-size:11px;color:var(--text-muted);">Bilans punktów z reguł TA i nagłówków, nie prawdopodobieństwo zysku. ATR(14) mierzy historyczny zakres wahań.</p>
         ${chartText ? `<p style="margin-top:4px;"><b style="color:var(--text);">Co mówi wykres:</b> ${esc(chartText)}.</p>` : ""}
         ${threats.length ? `<div style="margin-top:6px;"><b style="font-size:12px;">Zagrożenia:</b><ul style="margin:4px 0 0 18px;padding:0;font-size:12px;">${threats.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
         ${engine.pros?.length ? `<p style="margin-top:6px;font-size:11.5px;color:var(--text-sec);"><b>Argumenty za:</b> ${esc(engine.pros.slice(0, 3).map(p => p.title).join(" · "))}</p>` : ""}
@@ -2778,7 +2927,7 @@ function drawTaCharts(crossIdx = null, crossY = null) {
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
     let started = false;
     arr.forEach((v, idx) => {
-      if (v == null) return;
+      if (v == null) { started = false; return; }
       const val = nonNegPrices ? Math.max(0, v) : v;
       const x = xOf(idx), y = yOf(val);
       if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
@@ -2788,27 +2937,28 @@ function drawTaCharts(crossIdx = null, crossY = null) {
   };
   if (showBb && ser.bbUpper && ser.bbLower) {
     ctx.save();
-    ctx.beginPath();
-    let fillStarted = false;
-    ser.bbUpper.forEach((v, idx) => {
-      if (v == null) return;
-      const val = nonNegPrices ? Math.max(0, v) : v;
-      const x = xOf(idx), y = yOf(val);
-      if (!fillStarted) { ctx.moveTo(x, y); fillStarted = true; } else ctx.lineTo(x, y);
-    });
-    let lowerStarted = false;
-    for (let idx = ser.bbLower.length - 1; idx >= 0; idx--) {
-      const v = ser.bbLower[idx];
-      if (v == null) continue;
-      const val = nonNegPrices ? Math.max(0, v) : v;
-      const x = xOf(idx), y = yOf(val);
-      if (!fillStarted && !lowerStarted) { ctx.moveTo(x, y); fillStarted = true; lowerStarted = true; }
-      else if (lowerStarted) ctx.lineTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
     ctx.fillStyle = "rgba(148,163,184,0.09)";
-    ctx.fill();
+    let run = [];
+    const fillRun = points => {
+      if (points.length < 2) return;
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const val = nonNegPrices ? Math.max(0, point.upper) : point.upper;
+        if (index === 0) ctx.moveTo(xOf(point.idx), yOf(val)); else ctx.lineTo(xOf(point.idx), yOf(val));
+      });
+      for (let i = points.length - 1; i >= 0; i--) {
+        const point = points[i], val = nonNegPrices ? Math.max(0, point.lower) : point.lower;
+        ctx.lineTo(xOf(point.idx), yOf(val));
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+    for (let idx = 0; idx < Math.min(ser.bbUpper.length, ser.bbLower.length); idx++) {
+      const upper = ser.bbUpper[idx], lower = ser.bbLower[idx];
+      if (Number.isFinite(upper) && Number.isFinite(lower)) run.push({ idx, upper, lower });
+      else { fillRun(run); run = []; }
+    }
+    fillRun(run);
     ctx.restore();
     drawLine(ser.bbUpper, "rgba(166,166,178,0.42)", 1);
     drawLine(ser.bbLower, "rgba(166,166,178,0.42)", 1);
@@ -3009,6 +3159,11 @@ function renderJournal() {
 async function searchNews(yahooSymbol = "") {
   const query = $("newsQueryInput").value.trim() || "giełda OR akcje OR GPW OR XTB OR Wall Street";
   const lang = $("newsLangSelect").value;
+  state.news = [];
+  $("newsAiBrief").classList.remove("show");
+  $("newsAiBrief").textContent = "";
+  const oldRisk = $("newsRiskCard"); if (oldRisk) { oldRisk.style.display = "none"; oldRisk.innerHTML = ""; }
+  renderNews();
   $("newsDiag").innerHTML = `⏳ Przeszukiwanie źródeł dla: <b>${esc(query)}</b>...`;
   let collected = [], sources = [], errors = [], riskReport = null;
 
@@ -3027,23 +3182,27 @@ async function searchNews(yahooSymbol = "") {
 
   if (state.finnhubKey) {
     try {
-      const r = await fetch(`https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(state.finnhubKey)}`);
+      const end = new Date(), start = new Date(Date.now() - 30 * 86400000);
+      const dateText = d => d.toISOString().slice(0, 10);
+      const endpoint = yahooSymbol
+        ? `https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(yahooSymbol)}&from=${dateText(start)}&to=${dateText(end)}&token=${encodeURIComponent(state.finnhubKey)}`
+        : `https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(state.finnhubKey)}`;
+      const r = await fetch(endpoint);
       if (r.ok) {
         const arr = await r.json();
-        const qLow = query.toLowerCase();
-        const matched = arr.filter(x => !query || query.includes("OR") || (x.headline + " " + x.summary).toLowerCase().includes(qLow.split(" ")[0])).slice(0, 10);
-        matched.forEach(x => collected.push({ title: x.headline, summary: x.summary || "", source: x.source || "Finnhub", url: x.url || "", publishedAtMs: (x.datetime || 0) * 1000, symbols: [], sent: "Neutralny", score: 0 }));
-        sources.push("Finnhub");
+        const terms = query.toLowerCase().split(/\s+OR\s+|[,;]+/i).map(x => x.trim()).filter(x => x.length >= 3 && !["giełda", "akcje", "rynek", "stock", "market"].includes(x));
+        const matched = yahooSymbol ? arr.slice(0, 10) : arr.filter(x => !terms.length || terms.some(term => `${x.headline || ""} ${x.summary || ""}`.toLowerCase().includes(term))).slice(0, 10);
+        matched.forEach(x => collected.push({ title: x.headline, summary: x.summary || "", source: x.source || "Finnhub", url: x.url || "", publishedAtMs: (x.datetime || 0) * 1000, symbols: yahooSymbol ? [state.instruments.find(i => i.yahoo === yahooSymbol)?.symbol || yahooSymbol] : [], sent: "Nieocenione", score: null }));
+        if (matched.length) sources.push(yahooSymbol ? `Finnhub · ${yahooSymbol}` : "Finnhub · dopasowanie tematu");
       } else { errors.push(`Finnhub HTTP ${r.status}`); }
     } catch (err) { errors.push("Finnhub: " + sanitize(err.message)); }
   }
 
-  if (collected.length) {
-    state.news = collected.sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0));
-  }
+  state.news = collected.sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0));
   const rc = $("newsRiskCard");
   if (riskReport && rc) {
     rc.style.display = "block";
+    const hasRiskScore = riskReport.score != null && Number.isFinite(Number(riskReport.score));
     const lvlCls = riskReport.level === "Wysokie" ? "pill-neg" : riskReport.level === "Podwyższone" ? "pill-amber" : riskReport.level === "Niskie" ? "pill-green" : "pill-muted";
     const catsHtml = (riskReport.categories || []).map(c =>
       `<div class="signal-item"><b>${esc(c.name)}</b>: ${c.hits} wzmianek${c.examples?.length ? ` · <span style="color:var(--text-muted)">${esc(c.examples[0])}</span>` : ""}</div>`
@@ -3055,16 +3214,17 @@ async function searchNews(yahooSymbol = "") {
           <span style="font-size:11px;color:var(--text-muted);">Wskaźnik oparty na ${riskReport.sourcesCount} źródłach · Katalizatory pozytywne: ${riskReport.catalystsCount}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <span class="pill ${lvlCls}">Ryzyko: ${esc(riskReport.level)} (${riskReport.score}/100)</span>
+          <span class="pill ${lvlCls}">${hasRiskScore ? `Wskaźnik nagłówków: ${esc(riskReport.level)} (${riskReport.score}/100)` : "Ocena ryzyka: brak danych"}</span>
         </div>
       </div>
-      <div class="bar-track" style="margin-bottom:8px;"><div class="bar-fill" style="width:${riskReport.score}%"></div></div>
+      ${hasRiskScore ? `<div class="bar-track" style="margin-bottom:8px;"><div class="bar-fill" style="width:${riskReport.score}%"></div></div>` : ""}
       <p style="font-size:12px;color:var(--text-sec);margin-bottom:8px;">${esc(riskReport.summary)}</p>
+      ${riskReport.method ? `<p style="font-size:11px;color:var(--text-muted);">Jak liczę: ${esc(riskReport.method)}</p>` : ""}
       ${catsHtml ? `<div class="signal-list">${catsHtml}</div>` : ""}`;
   } else if (rc) {
     rc.style.display = "none";
   }
-  const srcText = sources.length ? `Źródła: <b>${sources.join(", ")}</b> · Znaleziono: <b>${collected.length}</b>` : "Brak aktywnych źródeł online.";
+  const srcText = sources.length ? `Źródła: <b>${esc(sources.join(", "))}</b> · Znaleziono: <b>${collected.length}</b>` : "Brak aktywnych źródeł online.";
   const errText = errors.length ? `<span style="color:var(--red-bright);">${esc(errors.join(" | "))}</span>` : `<span style="color:var(--green);">Wyszukiwanie OK</span>`;
   $("newsDiag").innerHTML = `<span>${srcText}</span>${errText}`;
   renderNews();
@@ -3074,16 +3234,18 @@ function renderNews() {
   const pos = state.news.filter(n => n.sent === "Pozytywny").length;
   const neu = state.news.filter(n => n.sent === "Neutralny").length;
   const neg = state.news.filter(n => n.sent === "Negatywny").length;
+  const unscored = state.news.filter(n => n.sent === "Nieocenione").length;
   $("newsStats").innerHTML = `
     <div class="stat-card"><strong style="color:var(--green)">${pos}</strong><span>Pozytywne</span></div>
     <div class="stat-card"><strong style="color:var(--amber)">${neu}</strong><span>Neutralne</span></div>
-    <div class="stat-card"><strong style="color:var(--red-bright)">${neg}</strong><span>Negatywne</span></div>`;
+    <div class="stat-card"><strong style="color:var(--red-bright)">${neg}</strong><span>Negatywne</span></div>
+    ${unscored ? `<div class="stat-card"><strong>${unscored}</strong><span>Bez oceny sentymentu</span></div>` : ""}`;
   const rows = state.sentFilter === "Wszystkie" ? state.news : state.news.filter(n => n.sent === state.sentFilter);
   $("newsList").innerHTML = rows.length ? rows.map(n => `<div class="news-card">
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <span class="pill ${sentCls(n.sent)}">${esc(n.sent)}</span>
       ${(n.symbols || []).map(s => `<span class="pill pill-muted">${esc(s)}</span>`).join("")}
-      <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">${relTime(n.publishedAtMs)}</span>
+      <span title="${Number(n.publishedAtMs) > 0 ? esc(new Date(n.publishedAtMs).toLocaleString("pl-PL")) : "Data publikacji niepodana przez źródło"}" style="margin-left:auto;font-size:11px;color:var(--text-muted);">${relTime(n.publishedAtMs)}${Number(n.publishedAtMs) > 0 ? ` · ${esc(new Date(n.publishedAtMs).toLocaleDateString("pl-PL"))}` : ""}</span>
     </div>
     <h3>${esc(n.title)}</h3>
     <p>${esc(n.summary)}</p>
@@ -3205,51 +3367,72 @@ async function callAi(cfg, systemPrompt, userPrompt) {
 
 async function runAiAnalysis(symbol, btnEl) {
   const inst = state.instruments.find(i => i.symbol === symbol);
+  if (!inst || !(Number(inst.price) > 0) || inst.src === "Dane poglądowe") { toast("Najpierw pobierz prawdziwy kurs."); return; }
   const cfg = getProviderConfig(state.activeProvider);
   if (cfg.reqKey && !cfg.key) { toast(`Uzupełnij klucz API dla ${cfg.name} w Ustawieniach.`); return; }
   const old = btnEl.textContent; btnEl.disabled = true; btnEl.textContent = "Analizuję...";
   try {
-    const rel = state.news.filter(n => (n.symbols || []).includes(symbol)).slice(0, 5);
+    // Market cards can be opened before the chart history has ever been requested.
+    // Load the selected instrument explicitly instead of treating an empty cache as missing market data.
+    let ta = taForSymbol(symbol);
+    if (!ta || !Array.isArray(ta.candles) || ta.candles.length < 20) {
+      state.taSymbol = symbol;
+      state.marketChartSymbol = symbol;
+      state.taInterval = "6mo";
+      if ($("taSymbolSelect")) $("taSymbolSelect").value = symbol;
+      $("taIntervalChips")?.querySelectorAll("[data-int]").forEach(chip => chip.classList.toggle("active", chip.dataset.int === "6mo"));
+      await loadTaHistory();
+      ta = taForSymbol(symbol);
+    }
+    if (!ta || !Array.isArray(ta.candles) || ta.candles.length < 20) {
+      const detail = state.taError?.symbol === symbol ? ` Źródło zgłosiło: ${state.taError.msg}` : " Źródło nie zwróciło co najmniej 20 świec.";
+      state.analyses[symbol] = baselineAnalysis(inst);
+      renderInstruments();
+      toast(`Nie udało się pobrać historii dla ${inst.xtb}.${detail}`);
+      return;
+    }
     const base = baselineAnalysis(inst);
-    const ta = taForSymbol(symbol);
+    if (base.verdictScore == null || !base.factors?.length) {
+      state.analyses[symbol] = base;
+      renderInstruments();
+      toast("Historia została pobrana, ale nie wystarcza do wyliczenia bilansu.");
+      return;
+    }
+    const rel = state.news.filter(n => (n.symbols || []).includes(symbol)).slice(0, 5);
     const chartText = ta ? describeChart(ta) : "";
     const ti = ta?.indicators || {};
-    const sys = `Jesteś ostrożnym analitykiem giełdowym (wyłącznie szacunek, nie porada inwestycyjna). Na końcu musisz dać jasny werdykt TAK (warto rozważyć inwestycję) albo NIE (na razie odpuść). Zwróć WYŁĄCZNIE poprawny JSON po polsku: {"verdict":"TAK"|"NIE","stance":"Warto rozważyć"|"Obserwuj"|"Ostrożność","chance":15..82,"riskPct":5..95,"rr":0.4..4.0,"prof":10..95,"risk":"Niskie"|"Średnie"|"Wysokie","justification":"2-3 zdania z konkretnymi liczbami","risks":["ryzyko 1","ryzyko 2"],"threats":["konkretne zagrożenie dla tej pozycji 1","zagrożenie 2"]}. Zasady: verdict="TAK" tylko gdy bilans argumentów technicznych, ryzyka i newsów jest wyraźnie korzystny; w przeciwnym razie "NIE". riskPct to procentowe ryzyko pozycji (5=niskie, 95=bardzo wysokie). threats to konkretne zagrożenia (np. opór, RSI, wysoka zmienność ATR, negatywne newsy, ryzyko walutowe, luka cenowa).`;
-    const usr = `Instrument: ${inst.name} (${inst.xtb}), cena: ${inst.price} ${inst.cur}, zmiana: ${inst.chg}%${ti.rsi14 != null ? `\nWskaźniki TA: trend ${ti.trend || "b.d."}, konfluencja ${ti.confluenceScore ?? "b.d."}/100, RSI ${ti.rsi14}, MACD ${ti.macd ?? "b.d."}/${ti.macdSignal ?? "b.d."}, SMA20 ${ti.sma20 ?? "b.d."}, SMA50 ${ti.sma50 ?? "b.d."}, ATR% ${ti.atrPct ?? "b.d."}, ryzyko zmienności ${ti.riskLevel || "b.d."}` : ""}${chartText ? `\nCo mówi wykres: ${chartText}` : ""}\nNewsy:\n${rel.map(n => `- [${n.sent}] ${n.title}`).join("\n") || "Brak"}`;
-    const reply = await callAi(cfg, sys, usr);
-    const s = reply.indexOf("{"), e = reply.lastIndexOf("}");
-    const p = JSON.parse(s >= 0 && e > s ? reply.slice(s, e + 1) : reply);
-    const chance = Math.max(15, Math.min(82, Number(p.chance) || 55));
-    const risk = ["Niskie", "Średnie", "Wysokie"].includes(p.risk) ? p.risk : (p.risk || "Średnie");
-    const verdictRaw = String(p.verdict || "").trim().toUpperCase();
-    const verdict = verdictRaw.startsWith("TAK") ? "TAK" : verdictRaw.startsWith("NIE") ? "NIE" : (String(p.stance || "").toLowerCase().includes("warto") ? "TAK" : "NIE");
-    const riskPctRaw = Number(p.riskPct);
-    const riskPct = Number.isFinite(riskPctRaw) && riskPctRaw > 0
-      ? Math.max(5, Math.min(95, Math.round(riskPctRaw)))
-      : estimateRiskPct({ chance, risk, ta, inst });
-    const rawRisks = Array.isArray(p.risks) ? p.risks.map(String).filter(Boolean) : [];
-    const rawThreats = Array.isArray(p.threats) ? p.threats.map(String).filter(Boolean) : [];
-    const risks = Array.from(new Set([].concat(rawRisks, rawThreats))).slice(0, 7);
-    if (!risks.length) risks.push("Zmienność rynkowa", "Brak gwarancji realizacji scenariusza");
-    const threats = rawThreats.length ? rawThreats.slice(0, 6) : risks.slice(0, 6);
+    const lastCandle = ta?.candles?.at(-1);
+    const candleRows = ta.candles.slice(-30).map(c => `${c.date}: O ${c.open}, H ${c.high}, L ${c.low}, C ${c.close}, wol. ${c.volume || "brak"}`).join("\n");
+    const patternText = [
+      ...(ti.chartPatterns || []).map(p => `Formacja cenowa: ${p.name} (${p.bias || "bias nieznany"}) — ${p.desc || "brak opisu"}`),
+      ...(ti.candlestickPatterns || []).slice(-8).map(p => `Formacja świecowa: ${p.name} (${p.bias || "bias nieznany"}), ${p.date || "data brak"} — ${p.desc || "brak opisu"}`)
+    ].join("\n") || "Brak wykrytych formacji.";
+    const newsText = rel.map(n => {
+      const ms = Number(n.publishedAtMs);
+      const when = Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleString("pl-PL") : "data niepodana przez źródło";
+      return `- ${n.title} | ${n.source || "źródło niepodane"} | ${when} | ${n.summary || "brak opisu"}`;
+    }).join("\n") || "Brak powiązanych artykułów w aktualnie wczytanych wiadomościach.";
+    const evidence = `DANE WEJŚCIOWE — korzystaj wyłącznie z nich. Nie uzupełniaj luk wiedzą z pamięci.\n\nINSTRUMENT\nNazwa: ${inst.name} (${inst.xtb})\nKurs: ${fmtPrice(inst.price)} ${inst.cur}; dostawca: ${inst.src}; dzienna zmiana: ${Number(inst.chg).toFixed(2)}%\nHistoria: ${ta.candles.length} świec, źródło ${ta.source || "brak"}, zakres ${ta.rangeUsed || state.taInterval}, interwał świecy ${ta.barInterval || "brak"}, okres ${ta.firstDate || ta.candles[0]?.date || "brak"} – ${ta.lastDate || lastCandle?.date || "brak"}\n\nWSKAŹNIKI TECHNICZNE\nOstatnie zamknięcie: ${ti.lastClose ?? lastCandle?.close ?? "brak"} ${inst.cur}; RSI(14): ${ti.rsi14 ?? "brak"}; MACD: ${ti.macd ?? "brak"}, sygnał ${ti.macdSignal ?? "brak"}, histogram ${ti.macdHist ?? "brak"}; SMA20/50: ${ti.sma20 ?? "brak"} / ${ti.sma50 ?? "brak"}; EMA9/21: ${ti.ema9 ?? "brak"} / ${ti.ema21 ?? "brak"}; Stochastic K/D: ${ti.stochK ?? "brak"} / ${ti.stochD ?? "brak"}; ADX(14): ${ti.adx14 ?? "brak"}; ATR(14): ${ti.atr14 ?? "brak"} (${ti.atrPct ?? "brak"}% ceny); Bollinger width: ${ti.bbWidthPct ?? "brak"}%; wsparcie/opór: ${ti.support20 ?? "brak"} / ${ti.resistance20 ?? "brak"}; trend: ${ti.trend ?? "brak"}; confluence: ${ti.confluenceScore ?? "brak"}/100; poziom zmienności: ${ti.riskLevel ?? "brak"}\nOpis układu: ${chartText || "brak"}\n${patternText}\n\nOSTATNIE ŚWIECE OHLCV (maksymalnie 30; wartości historyczne, nie prognoza):\n${candleRows}\n\nBILANS REGUŁ\nWerdykt w aplikacji: ${base.verdict}; bilans ${base.verdictScore}/100; próg TAK ${base.threshold || 58}/100. To suma punktów reguł, nie szansa na zysk. Argumenty za/przeciw:\n${base.factors.map(f => `${f.weight > 0 ? "+" : ""}${f.weight} pkt: ${f.title} — ${f.detail}`).join("\n")}\nRyzyka z reguł: ${(base.threats || []).join("; ") || "brak wyliczonych"}\n\nWIADOMOŚCI PRZYPISANE DO INSTRUMENTU (mogą być niepełne):\n${newsText}\n\nBRAKUJĄCE OBSZARY: w danych nie ma zweryfikowanych sprawozdań finansowych, wyceny fundamentalnej, prognoz analityków, przyszłych wyników ani indywidualnych poziomów wejścia/SL/TP. Nie udawaj, że zostały sprawdzone.`;
+    const sys = "Wyjaśniasz automatyczny bilans techniczny, nie jesteś źródłem danych ani doradcą inwestycyjnym. Pisz po polsku, prosto, bez Markdown i bez nagłówków. Odpowiedz najwyżej 4 krótkimi zdaniami. Używaj wyłącznie liczb i faktów z danych wejściowych. Wolno ci objaśniać argumenty wymienione w bilansie, ale nie dopisuj własnych wskaźników, poziomów wsparcia/oporu, przyczyn ruchu ceny, wydarzeń, świec, dat, prognoz ani wniosków fundamentalnych. W szczególności nie nazywaj formacji ani świecy, jeśli nie ma jej dokładnej nazwy w wejściu. Odróżnij cenę bieżącą od ostatniego zamknięcia świecy; mogą pochodzić z różnych chwil. Nie mów, że akcja „opłaca się” ani nie przewiduj zysku. Wprost powiedz, że wynik 0–100 jest punktacją reguł, a próg TAK jest tylko regułą aplikacji, nie prawdopodobieństwem. Jeśli brakuje wiadomości lub danych fundamentalnych, powiedz, że nie zostały pobrane — nie wnioskuj, że nie istnieją. Zwróć wyłącznie JSON: {\"explanation\":\"do 4 krótkich zdań\"}.";
+    const reply = await callAi(cfg, sys, evidence);
+    let explanation = reply;
+    try { const s = reply.indexOf("{"), e = reply.lastIndexOf("}"); const parsed = JSON.parse(s >= 0 && e > s ? reply.slice(s, e + 1) : reply); explanation = String(parsed.explanation || reply); } catch (_) {}
+    explanation = String(explanation || "").replace(/\\+(?=#{1,6}\s)/g, "").replace(/^#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").trim();
+    if (!explanation) throw new Error("Model nie zwrócił wyjaśnienia. Sprawdź model i ponów analizę.");
     state.analyses[symbol] = {
-      isAi: true, verdict, verdictScore: null,
-      confidenceLabel: verdict === "TAK" ? (chance >= 65 ? "Umiarkowane TAK" : "Ostrożne TAK") : (chance >= 48 ? "Blisko progu (NIE)" : "Wyraźne NIE"),
-      stance: p.stance || (verdict === "TAK" ? "Warto rozważyć" : "Obserwuj"), chance, riskPct,
-      rr: Number(p.rr) || base.rr || 1.4, prof: Math.max(10, Math.min(95, Number(p.prof) || base.prof || 58)),
-      risk, sent: rel[0]?.sent || base.sent || "Neutralny",
-      justification: p.justification || "Szacunek modelu AI.",
-      chartText, risks, threats,
-      provider: `${cfg.name} (${cfg.model})`
+      ...base, isAi: true, verdict: base.verdict, verdictScore: base.verdictScore,
+      chance: base.verdictScore, riskPct: base.riskPct, rr: null, prof: base.verdictScore,
+      factors: base.factors, threats: base.threats, risks: base.risks,
+      justification: `${explanation}\n\nDane użyte: ${ta?.source || "brak źródła historii"}, ${ta?.candles?.length || 0} świec; kurs ${inst.src}.`,
+      provider: `${cfg.name} · wyjaśnienie reguł TA`
     };
     const aiLog = JSON.parse(localStorage.getItem("xtb_ai_log") || "[]");
-    aiLog.unshift({ symbol, xtb: inst.xtb, ts: Date.now(), priceAtCall: inst.price, stance: state.analyses[symbol].stance, chance: state.analyses[symbol].chance, risk: state.analyses[symbol].risk, provider: `${cfg.name} (${cfg.model})` });
+    aiLog.unshift({ symbol, xtb: inst.xtb, ts: Date.now(), priceAtCall: inst.price, stance: state.analyses[symbol].stance, score: state.analyses[symbol].verdictScore, provider: `${cfg.name} (${cfg.model})` });
     localStorage.setItem("xtb_ai_log", JSON.stringify(aiLog.slice(0, 80)));
-    toast(`Zaktualizowano analizę AI dla ${inst.xtb}.`); renderInstruments();
+    toast(`Wyjaśniono bilans sygnałów ${inst.xtb}.`); renderInstruments();
   } catch (err) { toast("Błąd AI: " + sanitize(err.message)); }
   finally { btnEl.disabled = false; btnEl.textContent = old; }
 }
-
 let marketLoading = false;
 let marketProgress = "";
 async function refreshMarket() {
@@ -3309,17 +3492,26 @@ async function refreshMarket() {
 
 function renderProviders() {
   const active = getProviderConfig(state.activeProvider);
-  $("headerSub").textContent = `AI: ${active.name} · ${state.hasProxy ? "Proxy aktywne" : "Offline"}`;
+  $("headerSub").textContent = `AI: ${active.name}${active.model ? ` · ${active.model}` : ""} · ${state.hasProxy ? "Proxy aktywne" : "Offline"}`;
   $("providerList").innerHTML = PROVIDERS.map(p => {
     const cfg = getProviderConfig(p.id);
     const isActive = state.activeProvider === p.id;
-    const configured = p.reqKey ? Boolean(cfg.key) && (!p.deploy || Boolean(cfg.deployment)) : Boolean(cfg.endpoint);
+    const configured = providerReady(p.id);
     return `<div class="provider-row ${isActive ? "active" : ""}">
-      <div><div style="font-weight:700;font-size:15px;">${p.name}</div><div class="provider-meta"><span class="pill ${isActive ? "pill-red" : configured ? "pill-green" : "pill-muted"}">${isActive ? "✓ Aktywny" : configured ? "Skonfigurowany" : "Nieskonfigurowany"}</span>${cfg.model && !p.deploy ? `<span class="pill pill-muted">${esc(cfg.model)}</span>` : ""}${cfg.deployment && p.deploy ? `<span class="pill pill-muted">${esc(cfg.deployment)}</span>` : ""}${cfg.key ? `<span style="font-size:11px;color:var(--text-muted);">${maskKey(cfg.key)}</span>` : ""}</div></div>
-      <button class="btn btn-outline btn-sm" data-cfg="${p.id}" style="${isActive ? "border-color:var(--red-bright);color:var(--red-bright);" : ""}">Ustaw</button>
+      <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:15px;">${p.name}</div><div class="provider-meta"><span class="pill ${isActive ? "pill-red" : configured ? "pill-green" : "pill-muted"}">${isActive ? "✓ Aktywny dostawca" : configured ? "Gotowy do użycia" : "Wymaga konfiguracji"}</span>${cfg.model && !p.deploy ? `<span class="pill pill-muted">Model: ${esc(cfg.model)}</span>` : ""}${cfg.deployment && p.deploy ? `<span class="pill pill-muted">Wdrożenie: ${esc(cfg.deployment)}</span>` : ""}${cfg.key ? `<span style="font-size:11px;color:var(--text-muted);">Klucz ${maskKey(cfg.key)}</span>` : ""}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button class="btn btn-outline btn-sm" data-cfg="${p.id}">Konfiguruj</button>${configured && !isActive ? `<button class="btn btn-sm" data-activate="${p.id}" title="Użyj tego dostawcy i modelu w następnych analizach">Użyj w analizach</button>` : ""}</div>
     </div>`;
   }).join("");
   $("providerList").querySelectorAll("[data-cfg]").forEach(b => b.onclick = () => openProviderModal(b.dataset.cfg));
+  $("providerList").querySelectorAll("[data-activate]").forEach(b => b.onclick = () => {
+    const id = b.dataset.activate;
+    if (!providerReady(id)) { toast("Najpierw zapisz klucz i wybierz model tego dostawcy."); return; }
+    state.activeProvider = id;
+    sessionStorage.setItem("xtb_active_ai", id);
+    renderProviders();
+    const cfg = getProviderConfig(id);
+    toast(`Aktywny dostawca: ${cfg.name} · ${cfg.model}`);
+  });
 }
 
 function renderChips() {
@@ -3332,6 +3524,44 @@ function renderChips() {
   $("hotTopics").innerHTML = HOT_TOPICS.map(t => `<button class="chip" data-ht="${esc(t)}">${esc(t)}</button>`).join("");
   $("hotTopics").querySelectorAll("[data-ht]").forEach(b => b.onclick = () => { $("newsQueryInput").value = b.dataset.ht; searchNews(); });
 }
+
+$("btnOpenFreeOptions")?.addEventListener("click", () => {
+  switchTab("market");
+  state.category = "Opcje";
+  renderChips();
+  renderMarketTerminal();
+  $("optionsPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("optionsImportBtn")?.addEventListener("click", () => $("optionsCsvFile").click());
+$("optionsUnderlyingSelect")?.addEventListener("change", e => { state.optionsUnderlying = e.target.value; if ($("optionsTickerInput")) $("optionsTickerInput").value = ""; localStorage.setItem("xtb_option_underlying", state.optionsUnderlying); renderOptionContracts(); });
+$("optionsTable")?.addEventListener("click", e => { const row = e.target.closest("[data-option-key]"); if (!row) return; state.optionsSelectedContract = row.dataset.optionKey; renderOptionContracts(); });
+$("optionsUnderlyingFilter")?.addEventListener("input", renderOptionContracts);
+$("optionsTypeFilter")?.addEventListener("change", renderOptionContracts);
+$("optionsExpiryFilter")?.addEventListener("change", renderOptionContracts);
+$("optionsCsvFile")?.addEventListener("change", async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  try {
+    const contracts = parseOptionsCsv(await file.text());
+    if (!contracts.length) throw new Error("Nie znaleziono poprawnych kontraktów CALL/PUT.");
+    state.optionContracts = contracts;
+    state.optionsDataSource = "Import CSV";
+    state.optionsQuoteAt = "";
+    localStorage.setItem("xtb_option_contracts", JSON.stringify(contracts));
+    localStorage.setItem("xtb_option_source", state.optionsDataSource);
+    localStorage.removeItem("xtb_option_quote_at");
+    const firstUnderlying = contracts[0].underlying;
+    state.optionsUnderlying = state.instruments.find(i => [i.symbol, i.xtb, i.yahoo].some(v => String(v || "").toUpperCase() === firstUnderlying.toUpperCase()))?.symbol || firstUnderlying;
+    localStorage.setItem("xtb_option_underlying", state.optionsUnderlying);
+    const imported = new Date().toLocaleString("pl-PL"); localStorage.setItem("xtb_option_imported_at", imported);
+    renderOptionContracts(); toast(`Wczytano ${contracts.length} kontraktów opcyjnych.`);
+  } catch (error) { toast(`Nie udało się wczytać CSV: ${error.message}`); }
+  e.target.value = "";
+});
+$("optionsTemplateBtn")?.addEventListener("click", () => {
+  const csv = "underlying,type,strike,expiry,bid,ask,last,volume,openInterest,currency,updatedAt\nXYZ,CALL,100,2027-06-18,4.10,4.30,4.20,125,840,USD,2026-05-01 15:30\nXYZ,PUT,100,2027-06-18,3.80,4.00,3.90,98,620,USD,2026-05-01 15:30";
+  const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "wzor-opcje-xtb.csv"; link.click(); URL.revokeObjectURL(link.href);
+});
 
 function toggleWatch(sym) {
   if (state.watched.has(sym)) state.watched.delete(sym); else state.watched.add(sym);
@@ -3402,8 +3632,8 @@ function buildReportText() {
     insts.forEach(i => {
       const a = analysisFor(i);
       out += `• ${i.name} (${i.xtb}): ${fmtPrice(i.price)} ${i.cur} (${i.chg >= 0 ? "+" : ""}${i.chg.toFixed(2)}%)\n`;
-      if ($("emRecs").checked) out += `  Werdykt: ${a.verdict || "b.d."} | Ocena: ${a.stance} | Szansa (szac.): ${a.chance}% | R:R: 1:${a.rr}\n`;
-      if ($("emRisk").checked) out += `  Ryzyko: ${a.risk}${a.riskPct ? ` (${a.riskPct}%)` : ""} | Sentyment: ${a.sent}\n  Uzasadnienie: ${a.justification}\n${(a.threats || a.risks || []).length ? `  Zagrożenia: ${(a.threats || a.risks).join("; ")}\n` : ""}`;
+      if ($("emRecs").checked) out += `  Werdykt: ${a.verdict || "b.d."} | Ocena: ${a.stance} | Bilans sygnałów: ${a.chance}/100 (to nie jest prawdopodobieństwo)\n`;
+      if ($("emRisk").checked) out += `  Ryzyko: ${a.risk}${a.riskPct != null ? ` | ATR(14): ${a.riskPct}% historycznego zakresu ceny` : ""} | Sentyment: ${a.sent}\n  Uzasadnienie: ${a.justification}\n${(a.threats || a.risks || []).length ? `  Zagrożenia: ${(a.threats || a.risks).join("; ")}\n` : ""}`;
       out += "\n";
     });
   }
@@ -3432,16 +3662,20 @@ $("btnRefreshAll").onclick = async () => { await refreshMarket(); await searchNe
 $("btnNewsSearch").onclick = () => searchNews();
 $("newsQueryInput").onkeydown = e => { if (e.key === "Enter") searchNews(); };
 $("btnNewsAiBrief").onclick = async () => {
+  const box = $("newsAiBrief");
+  if (!state.news.length) { box.classList.add("show"); box.textContent = "Nie ma artykułów do podsumowania. Najpierw wyszukaj wiadomości."; return; }
   const cfg = getProviderConfig(state.activeProvider);
   if (cfg.reqKey && !cfg.key) { toast(`Uzupełnij klucz API dla ${cfg.name} w Ustawieniach.`); return; }
-  const box = $("newsAiBrief"); box.classList.add("show"); box.textContent = `Generuję podsumowanie przez ${cfg.name}...`;
+  box.classList.add("show"); box.textContent = `Porządkuję fakty z ${state.news.length} znalezionych artykułów...`;
   try {
-    const heads = state.news.slice(0, 10).map(n => `- [${n.sent}] ${n.title} (${n.source})`).join("\n");
-    const reply = await callAi(cfg, "Jesteś analitykiem rynkowym. Napisz zwięzłe polskie podsumowanie (max 5 punktów: główny sentyment, szanse, kluczowe ryzyka). Wyraźnie zaznacz, że to szacunek.", heads);
-    box.textContent = `Podsumowanie AI (${cfg.name}):\n\n${reply}`;
+    const items = state.news.slice(0, 10);
+    const sourceBlock = items.map((n, i) => `[${i + 1}] Tytuł: ${n.title}\nŹródło: ${n.source}\nData: ${Number(n.publishedAtMs) > 0 ? new Date(n.publishedAtMs).toLocaleString("pl-PL") : "niepodana przez źródło"}\nOpis: ${n.summary || "brak"}`).join("\n\n");
+    const instructions = "Odpowiedz po polsku, prosto i krótko. Korzystaj wyłącznie z przekazanych artykułów. Każde stwierdzenie o faktach zakończ odnośnikiem [numer artykułu]. Nie dodawaj liczb, prognoz cen, prognoz zysków, prawdopodobieństw ani informacji spoza materiału. Oddziel fakty z artykułów od interpretacji. Jeśli artykuły nie zawierają danych potrzebnych do odpowiedzi, powiedz: brak danych w wynikach. Nie nazywaj samego sentymentu faktem. Maksymalnie 5 punktów.";
+    const reply = await callAi(cfg, instructions, sourceBlock);
+    const sources = items.map((n, i) => `[${i + 1}] ${n.title} — ${n.source} — ${Number(n.publishedAtMs) > 0 ? new Date(n.publishedAtMs).toLocaleString("pl-PL") : "data niepodana"}${n.url ? ` — ${n.url}` : ""}`).join("\n");
+    box.textContent = `Podsumowanie artykułów (${cfg.name}):\n\n${reply}\n\nMateriały wejściowe:\n${sources}`;
   } catch (err) { box.textContent = "Błąd AI: " + sanitize(err.message); }
 };
-
 $("taSymbolSelect").onchange = e => { state.taSymbol = e.target.value; state.marketChartSymbol = e.target.value; renderMarketTerminal(); loadTaHistory(); };
 $("taSourceSelect").onchange = () => loadTaHistory();
 $("btnTaQuickSearch").onclick = async () => {
@@ -3785,26 +4019,6 @@ async function megaPost(route, payload, retry = true) {
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
 }
-
-function applyRealMode(on) {
-  const badge = $("suiteModeBadge");
-  $("suiteRealToggle").checked = on;
-  if (on) {
-    badge.className = "pill pill-red"; badge.textContent = "TRYB REAL";
-  } else {
-    badge.className = "pill pill-green"; badge.textContent = "TRYB DEMO (BEZPIECZNY)";
-  }
-}
-$("suiteRealToggle").onchange = e => {
-  if (e.target.checked) {
-    e.target.checked = false;
-    $("realModal").classList.add("open");
-  } else {
-    applyRealMode(false);
-  }
-};
-$("realClose").onclick = $("realCancel").onclick = () => { applyRealMode(false); $("realModal").classList.remove("open"); };
-$("realConfirm").onclick = () => { applyRealMode(true); $("realModal").classList.remove("open"); toast("Przełączono oznaczenia kalkulacji na tryb REAL."); };
 
 $("suiteSubChips").querySelectorAll("[data-st]").forEach(btn => btn.onclick = () => {
   $("suiteSubChips").querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
@@ -4197,15 +4411,22 @@ $("btnXtbCalc").onclick = async () => {
 };
 $("btnXapiSim").onclick = async () => {
   try {
-    const mode = $("suiteRealToggle").checked ? "REAL" : "DEMO";
-    const r = await megaPost("xapi-sim", { command: $("xapiCmd").value, mode });
-    $("xcOut").textContent = JSON.stringify(r, null, 2);
+    const r = await megaPost("xapi-sim", { command: $("xapiCmd").value, mode: "DEMO" });
+    $("xcOut").textContent = `PRZYKŁADOWA ODPOWIEDŹ · NIE Z XTB\n${r.notice || "Odpowiedź symulowana."}\n\nKomenda: ${r.command}\n${JSON.stringify(r.returnData, null, 2)}`;
   } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
 };
 $("btnFifoReview").onclick = async () => {
   try {
     const r = await megaPost("portfolio-review", { operations: activeOps, currency: "PLN", brokerTotalCash: activeOps === SAMPLE_OPS ? 3658.9 : null, anonymize: $("anonMode").value });
-    $("xcOut").textContent = JSON.stringify(r, null, 2);
+    if (r.error) throw new Error(r.error);
+    const money = value => value == null ? "ukryto / brak danych" : `${Number(value).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${r.currency || "PLN"}`;
+    const recon = r.reconciliation || {};
+    const holdings = (r.holdings || []).map(h => `• ${h.ticker}: ${h.shares == null ? "liczba sztuk ukryta" : `${h.shares} szt.`} · udział ${h.allocationPct ?? "b.d."}% · koszt ${money(h.costBasis)}`).join("\n");
+    const realized = Object.entries(r.realizedPlByTicker || {}).map(([ticker, value]) => `• ${ticker}: ${money(value)}`).join("\n");
+    const reconText = recon.brokerTotal == null
+      ? "Porównanie z saldem brokera: niedostępne (brak salda w imporcie)."
+      : `Gotówka z operacji: ${money(recon.diff == null ? null : recon.brokerTotal + recon.diff)} · saldo brokera: ${money(recon.brokerTotal)} · różnica: ${money(recon.diff)} · ${recon.ok ? "zgodne" : "wymaga sprawdzenia"}`;
+    $("xcOut").textContent = `RAPORT FIFO — ${r.holdings?.length || 0} otwartych pozycji\n\nZrealizowany wynik łącznie: ${money(r.totalRealizedPl)}\nSzacowana gotówka: ${money(r.endingCash)}\n${reconText}\n\nOtwarte pozycje:\n${holdings || "Brak otwartych pozycji."}\n\nZrealizowany wynik według instrumentu:\n${realized || "Brak rozpoznanych zamkniętych transakcji."}\n\nUdział trzech największych pozycji: ${r.concentration?.top3Pct ?? "b.d."}% · Udział największej: ${r.concentration?.top1Pct ?? "b.d."}%\n\nWartości ukryte zależą od wybranego trybu anonimizacji. FIFO łączy sprzedaż z najstarszymi zakupami; sprawdź wynik z raportem brokera.`;
   } catch (err) { $("xcOut").textContent = "Błąd: " + err.message; }
 };
 $("btnWfSample").onclick = async () => {
@@ -4284,20 +4505,17 @@ $("btnCheckAiAcc").onclick = () => {
     box.textContent = "Brak zapisanych analiz AI. Kliknij „Analizuj AI” na wybranej spółce. Aplikacja zapisze cenę z momentu oceny, aby później sprawdzić skuteczność kierunku.";
     return;
   }
-  let evaluated = 0, hits = 0;
   const lines = log.slice(0, 15).map(entry => {
     const cur = state.instruments.find(i => i.symbol === entry.symbol);
     const curPx = cur?.price || 0;
     const oldPx = Number(entry.priceAtCall) || 0;
-    if (!curPx || !oldPx) return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${entry.chance}%) | Brak bieżącej ceny`;
+    const score = Number(entry.score ?? entry.chance);
+    const scoreText = Number.isFinite(score) ? `bilans ${score}/100` : "brak bilansu";
+    if (!curPx || !oldPx) return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${scoreText}) | Brak bieżącej ceny`;
     const diffPct = ((curPx - oldPx) / oldPx) * 100;
-    let verdict = "Neutralna";
-    if (entry.stance === "Warto rozważyć") { evaluated++; const ok = diffPct >= 0; if (ok) hits++; verdict = ok ? "TRAFIONY" : "NIETRAFIONY"; }
-    else if (entry.stance === "Ostrożność") { evaluated++; const ok = diffPct <= 0; if (ok) hits++; verdict = ok ? "TRAFIONY" : "NIETRAFIONY"; }
-    return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${entry.chance}%) | ${fmtPrice(oldPx)} -> ${fmtPrice(curPx)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%) | ${verdict}`;
+    return `${new Date(entry.ts).toLocaleDateString("pl-PL")} | ${entry.xtb} | ${entry.stance} (${scoreText}) | ${fmtPrice(oldPx)} -> ${fmtPrice(curPx)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`;
   });
-  const accLine = evaluated ? `Skuteczność kierunkowa (nie gwarancja): ${hits}/${evaluated} (${Math.round(hits / evaluated * 100)}%)` : "Brak rozliczonych prognoz kierunkowych („Warto rozważyć” / „Ostrożność”).";
-  box.textContent = `DZIENNIK TRAFNOŚCI AI\n${accLine}\n\n` + lines.join("\n");
+  box.textContent = `HISTORIA ANALIZ — zmiana ceny od czasu zapisu (bez ustalonego horyzontu; to nie jest test trafności prognozy)\n\n` + lines.join("\n");
 };
 
 let priceAlerts = JSON.parse(localStorage.getItem("xtb_price_alerts") || "[]");
@@ -4382,7 +4600,7 @@ $("btnExportHtml").onclick = () => {
 
 $("btnSecondOpinion").onclick = async () => {
   const d = state.taData; if (!d) { toast("Najpierw wczytaj wykres."); return; }
-  const others = PROVIDERS.filter(p => p.id !== state.activeProvider).map(p => getProviderConfig(p.id)).filter(c => c.reqKey ? Boolean(c.key) : (c.model && c.endpoint));
+  const others = PROVIDERS.filter(p => p.id !== state.activeProvider && providerReady(p.id)).map(p => getProviderConfig(p.id));
   if (!others.length) {
     toast("Aby porównać dwie opinie AI, skonfiguruj w Ustawieniach drugiego dostawcę (klucz + model).");
     return;
@@ -4469,10 +4687,14 @@ $("btnLiveVal").onclick = async () => {
   $("xcOut").textContent = "Pobieram bieżące kursy Yahoo Finance i średnie kursy NBP...";
   try {
     const res = await megaPost("portfolio-live-valuation", { operations: activeOps });
-    const lines = (res.holdings || []).map(h =>
-      `• ${h.ticker}: ${h.shares} szt. × ${fmtPrice(h.livePrice)} ${h.currency} (NBP ${h.fxToPln}) = ${h.valuePln} PLN | koszt ${h.costBasisPln} PLN | wynik ${h.unrealizedPln >= 0 ? "+" : ""}${h.unrealizedPln} PLN (${h.unrealizedPct >= 0 ? "+" : ""}${h.unrealizedPct}%)`
+    const fmtPln = value => value == null ? "brak" : `${Number(value).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN`;
+    const fmtTime = value => value ? new Date(Number(value) * 1000).toLocaleString("pl-PL") : "czas niepodany";
+    const lines = (res.holdings || []).map(h => h.quoteStatus === "ok"
+      ? `• ${h.ticker}: ${h.shares} szt. × ${fmtPrice(h.livePrice)} ${h.currency} · kurs ${h.source || "źródło niepodane"} (${fmtTime(h.quoteTime)}) · FX ${h.fxToPln} PLN/${h.currency} · wartość ${fmtPln(h.valuePln)} · wynik ${h.unrealizedPln >= 0 ? "+" : ""}${fmtPln(h.unrealizedPln)} (${h.unrealizedPct >= 0 ? "+" : ""}${h.unrealizedPct}%)`
+      : `• ${h.ticker}: NIE WYCENIONO — ${h.quoteError || "brak ceny lub kursu walutowego"}${h.livePrice != null ? ` · ostatnia cena źródła ${fmtPrice(h.livePrice)} ${h.currency || "waluta nieznana"}` : ""}`
     ).join("\n");
-    $("xcOut").textContent = `WYCENA PORTFELA NA ŻYWO (PLN)\nGotówka: ${res.endingCashPln} PLN | Koszt pozycji: ${res.totalCostPln} PLN | Łącznie portfel: ${res.totalPortfolioPln} PLN\n\n${lines || "Brak otwartych pozycji."}`;
+    const status = res.complete ? `Wycena kompletna · wartość portfela: ${fmtPln(res.totalPortfolioPln)}` : `Wycena niepełna · nie wyliczam łącznej wartości. Suma znanych pozycji i gotówki: ${fmtPln(res.knownSubtotalPln)} · brak wyceny: ${(res.missingSymbols || []).join(", ") || "brak listy"}`;
+    $("xcOut").textContent = `WYCENA PORTFELA · PLN\n${status}\nGotówka z zaimportowanych przepływów: ${fmtPln(res.endingCashPln)}\nKoszt otwartych pozycji: ${fmtPln(res.totalCostPln)}\n\nPozycje:\n${lines || "Brak otwartych pozycji."}\n\nKursy walutowe są referencyjne (NBP, zapasowo Frankfurter/ECB). Wartości mogą różnić się od wyceny brokera przez godzinę notowania, spread, prowizje i walutę rachunku.`;
   } catch (err) { $("xcOut").textContent = "Błąd wyceny na żywo: " + sanitize(err.message); }
 };
 
@@ -4480,6 +4702,7 @@ $("btnPit38").onclick = async () => {
   $("xcOut").textContent = "Pobieram kursy NBP (tabela A) i liczę pomocniczy szacunek PIT-38 (FIFO)...";
   try {
     const r = await megaPost("pit38", { operations: activeOps });
+    if (r.error) throw new Error(r.error);
     const trades = (r.closedTrades || []).slice(-12).map(t =>
       `• ${t.date} | ${t.ticker} (${t.qty}) | przychód ${t.revenuePln} zł | koszt ${t.costPln} zł | wynik ${t.profitPln >= 0 ? "+" : ""}${t.profitPln} zł`
     ).join("\n");
@@ -4602,8 +4825,8 @@ const GUIDE_ITEMS = [
   },
   {
     cat: "Bezpieczeństwo",
-    title: "Tryb DEMO/REAL, zamknięcie xAPI i lokalne klucze API",
-    body: "Publiczne detaliczne xAPI (ws.xtb.com) zostało wyłączone przez XTB 14 marca 2025 r., dlatego aplikacja nie łączy się z rachunkiem maklerskim i nie składa żadnych zleceń. Przełącznik DEMO/REAL zmienia wyłącznie oznaczenie kalkulacji. Klucze API AI i źródeł danych są maskowane i trzymane wyłącznie w sessionStorage przeglądarki (na PC) lub szyfrowane przez AndroidKeyStore AES-256-GCM (na telefonie). Nigdy nie są zapisywane w kodzie źródłowym ani na GitHubie."
+    title: "Symulowane xAPI i brak połączenia z rachunkiem",
+    body: "Publiczne detaliczne xAPI (ws.xtb.com) zostało wyłączone przez XTB 14 marca 2025 r. W tej aplikacji komendy xAPI pokazują wyłącznie przykładowe odpowiedzi; nie ma trybu REAL ani połączenia z rachunkiem XTB. Narzędzia służą do obliczeń i analizy plików, nie wysyłają zleceń."
   }
 ];
 
@@ -4628,7 +4851,7 @@ const HELP_TOPICS = {
   sess: { title: "Status sesji GPW / NYSE", text: "Pokazuje, czy giełda w Warszawie (09:00 do 17:00 CET/CEST) lub w Nowym Jorku (09:30 do 16:00 ET) ma teraz otwartą sesję.", how: "Po zamknięciu sesji ceny stoją na ostatnim zamknięciu. Spready i luki pojawiają się dopiero na otwarciu." },
   heatmap: { title: "Heatmapa rynku", text: "Szybki podgląd dziennych zmian wszystkich spółek w postaci kolorowych kafelków (zieleń = wzrost, czerwień = spadek, szary = brak danych / ładowanie).", how: "Kliknij dowolny kafelek, żeby od razu otworzyć jego wykres świecowy i formacje." },
   autorefresh: { title: "Auto-odświeżanie 60s", text: "Automatycznie odświeża notowania wszystkich instrumentów co 60 sekund w paczkach równoległych i sprawdza Twoje alerty cenowe.", how: "Przydatne podczas otwartej sesji; na weekend możesz wyłączyć." },
-  aiacc: { title: "Trafność AI", text: "Zapisuje cenę w momencie, gdy klikasz „Analizuj AI”, i porównuje ją później z bieżącym kursem.", how: "Uczy pokory: widzisz czarno na białym, ile prognoz kierunkowych („Warto rozważyć” / „Ostrożność”) się sprawdziło." },
+  aiacc: { title: "Historia analiz", text: "Zapisuje cenę w momencie analizy i później pokazuje zmianę od tej chwili.", how: "To nie jest test trafności prognozy: nie ma ustalonego horyzontu, a ruch ceny nie uwzględnia kosztów ani benchmarku." },
   source: { title: "Źródło świec", text: "Wybiera giełdę lub dostawcę danych historycznych OHLCV (Yahoo, Stooq, Binance, Kraken, Coinbase, CoinGecko, Frankfurter ECB + Twelve Data/Alpha Vantage/Tiingo).", how: "Różne giełdy mają lekkie różnice cen (np. Binance USDT vs Kraken USD, inna godzina zamknięcia doby D1)." },
   cmpsrc: { title: "Porównaj źródła", text: "Odpytuje równolegle kilka źródeł dla wybranego instrumentu i oblicza procentowy rozrzut (spread) ostatniej ceny.", how: "Jeśli rozrzut > 0.5%, sprawdź, czy nie porównujesz różnych par walutowych lub danych opóźnionych." },
   htmlrep: { title: "Raport HTML", text: "Generuje samodzielny plik .html z obrazem wykresu, wskaźnikami, sygnałami, oceną ryzyka z mediów i zastrzeżeniem prawnym.", how: "Możesz otworzyć go w przeglądarce i zapisać jako PDF (Ctrl+P)." },
@@ -4725,7 +4948,7 @@ function scheduleBorysekIdleMood() {
   borysekMoodTimer = setTimeout(() => {
     const panelOpen = $("mascotPanel")?.classList.contains("open");
     const roaming = $("cfgBullRoam")?.checked || Boolean(roamAnim);
-    if (!document.hidden && !panelOpen && !roaming && !isDraggingBull && !mascotMoodNow) {
+    if ($("cfgBullEnabled")?.checked && !document.hidden && !panelOpen && !roaming && !isDraggingBull && !mascotMoodNow) {
       const bias = borysekMarketBias();
       const idleTooLong = Date.now() - lastBullInteractionAt > 26000;
       const mood = idleTooLong && Math.random() < 0.6
@@ -5246,6 +5469,32 @@ function startBullRoam() {
   }, 2400);
 }
 const roamSaved = localStorage.getItem("xtb_bull_roam") === "1";
+const bullEnabledSaved = localStorage.getItem("xtb_bull_enabled") !== "0";
+if ($("cfgBullEnabled")) {
+  $("cfgBullEnabled").checked = bullEnabledSaved;
+  bullDock.style.display = bullEnabledSaved ? "" : "none";
+  if ($("cfgBullRoam")) $("cfgBullRoam").disabled = !bullEnabledSaved;
+  if ($("btnBullWalkNow")) $("btnBullWalkNow").disabled = !bullEnabledSaved;
+  if ($("btnBullResetPos")) $("btnBullResetPos").disabled = !bullEnabledSaved;
+  $("cfgBullEnabled").onchange = e => {
+    const enabled = e.target.checked;
+    localStorage.setItem("xtb_bull_enabled", enabled ? "1" : "0");
+    if (!enabled) saveBullPos();
+    bullDock.style.display = enabled ? "" : "none";
+    if ($("cfgBullRoam")) $("cfgBullRoam").disabled = !enabled;
+    if ($("btnBullWalkNow")) $("btnBullWalkNow").disabled = !enabled;
+    if ($("btnBullResetPos")) $("btnBullResetPos").disabled = !enabled;
+    if (!enabled) {
+      stopBullRoam();
+      $("mascotPanel")?.classList.remove("open"); $("mascotTip")?.classList.remove("show");
+      setMascotState("", "Ukryty");
+    } else {
+      setMascotState("", "Gotowy");
+      if ($("cfgBullRoam")?.checked) startBullRoam();
+    }
+    toast(enabled ? "Borysek jest z powrotem." : "Borysek ukryty. Możesz go włączyć tutaj ponownie.");
+  };
+}
 if ($("cfgBullRoam")) {
   $("cfgBullRoam").checked = roamSaved;
   $("cfgBullRoam").onchange = e => {
@@ -5271,7 +5520,7 @@ if ($("btnBullResetPos")) $("btnBullResetPos").onclick = () => {
   });
   toast("Borysek wraca spacerem do prawego dolnego rogu.");
 };
-if (roamSaved) startBullRoam();
+if (roamSaved && bullEnabledSaved) startBullRoam();
 $("mascotClose").onclick = () => $("mascotPanel").classList.remove("open");
 $("mascotClear").onclick = () => { $("mascotMsgs").innerHTML = ""; mascotHistory = []; openMascotPanel(); };
 $("mascotTip").onclick = () => openMascotPanel();
@@ -5280,7 +5529,7 @@ $("mascotInput").onkeydown = e => { if (e.key === "Enter") askMascotAi($("mascot
 
 let tipIdx = 0;
 function rotateMascotTip() {
-  if ($("mascotPanel")?.classList.contains("open")) return;
+  if (!$("cfgBullEnabled")?.checked || $("mascotPanel")?.classList.contains("open")) return;
   const tip = $("mascotTip"), txt = $("mascotTipText");
   if (!tip || !txt) return;
   txt.innerHTML = MASCOT_TIPS[tipIdx % MASCOT_TIPS.length];

@@ -68,6 +68,8 @@ fun SettingsScreen(
     onSaveMarketData: (String?, String?, Boolean, Boolean) -> Unit,
     onSaveEmailSettings: (String, EmailDeliveryMode, String, String, String?) -> Unit,
     onOpenDisclaimer: () -> Unit,
+    borysekEnabled: Boolean = true,
+    onBorysekEnabledChanged: (Boolean) -> Unit = {},
     borysekRoamEnabled: Boolean = false,
     onBorysekRoamChanged: (Boolean) -> Unit = {},
     onBorysekWalkNow: () -> Unit = {},
@@ -351,6 +353,16 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SimpleSwitchRow(
+                        label = "Pokazuj Boryska",
+                        checked = borysekEnabled,
+                        onCheckedChange = onBorysekEnabledChanged
+                    )
+                    Text(
+                        "Wyłącz byczka, jeśli zasłania elementy ekranu. Włączysz go ponownie tutaj.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = XtbColors.TextSecondary
+                    )
                     SimpleSwitchRow(
                         label = "Swobodny spacer po ekranie",
                         checked = borysekRoamEnabled,

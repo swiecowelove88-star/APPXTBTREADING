@@ -381,8 +381,8 @@
     }
 
     const summary = verdict === "TAK"
-      ? `Borysek ocenia bilans argumentów dla ${symbol} na ${score}/100 (powyżej progu ${THRESHOLD}%). Przeważają czynniki za utrzymaniem lub rozważeniem pozycji.`
-      : `Borysek ocenia bilans argumentów dla ${symbol} na ${score}/100 (poniżej progu ${THRESHOLD}%). Czynniki ryzyka lub słabość trendu przeważają nad argumentami za.`;
+      ? `Bilans sygnałów dla ${symbol}: ${score}/100. Wynik przekracza próg ${THRESHOLD}/100, więc reguły wskazują TAK do dalszego sprawdzenia.`
+      : `Bilans sygnałów dla ${symbol}: ${score}/100. Wynik nie osiąga progu ${THRESHOLD}/100, więc reguły wskazują NIE.`;
 
     return {
       symbol,
