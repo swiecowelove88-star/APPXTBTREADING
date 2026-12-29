@@ -144,7 +144,7 @@ class SecureSettingsStore(
 
     suspend fun getDecryptedAlphaVantageKey(): String {
         val enc = context.securePrefsDataStore.data.first()[alphaVantageKeyEnc] ?: return ""
-        return cryptoManager.decrypt(enc)
+        return cryptoManager.decrypt(enc).orEmpty()
     }
 
     suspend fun getDecryptedTwelveDataKey(): String {
