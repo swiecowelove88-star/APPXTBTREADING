@@ -1,125 +1,147 @@
-# XTB Analizator PRO — Android & PC
+# XTB Analizator PRO
 
-<p align="left">
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk">
-    <img src="https://img.shields.io/badge/POBIERZ%20APK-Android-E11D2E?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK" />
-  </a>
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator-PC.zip">
-    <img src="https://img.shields.io/badge/POBIERZ%20PC-Windows-18181F?style=for-the-badge&logo=windows&logoColor=white" alt="Pobierz wersję PC" />
-  </a>
-  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/actions">
-    <img src="https://img.shields.io/badge/GITHUB%20ACTIONS-Status%20Buildu-22C55E?style=for-the-badge&logo=githubactions&logoColor=white" alt="Status buildu" />
-  </a>
+<p align="center">
+  <img src="docs/readme-hero.svg" alt="XTB Analizator PRO — wykresy, analiza rynku, wiadomości i narzędzia na PC oraz Androidzie" width="100%" />
 </p>
 
-> **Uwaga:** Przyciski pobierania działają po pierwszym zakończonym na zielono buildzie w zakładce **Actions** (repozytorium automatycznie publikuje najnowszy Release `latest`).
+<p align="center">
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest/download/XTB-Analizator.apk"><img src="https://img.shields.io/badge/Pobierz-Android%20APK-19c37d?style=for-the-badge&logo=android&logoColor=white" alt="Pobierz APK dla Androida"></a>
+  <a href="https://github.com/swiecowelove88-star/APPXTBTREADING/releases"><img src="https://img.shields.io/badge/Wydania-PC%20%2B%20Android-e11d36?style=for-the-badge&logo=github&logoColor=white" alt="Wydania aplikacji"></a>
+  <img src="https://img.shields.io/badge/platforma-Windows%20%7C%20Android-15151b?style=for-the-badge" alt="Windows i Android">
+</p>
 
-Aplikacja analityczno-informacyjna na Androida w stylistyce **czerwono-czarnej** z płynnymi animacjami, wspierająca ocenę instrumentów finansowych dostępnych na platformie XTB, analizę sentymentu mediów, powiadomienia push (sesje GPW / NYSE / NASDAQ, sygnały i newsy), wysyłkę raportów na e-mail oraz konfigurację **11 dostawców AI**.
+**XTB Analizator PRO** zbiera w jednym miejscu wykresy, wskaźniki techniczne, wiadomości, narzędzia do analizy portfela i czat z Boryskiem. Aplikacja jest przeznaczona do samodzielnej analizy rynku na komputerze i telefonie.
 
-> **Ważne:** Aplikacja wyłącznie analizuje i prezentuje szacunki modelu. **Nie składa zleceń** i nie gwarantuje zysków. Każdy wynik zawiera wyraźne zastrzeżenie o ryzyku inwestycyjnym.
+> **Ważne:** aplikacja nie jest platformą XTB, nie łączy się z rachunkiem maklerskim i nie składa zleceń. Wynik punktowy ani odpowiedź AI nie oznaczają prawdopodobieństwa zysku. Notowania zależą od wybranego źródła i mogą być opóźnione. Łańcuch opcji nie jest pobierany z XTB — jego dane trzeba zaimportować z CSV.
 
----
+## Spis treści
 
-## 1. Realna dostępność API (stan na 2025/2026)
+- [Zobacz aplikację](#zobacz-aplikację)
+- [Co można zrobić](#co-można-zrobić)
+- [Dane i ich ograniczenia](#dane-i-ich-ograniczenia)
+- [Uruchomienie](#uruchomienie)
+- [Konfiguracja AI](#konfiguracja-ai)
+- [Budowanie i wydania](#budowanie-i-wydania)
+- [Prywatność i bezpieczeństwo](#prywatność-i-bezpieczeństwo)
 
-* **XTB xStation API (xAPI) zostało oficjalnie wyłączone 14 marca 2025 r.** (`xapi.xtb.com`, `ws.xtb.com` nie przyjmują połączeń dla klientów detalicznych). Z tego powodu aplikacja nie udaje dostępu do xAPI.
-* **Wybrane legalne źródła danych w projekcie:**
-  * **Finnhub API (darmowy plan: 60 zapytań/min)** — notowania akcji USA (`/api/v1/quote`) oraz wiadomości rynkowe i spółkowe (`/api/v1/news`, `/api/v1/company-news`). *Uwaga: plan darmowy dotyczy użytku osobistego/niekomercyjnego.*
-  * **Twelve Data API (opcjonalnie, darmowy plan ~800 zapytań/dzień)** — alternatywne notowania multi-asset.
-  * **Stooq CSV (`stooq.pl/q/l/...`, bez klucza)** — notowania wybranych spółek GPW i ETF-ów.
-  * **Google News RSS (publiczny, bez klucza)** — bieżące nagłówki polsko- i anglojęzyczne z lokalną oceną sentymentu.
-  * **Dane poglądowe (DEMO)** — widoczne od pierwszego uruchomienia wyłącznie jako wyraźnie oznaczony fallback, zanim uzupełnisz klucze API lub przy braku sieci.
+## Zobacz aplikację
 
----
+### Wykres techniczny
 
-## 2. Architektura i stos technologiczny
+Wykres świecowy pokazuje historię ceny i może nakładać wybrane wskaźniki. Włączaj tylko te warstwy, które chcesz porównać.
 
-* **Kotlin 2.1.20 + Jetpack Compose (Material 3, BOM 2025.04.01)** — natywna wydajność na Androidzie, płynne animacje (`Canvas`, `animateFloatAsState`, `AnimatedContent`, `animateContentSize`, shimmer) i stabilne działanie zadań w tle.
-* **Clean MVVM + Repository:**
-  * `security/` — `CryptoManager` (**AndroidKeyStore AES-256-GCM**, zastępujący przestarzałe `EncryptedSharedPreferences`), `SecretSanitizer` (usuwanie kluczy z komunikatów błędów i maskowanie w UI).
-  * `data/storage/` — `SecureSettingsStore` (**Jetpack DataStore Preferences**, `allowBackup="false"`, wyłączone z kopii zapasowych XML).
-  * `data/remote/` — `MarketDataRepository`, `NewsRepository`, `AiProviderClient` (11 dostawców), `EmailSender` (Intent + HTTPS API/Webhook np. Resend).
-  * `notifications/` — `MarketHoursCalculator` (korekcja stref czasowych i DST dla `Europe/Warsaw` i `America/New_York`), `NotificationHelper`, `MarketAlarmReceiver`, `BootReceiver`, `MarketMonitorWorker` (WorkManager co 30 min).
-  * `ui/` — `MainViewModel`, `theme/Theme.kt`, `components/` (wykres łukowy szansy, animowany pasek opłacalności, pulsująca kropka sesji, `EmailComposerSheet`, `AiProviderConfigSheet`) oraz 4 ekrany: `MarketScreen`, `NewsScreen`, `AlertsScreen`, `SettingsScreen`.
+<p align="center">
+  <img src="docs/screenshots/technical-chart-indicators.png" alt="Wykres świecowy z wolumenem, średnimi, Bollinger Bands, poziomami Fibonacci i wsparciem oraz oporem" width="100%" />
+</p>
+<p align="center"><sub>Przykładowy widok wykresu. Dostępne świece i wskaźniki zależą od instrumentu, zakresu oraz odpowiedzi źródła danych.</sub></p>
 
----
+### Rynek i szybki przegląd instrumentu
 
-## 3. Lista obsługiwanych dostawców AI (Ustawienia)
+Lista rynku łączy bieżący odczyt ceny z wykresem, zmianą okresu i skrótem sygnałów. Dane na ekranie są opatrzone źródłem; różne źródła mogą zwracać inne kursy lub zakres historii.
 
-Dokładnie w poniższej kolejności — aktywny może być **tylko jeden** dostawca naraz (domyślnie aktywny: **Groq**):
+<p align="center">
+  <img src="docs/screenshots/market-watch-chart.png" alt="Karta instrumentu z ceną, wykresem i objaśnieniem sygnałów" width="100%" />
+</p>
+<p align="center"><sub>Karta instrumentu i wykres — zrzut poglądowy, a nie gwarancja notowań na żywo.</sub></p>
 
-1. OpenAI
-2. DeepSeek
-3. Groq (`✓ Aktywny`)
-4. Google (Gemini)
-5. Ollama
-6. LM Studio
-7. Anthropic (Claude)
-8. Azure OpenAI
-9. Azure AI
-10. NVIDIA (klucze `nvapi-`)
-11. Mistral
+### Opcje: import własnego łańcucha
 
-Wszystkie klucze są wprowadzane w polach maskowanych (`PasswordVisualTransformation`), szyfrowane przed zapisem na urządzeniu i nigdy nie trafiają do logów ani do interfejsu jawnym tekstem.
+Panel pozwala zaimportować dane kontraktów z pliku CSV, przefiltrować CALL/PUT i termin oraz obejrzeć teoretyczną wypłatę w dniu wygaśnięcia. Poniższy obraz zawiera **wiersze przykładowe**, a nie prawdziwe notowania.
 
----
+<p align="center">
+  <img src="docs/screenshots/options-csv-example.png" alt="Panel opcji z przykładowymi wierszami CSV i wykresem wypłaty po wygaśnięciu" width="100%" />
+</p>
+<p align="center"><sub>Przykład interfejsu. Ceny z tego zrzutu są demonstracyjne; prawdziwe dane należy wczytać z własnego eksportu.</sub></p>
 
-## 4. Jak zbudować plik APK (3 metody)
+## Co można zrobić
 
-> **Uwaga:** W tym środowisku polecenia powłoki były zablokowane (`Access is denied`), więc projekt nie został tu skompilowany do gotowego pliku `.apk`. Najprościej zbudujesz go automatycznie na **GitHub Actions** (bez instalowania Android Studio!) albo jednym kliknięciem lokalnie.
+### Rynek i wykresy
 
-### Metoda A — Automatyczny build na GitHub Actions (najprostsza, bez Android Studio!)
-W repozytorium znajduje się gotowy plik [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml). Po każdym wypchnięciu kodu (`git push`) GitHub automatycznie:
-1. Buduje plik **`XTB-Analizator.apk`** (Android SDK 35, JDK 17, Gradle 8.11.1).
-2. Pakuje wersję PC do **`XTB-Analizator-PC.zip`**.
-3. Udostępnia oba pliki do pobrania w zakładce **Actions → ostatni run → Artifacts**.
-4. Jeśli wypchniesz tag wersji (np. `git tag v1.0.0 && git push --tags`), automatycznie tworzy **Release** z gotowym APK do pobrania!
+- Przeglądać instrumenty, wyszukiwać tickery i filtrować listę rynku.
+- Oglądać wykresy świecowe, historię ceny i wolumen.
+- Włączać i wyłączać średnie SMA/EMA, Bollinger Bands, Fibonacci, wsparcia i opory, formacje oraz świece.
+- Analizować RSI, MACD i Stochastic tam, gdzie widok instrumentu udostępnia te panele.
+- Czytać podsumowanie reguł technicznych i sprawdzać, które argumenty podniosły lub obniżyły wynik.
+- Korzystać z heatmapy, list obserwowanych i alertów dostępnych w danym widoku aplikacji.
 
-```powershell
-cd C:\Users\Thumex\Desktop\XTB
-git init
-git add .
-git commit -m "XTB Analizator Android + PC + GitHub Actions"
-git branch -M main
-git remote add origin https://github.com/TWOJ-LOGIN/TWOJE-REPO.git
-git push -u origin main
-```
+**Jak czytać wynik:** `54/100` to bilans punktów według reguł aplikacji, nie „54% szans na zarobek”. Zobacz opis reguł, datę i źródło danych oraz sprawdź, czy historia zawiera dostatecznie dużo świec. Jeśli brakuje historii lub wskaźników, wynik może być niepełny.
 
-### Metoda B — Skrypt lokalny Windows (`build-apk.bat`)
-Kliknij dwukrotnie [`build-apk.bat`](build-apk.bat). Jeśli masz zainstalowane JDK 17+ oraz Gradle (lub `gradlew.bat`), skrypt sam zbuduje plik i zapisze go jako **`XTB-Analizator.apk`** w głównym folderze.
+### Wiadomości rynkowe
 
-### Metoda C — Android Studio
-1. Zainstaluj **Android Studio** wraz z **Android SDK 35** i **JDK 17+**.
-2. Otwórz folder `c:\Users\Thumex\Desktop\XTB` i poczekaj na **Gradle Sync**.
-3. Wybierz **Build → Generate App Bundles or APKs → Generate APKs** — plik pojawi się w `app/build/outputs/apk/debug/app-debug.apk`.
-4. Dla wersji produkcyjnej (**Release**): **Build → Generate Signed App Bundle or APK → APK**.
+Wyszukiwarka wiadomości obsługuje zapytania o spółkę lub temat, wybór języka, filtrowanie wyników i podsumowanie AI. Nagłówek jest wskazówką do dalszego sprawdzenia, nie potwierdzeniem wpływu wydarzenia na cenę. Brak wiadomości oznacza, że wyszukiwanie nie zwróciło pasujących materiałów — nie że na rynku nic się nie wydarzyło.
 
----
+### Borysek i analiza AI
 
-## 4B. Wersja PC (Windows / przeglądarka)
+- Borysek pomaga objaśniać elementy interfejsu, wskaźniki, wykresy i wyniki narzędzi prostym językiem.
+- Możesz wybrać skonfigurowanego dostawcę i model AI w ustawieniach.
+- Odpowiedź jest tak dobra, jak dane przekazane do modelu. AI może się mylić; sprawdzaj źródła, liczby i daty.
+- Klucz API do zewnętrznego dostawcy nie jest dołączony do aplikacji. Koszty i limity zależą od dostawcy.
 
-Kliknij dwukrotnie **[`start-pc-app.bat`](start-pc-app.bat)**:
-* Jeśli masz **Pythona 3**, uruchamia się lekki lokalny serwer [`pc-app/server.py`](pc-app/server.py) (`127.0.0.1:8787`), który automatycznie omija CORS dla **Stooq CSV**, **Google News RSS**, wszystkich **11 dostawców AI** oraz wysyłki e-mail przez webhook.
-* Jeśli nie masz Pythona, otwiera się bezpośrednio [`pc-app/index.html`](pc-app/index.html) w przeglądarce (działa od razu, bez żadnej instalacji).
-* W wersji PC klucze API są maskowane, nigdy nie trafiają do logów i domyślnie przechowywane są wyłącznie w `sessionStorage` (znikają po zamknięciu karty).
+### Narzędzia analityczne
 
----
+Zależnie od wersji aplikacji dostępne są między innymi:
 
-## 5. Co musisz samodzielnie uzupełnić po uruchomieniu
+| Narzędzie | Do czego służy |
+| --- | --- |
+| Backtester i porównanie strategii | Odtwarza reguły na dostępnej historii i zestawia wynik z prostym kup i trzymaj. Wynik historyczny nie przewiduje przyszłości. |
+| Skaner RSI + Bollinger | Wyszukuje instrumenty spełniające wybrane warunki wskaźników. To filtr do dalszej analizy. |
+| Makro Bulls/Bears | Porządkuje wybrane sygnały makroekonomiczne; sprawdź źródło i okres każdej wartości. |
+| Portfel, XIRR i benchmarki | Pomaga analizować transakcje lub plik portfela i porównywać okresy. Wynik zależy od poprawności importu. |
+| FIFO, raport i eksporty CSV | Porządkuje transakcje z obsługiwanych plików i tworzy eksporty do innych narzędzi. Zweryfikuj import przed użyciem raportu podatkowego. |
+| Obligacje i kalkulator | Szacuje wybrane parametry na podstawie wpisanych danych i założeń. Nie zastępuje warunków emisji ani rozliczenia instytucji. |
+| Alerty | Pomaga śledzić skonfigurowane warunki rynkowe i wiadomości. Dostępność zależy od uprawnień i konfiguracji urządzenia. |
 
-1. **Klucz wybranego dostawcy AI** (np. Groq z https://console.groq.com/keys, OpenAI, Gemini, NVIDIA `nvapi-...` itd.) w zakładce **Ustawienia → Dostawcy AI → Ustaw**.
-   * Dla lokalnej **Ollama / LM Studio** na komputerze: w emulatorze użyj adresu `http://10.0.2.2:11434/v1` (lub `:1234/v1`), a na fizycznym telefonie wystaw lokalny serwer przez HTTPS proxy lub dopisz swój lokalny adres IP w `res/xml/network_security_config.xml`.
-2. **Klucz Finnhub** (darmowy na https://finnhub.io) w **Ustawienia → Źródła danych rynkowych** — dla notowań USA i wiadomości `/company-news`.
-3. **E-mail:**
-   * Tryb **Intent** działa od razu bez konfiguracji (otwiera aplikację pocztową na telefonie).
-   * Tryb **API / Webhook** wymaga np. darmowego klucza **Resend** (`https://api.resend.com/emails`) oraz zweryfikowanej domeny/adresu nadawcy (`From`).
+### Android
 
----
+Aplikacja Android udostępnia rynek, wykresy i wybrane wskaźniki, wiadomości, alerty, Boryska oraz funkcje dostępne w mobilnym układzie. Interfejs i zakres danych mogą różnić się od wersji PC; konkretne funkcje zależą od wydania APK.
 
-## 6. Ograniczenia (uczciwe omówienie)
+## Dane i ich ograniczenia
 
-* Brak dostępu do salda konta XTB, otwartych pozycji ani automatycznych zleceń (wynik zamknięcia xAPI).
-* Opóźnienia danych w planach darmowych (Stooq dla GPW często EOD/opóźnione; Finnhub free do użytku osobistego, część świec historycznych i natywny `/news-sentiment` są płatne).
-* Powiadomienia `AlarmManager.setAndAllowWhileIdle` i `WorkManager` (co ~30 min) mogą być opóźniane przez agresywne tryby oszczędzania baterii niektórych producentów (Xiaomi, Huawei, Samsung — warto wyłączyć optymalizację baterii dla aplikacji).
-* Alerty otwarcia/zamknięcia GPW i USA uwzględniają weekendy i zmianę czasu letniego/zimowego (DST), ale nie zawierają jeszcze kalendarza dni świątecznych giełdowych.
-* Klucz API w aplikacji mobilnej jest używany po stronie klienta (bez własnego backendu), co jest odpowiednie do **użytku prywatnego**, ale przy publicznej dystrybucji aplikacji w Google Play rekomendowane jest przeniesienie zapytań AI i e-mail na własny serwer pośredniczący.
+| Źródło / funkcja | Co oznacza w aplikacji |
+| --- | --- |
+| Yahoo Finance | Dostarcza część cen i historii. Dostępność oraz opóźnienie zależą od instrumentu i dostawcy. |
+| Stooq i inne źródła obsługiwane przez konkretny widok | Mogą dostarczać historię lub kursy dla wybranych rynków. Sprawdź etykietę źródła przy instrumencie. |
+| Klucze API w ustawieniach | Umożliwiają użycie wybranych zewnętrznych usług. Wymagają własnego klucza; limity, dostępność i ewentualne opłaty określa dostawca. |
+| Opcje | Aplikacja pokazuje zaimportowany łańcuch CSV. Nie pobiera automatycznie listy kontraktów ani ich cen z XTB. |
+| Dane portfela | Wczytuj tylko własne pliki. Sprawdź walutę, daty, prowizje i sposób mapowania kolumn przed analizą lub eksportem. |
+
+Jeżeli widzisz `Brak danych`, sprawdź ticker, zakres czasu, połączenie, limity dostawcy i wybrane źródło. Nie należy zastępować brakującego kursu wartością przykładową ani traktować starej ceny jako bieżącej.
+
+## Uruchomienie
+
+### Windows / PC
+
+1. Pobierz repozytorium lub archiwum PC z [GitHub Releases](https://github.com/swiecowelove88-star/APPXTBTREADING/releases).
+2. Uruchom `URUCHOM-WSZYSTKO.bat` i wybierz uruchomienie aplikacji albo otwórz `start-pc-app.bat`.
+3. Jeśli aplikacja uruchamia lokalny serwer, otwórz wskazany adres w przeglądarce (domyślnie `http://127.0.0.1:8787/`).
+
+Jeśli Python nie jest zainstalowany, skrypt startowy może otworzyć statyczny widok PC. Funkcje wymagające lokalnego serwera lub klucza dostawcy mogą wtedy być niedostępne.
+
+### Android
+
+Pobierz APK z [najnowszego wydania](https://github.com/swiecowelove88-star/APPXTBTREADING/releases/latest). Android może poprosić o zgodę na instalację aplikacji spoza sklepu — instaluj APK wyłącznie z zaufanego wydania tego repozytorium.
+
+## Konfiguracja AI
+
+1. Otwórz **Ustawienia → Dostawcy AI**.
+2. Wybierz dostawcę, podaj własny klucz, jeśli jest wymagany, i wybierz model.
+3. Zapisz konfigurację i sprawdź połączenie, jeśli aplikacja udostępnia taki przycisk.
+
+Możliwe pozycje dostawców obejmują OpenAI, DeepSeek, Groq, Google Gemini, Ollama, LM Studio, Anthropic, Azure OpenAI, Azure AI, NVIDIA i Mistral. To, czy dany dostawca zadziała, zależy od lokalnej konfiguracji, modelu i dostępności usługi. Lokalny model wymaga działającego Ollama lub LM Studio. Nie wklejaj klucza do zgłoszenia błędu ani publicznego zrzutu ekranu.
+
+## Budowanie i wydania
+
+Repozytorium zawiera wersję PC oraz projekt Android. Workflow GitHub Actions buduje APK i paczkę PC oraz uruchamia dostępne kontrole projektu. Aby zbudować Androida lokalnie, potrzebujesz JDK i Android SDK; zadania Gradle znajdziesz w katalogu `app`.
+
+W przypadku problemu z kompilacją w GitHub Actions otwórz szczegóły konkretnego zadania i sprawdź pierwszy właściwy komunikat błędu. Status `cancelled` sam w sobie nie wskazuje błędu kodu — może oznaczać ręczne anulowanie lub przerwanie workflow.
+
+## Prywatność i bezpieczeństwo
+
+- Nie podawaj danych logowania do rachunku maklerskiego. Aplikacja nie potrzebuje ich do wyświetlania danych rynkowych.
+- Klucze do usług AI i danych traktuj jak hasła. Sprawdź sposób ich przechowywania w używanej wersji i nie publikuj ich.
+- Importowane CSV może zawierać prywatne transakcje. Udostępniaj je tylko wtedy, gdy świadomie chcesz przekazać te dane.
+- Wyniki aplikacji i tekst wygenerowany przez AI służą wyłącznie do analizy i edukacji. To nie jest porada inwestycyjna ani podatkowa.
+
+## Zgłoszenia
+
+Znalazłeś błąd? W zgłoszeniu podaj wersję aplikacji, system, nazwę ekranu, wybrany ticker i źródło oraz kroki odtworzenia. Usuń zrzuty klucze API, dane rachunku i prywatne pozycje.

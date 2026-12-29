@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="420" viewBox="0 0 1440 420" role="img" aria-labelledby="title desc">
+  <title id="title">XTB Analizator PRO</title>
+  <desc id="desc">Panel analizy rynku z wykresem świecowym, wskaźnikami, wiadomościami i narzędziami na PC oraz Androidzie.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101014"/>
+      <stop offset=".58" stop-color="#190d12"/>
+      <stop offset="1" stop-color="#0c1012"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2="1">
+      <stop stop-color="#ef233c" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ef233c" stop-opacity=".1"/>
+    </linearGradient>
+    <pattern id="grid" width="56" height="42" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V42" fill="none" stroke="#34323a" stroke-opacity=".5" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1440" height="420" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1438" height="418" rx="23" fill="none" stroke="#39313a"/>
+  <rect x="40" y="38" width="1360" height="344" rx="18" fill="url(#grid)" opacity=".55"/>
+  <path d="M0 366H1440" stroke="url(#edge)" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="66" y="62" width="9" height="9" rx="4.5" fill="#ef233c"/>
+    <text x="88" y="71" fill="#c8c0c6" font-size="15" letter-spacing="3">RYNEK • ANALIZA • NARZĘDZIA</text>
+    <text x="64" y="150" fill="#f8f6f7" font-size="55" font-weight="700" letter-spacing="-1.6">XTB ANALIZATOR</text>
+    <text x="64" y="208" fill="#f8f6f7" font-size="55" font-weight="700" letter-spacing="-1.6">PRO</text>
+    <text x="68" y="248" fill="#aaa5ae" font-size="20">Wykresy, wskaźniki i wiadomości</text>
+    <text x="68" y="276" fill="#aaa5ae" font-size="20">na komputerze i Androidzie.</text>
+    <g font-size="14" font-weight="600">
+      <rect x="68" y="309" width="112" height="34" rx="17" fill="#21161b" stroke="#61313b"/>
+      <text x="91" y="331" fill="#f4dce0">RYNEK</text>
+      <rect x="190" y="309" width="118" height="34" rx="17" fill="#21161b" stroke="#61313b"/>
+      <text x="211" y="331" fill="#f4dce0">WYKRESY</text>
+      <rect x="318" y="309" width="90" height="34" rx="17" fill="#21161b" stroke="#61313b"/>
+      <text x="341" y="331" fill="#f4dce0">AI</text>
+      <rect x="418" y="309" width="126" height="34" rx="17" fill="#21161b" stroke="#61313b"/>
+      <text x="440" y="331" fill="#f4dce0">NARZĘDZIA</text>
+    </g>
+  </g>
+  <g transform="translate(620 30)">
+    <rect x="0" y="0" width="744" height="342" rx="16" fill="#0a0a0e" stroke="#3a3038"/>
+    <rect x="1" y="1" width="742" height="340" rx="15" fill="url(#grid)" opacity=".85"/>
+    <g stroke="#6b6570" stroke-opacity=".55" stroke-dasharray="4 7">
+      <path d="M34 66H708M34 126H708M34 186H708M34 246H708M34 306H708"/>
+    </g>
+    <path d="M32 265 C95 249 123 280 169 225 S248 242 294 194 S370 221 421 159 S510 195 551 126 S632 152 705 72" fill="none" stroke="#ff344e" stroke-width="3" opacity=".88" filter="url(#glow)"/>
+    <path d="M32 289 C105 273 140 268 205 249 S315 244 367 217 S469 210 515 183 S620 171 705 141" fill="none" stroke="#e9a23b" stroke-width="2" opacity=".9"/>
+    <path d="M32 304 C109 294 153 276 205 269 S312 262 365 241 S474 228 516 209 S630 198 705 174" fill="none" stroke="#52b8e9" stroke-width="2" opacity=".8"/>
+    <g stroke-linecap="round">
+      <g stroke="#29c978" fill="#29c978"><path d="M68 209V261" stroke-width="2"/><rect x="62" y="224" width="12" height="23" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M107 203V254" stroke-width="2"/><rect x="101" y="210" width="12" height="26" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M146 183V239" stroke-width="2"/><rect x="140" y="196" width="12" height="29" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M185 165V222" stroke-width="2"/><rect x="179" y="178" width="12" height="30" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M224 169V219" stroke-width="2"/><rect x="218" y="177" width="12" height="25" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M263 146V204" stroke-width="2"/><rect x="257" y="159" width="12" height="28" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M302 157V213" stroke-width="2"/><rect x="296" y="168" width="12" height="26" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M341 134V191" stroke-width="2"/><rect x="335" y="148" width="12" height="29" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M380 118V180" stroke-width="2"/><rect x="374" y="132" width="12" height="29" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M419 125V177" stroke-width="2"/><rect x="413" y="135" width="12" height="23" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M458 95V154" stroke-width="2"/><rect x="452" y="109" width="12" height="29" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M497 101V164" stroke-width="2"/><rect x="491" y="116" width="12" height="30" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M536 81V143" stroke-width="2"/><rect x="530" y="96" width="12" height="30" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M575 62V124" stroke-width="2"/><rect x="569" y="76" width="12" height="30" rx="1"/></g>
+      <g stroke="#ef3d54" fill="#ef3d54"><path d="M614 80V136" stroke-width="2"/><rect x="608" y="91" width="12" height="27" rx="1"/></g>
+      <g stroke="#29c978" fill="#29c978"><path d="M653 55V115" stroke-width="2"/><rect x="647" y="69" width="12" height="29" rx="1"/></g>
+    </g>
+    <g fill="#79737e" font-family="Segoe UI,Arial,sans-serif" font-size="11">
+      <text x="35" y="327">HISTORIA CENY</text><text x="326" y="327">WOLUMEN</text><text x="649" y="327">RSI • MACD</text>
+    </g>
+    <g fill="#28c979" opacity=".65"><rect x="64" y="310" width="8" height="12"/><rect x="105" y="304" width="8" height="18"/><rect x="144" y="307" width="8" height="15"/><rect x="183" y="299" width="8" height="23"/><rect x="222" y="311" width="8" height="11"/><rect x="261" y="300" width="8" height="22"/><rect x="300" y="306" width="8" height="16"/><rect x="339" y="296" width="8" height="26"/><rect x="378" y="303" width="8" height="19"/><rect x="417" y="307" width="8" height="15"/><rect x="456" y="294" width="8" height="28"/><rect x="495" y="304" width="8" height="18"/><rect x="534" y="298" width="8" height="24"/><rect x="573" y="289" width="8" height="33"/><rect x="612" y="305" width="8" height="17"/><rect x="651" y="292" width="8" height="30"/></g>
+  </g>
+</svg>
